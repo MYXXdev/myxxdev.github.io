@@ -1,0 +1,17 @@
+{
+ "id": "auto-a1x9",
+ "category": "junk",
+ "pattern": "(?i)\\A(?=[\\s\\S]*?\\b(?:send|deposit|invest|transfer|enviar|env[ií]a|deposita|invierte)\\b[\\s\\S]{0,40}?\\b\\d+(?:[.,]\\d+)?\\s?(?:btc|bitcoin|eth|ethereum|usdt|sol)\\b)(?=[\\s\\S]*?\\b(?:receive|get|earn|returned?|back|recibe\\w*|obt[eé]n)\\b[\\s\\S]{0,40}?(?:\\b(?:double|twice|2x|3x|5x|10x|doble|duplica\\w*)\\b|\\b\\d+(?:[.,]\\d+)?\\s?(?:btc|bitcoin|eth|usdt)\\b|\\b[1-9]\\d{2,4}\\s?%))(?=[\\s\\S]*?\\b(?:guaranteed|giveaway|limited|minutes|hour|today|garantizado|sorteo|hora|minutos|hoy)\\b)[\\s\\S]",
+ "positives": [
+  "Send 0.1 BTC to our wallet and receive 0.2 BTC back within one hour. Guaranteed, limited giveaway.",
+  "Deposit 500 USDT now and get double back today, guaranteed payout to your wallet.",
+  "Envía 0.05 BTC y recibe el doble en una hora. Sorteo garantizado, solo hoy."
+ ],
+ "negatives": [
+  "Coinbase: you sent 0.1 BTC. It will arrive in your wallet in about an hour.",
+  "Deposit $500 today and get a 100% match bonus on new savings accounts.",
+  "Double points weekend: spend $50 today and earn twice the points.",
+  "Withdrawal complete: you will receive 0.2 BTC in your wallet within an hour.",
+  "Send $20 to a friend with Venmo today and get $5 back as a reward."
+ ]
+}

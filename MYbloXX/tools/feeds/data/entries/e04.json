@@ -1,0 +1,16 @@
+{
+ "id": "e04",
+ "category": "junk",
+ "pattern": "(?i)\\A(?=[\\s\\S]*?(?:\\b(?:bill|invoice|account|factura|cuenta)\\b[\\s\\S]{0,40}?\\b(?:paid|settled|pagad[ao]|saldad[ao])\\b))(?=[\\s\\S]*?(?:\\b(?:gift|prize|reward|bonus|regalo|premio|recompensa)\\b))(?=[\\s\\S]*?(?:\\b(?:shipping|processing|customs|delivery)\\s+(?:fee|charge)s?\\b|\\bgastos\\s+de\\s+(?:env[ií]o|gesti[oó]n)\\b|\\bfrais\\s+de\\s+(?:livraison|dossier)\\b))(?=[\\s\\S]*?(?:https?://\\S{4,}))[\\s\\S]",
+ "positives": [
+  "Great news! Your bill is paid and you've won a free gift. Claim it now, only a $2.99 shipping fee: https://claim-gift.example-reward.top/i",
+  "Tu factura está pagada y tienes un regalo. Reclámalo pagando solo los gastos de envío: http://regalo-factura.example-gift.xyz/c",
+  "Account settled. Claim your reward, pay the processing fee here https://bonus-claim.example-pay.cc/a"
+ ],
+ "negatives": [
+  "Your bill is paid. Thank you! View your receipt at https://www.example-utility.com/receipt",
+  "Reward points added to your account. Free shipping on orders over $50 at https://shop.example.com",
+  "Su factura ha sido pagada. Gracias por su pago puntual.",
+  "Birthday gift for Ana: delivery fee is 3 euros, I already paid it https://pay.example.com/ana"
+ ]
+}

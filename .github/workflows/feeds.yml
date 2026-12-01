@@ -1,0 +1,76 @@
+name: Update
+on:
+  schedule:
+    - cron: '23 4,16 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build and report only; publish nothing'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  issues: write
+  models: read
+concurrency:
+  group: feeds
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: master, path: src }
+      - name: Fetch
+        run: |
+          for b in feeds feed-state; do
+            if git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" "$b" >/dev/null; then
+              git clone --quiet --depth 1 --branch "$b" "https://github.com/${GITHUB_REPOSITORY}.git" "$b"
+            else mkdir "$b"; fi
+          done
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libicu-dev pkg-config
+          pip install --quiet pyicu cryptography
+      - name: Checks
+        run: |
+          python3 src/MYbloXX/tools/feeds/sigtest.py
+          python3 src/MYbloXX/tools/feeds/fulltest.py
+      - name: Probe
+        if: ${{ inputs.dry_run }}
+        env: { DNC_KEY: "${{ secrets.DNC_KEY }}" }
+        run: python3 src/MYbloXX/tools/feeds/netcheck.py
+      - name: Rehearsal
+        if: ${{ inputs.dry_run && env.HAS_KEY != 'yes' }}
+        env: { HAS_KEY: "${{ secrets.FEED_SECRET_KEY != '' && 'yes' || 'no' }}" }
+        run: |
+          rm -rf feed-state && mkdir feed-state
+          echo "REHEARSAL_KEY=$(python3 -c 'import os,base64;print(base64.b64encode(os.urandom(32)).decode())')" >> "$GITHUB_ENV"
+      - name: Build
+        id: build
+        env:
+          FEED_SECRET_KEY: ${{ secrets.FEED_SECRET_KEY || env.REHEARSAL_KEY }}
+          LOOKUP_KEY: ${{ secrets.LOOKUP_KEY }}
+          DNC_KEY: ${{ secrets.DNC_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FEED_SIMULATE_NEW_UPSTREAM: ${{ inputs.dry_run && '4' || '' }}
+        run: |
+          python3 src/MYbloXX/tools/feeds/build.py --state-dir "$RUNNER_TEMP/state" --out-dir feeds --state-blob feed-state/state.enc | tee "$RUNNER_TEMP/result.txt"
+          echo "publish=$(grep '^PUBLISH=' "$RUNNER_TEMP/result.txt" | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+          { echo '### Build'; sed -n '1,/^PUBLISH=/p' "$RUNNER_TEMP/result.txt" | head -c 60000; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish
+        if: steps.build.outputs.publish == 'yes' && !inputs.dry_run
+        run: |
+          cd feeds && rm -rf .git && git init -q && git checkout -q -b feeds && git add -A
+          git -c user.name=mybloxx-feeds -c user.email=mybloxx-feeds-bot@users.noreply.github.com commit -q -m "Update"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" feeds:feeds
+      - name: Publish state
+        if: ${{ !inputs.dry_run }}
+        run: |
+          cd feed-state && rm -rf .git && git init -q && git checkout -q -b feed-state && git add -A
+          git -c user.name=mybloxx-feeds -c user.email=mybloxx-feeds-bot@users.noreply.github.com commit -q -m "Update"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" feed-state:feed-state

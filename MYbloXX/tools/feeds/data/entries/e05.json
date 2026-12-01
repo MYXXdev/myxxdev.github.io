@@ -1,0 +1,16 @@
+{
+ "id": "e05",
+ "category": "junk",
+ "pattern": "(?i)\\A(?=[\\s\\S]*?(?:\\b(?:zelle|venmo|cash\\s*app|cashapp|paypal|bizum|wise)\\b))(?=[\\s\\S]*?(?:\\b(?:upgrade|business\\s+account|account\\s+limit|actualizar\\s+(?:tu\\s+)?cuenta|cuenta\\s+(?:empresarial|de\\s+negocio)|mett\\w+\\s+à\\s+niveau)\\b))(?=[\\s\\S]*?(?:\\b(?:fee|refundable|deposit|comisi[oó]n|reembolsable|frais|rembours\\w*)\\b))(?=[\\s\\S]*?(?:\\b(?:funds?|payment|money|pago|fondos|dinero|paiement|fonds)\\b[\\s\\S]{0,60}?\\b(?:hold|held|pending|release|unlock|retenid[oa]|liberar|desbloquear|bloqu[ée]e?s?|lib[ée]rer)\\b))[\\s\\S]",
+ "positives": [
+  "Zelle: your payment of $850 is on hold. Upgrade to a business account with a refundable $60 fee to release the funds.",
+  "Bizum: tu pago de 400 euros está retenido. Actualiza tu cuenta empresarial con una comisión reembolsable para liberar el dinero.",
+  "PayPal: paiement bloqué. Mettez à niveau votre compte, des frais remboursables sont requis pour libérer les fonds."
+ ],
+ "negatives": [
+  "Venmo: Sam paid you $25. Funds are available now.",
+  "PayPal: your account limit was raised. No action needed.",
+  "Zelle: you sent $60 to Alex. If this wasn't you, call the number on your card.",
+  "Hoy upgrade del plan de móvil con 5 GB más, sin comisión, gracias"
+ ]
+}

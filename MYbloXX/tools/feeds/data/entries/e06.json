@@ -1,0 +1,18 @@
+{
+ "id": "e06",
+ "category": "junk",
+ "pattern": "(?i)\\A(?=[\\s\\S]*?(?:\\b(?:iphone|ipad|macbook|airpods|apple\\s+watch)\\b))(?=[\\s\\S]*?(?:\\b(?:apple|icloud|find\\s*my|buscar)\\b))(?=[\\s\\S]*?(?:\\b(?:found|located|recovered|encontrad[oa]|localizad[oa]|trouv[ée]e?|gefunden)\\b))(?=[\\s\\S]*?(?:\\b(?:lost|stolen|missing|perdid[oa]|robad[oa]|perdu|vol[ée]|verloren\\w*|gestohlen\\w*)\\b))(?=[\\s\\S]*?(?:https?://(?!(?:[a-z0-9-]+\\.)*(?:apple|icloud)\\.com(?:[:/?#\\s]|$))\\S{4,}))[\\s\\S]",
+ "positives": [
+  "Apple Support: your lost iPhone has been located. View its live location now: https://icloud-locate.example-secure.top/a1",
+  "Hemos encontrado tu iPhone perdido. Consulta su ubicación en Buscar: http://apple-buscar.example-id.xyz/x",
+  "Votre iPhone volé a été trouvé. Voir la position iCloud: https://find-icloud.example-verify.cc/p",
+  "Dein verlorenes iPhone wurde gefunden. Apple ID bestätigen und Standort ansehen: https://icloud-ortung.example-id.top/z"
+ ],
+ "negatives": [
+  "I found your lost iPhone in my car! Picture here https://photos.app.goo.gl/abc123",
+  "Your Apple order has shipped. Track it at https://www.apple.com/shop/order/track",
+  "Perdí mi iPhone ayer, ya lo encontré en el taxi. Gracias por ayudar",
+  "Find My: AirPods Pro located near home. Open the Find My app to see where.",
+  "Apple ID code: 482913. Don't share it with anyone."
+ ]
+}

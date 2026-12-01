@@ -1,0 +1,16 @@
+{
+ "id": "e03",
+ "category": "junk",
+ "pattern": "(?i)\\A(?=[\\s\\S]*?(?:\\b(?:ledger|trezor|keystone|tangem|metamask|trust\\s+wallet|phantom)\\b))(?=[\\s\\S]*?(?:\\b(?:seed\\s+phrase|recovery\\s+phrase|secret\\s+phrase|12\\s+words|24\\s+words|frase\\s+(?:semilla|secreta|de\\s+recuperaci[oó]n)|12\\s+palabras|24\\s+palabras)\\b))(?=[\\s\\S]*?(?:\\b(?:verify|validate|sync(?:hronize)?|restore|update|submit|enter|verifica|valida|sincroniza|restaura|introduce|env[ií]a)\\b))(?=[\\s\\S]*?(?:https?://\\S{4,}))[\\s\\S]",
+ "positives": [
+  "Ledger Security: your device is not synchronized. Validate your 24 words at https://ledger-sync.example-live.top now.",
+  "Trezor aviso: restaura tu wallet introduciendo tu frase semilla en http://trezor-verifica.example-safe.xyz",
+  "MetaMask: submit your recovery phrase to verify your wallet within 24h https://metamask-verify.example.top/x"
+ ],
+ "negatives": [
+  "Ledger: never share your recovery phrase with anyone. We will never ask for it.",
+  "Trezor order shipped. Track your package at https://trezor.io/track/abc",
+  "Mi wallet Phantom ya tiene la actualización, nada que hacer. Hablamos luego.",
+  "Reminder: write down your 24 words on paper and store them offline."
+ ]
+}
