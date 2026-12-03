@@ -9,6 +9,7 @@ UPSTREAM_B = "https://raw.githubusercontent.com/ooqua/simply-filter-rules/main/s
 STEP_LIMIT = 250
 MAX_ENTRY_MS = 2.0
 MAX_TOTAL_MS = 40.0
+MAX_PATTERN_LEN = 4000  # must match the device's hard cap in Shared/MYBFeedLive.h (MYBFeedCompileRules); a longer pattern makes every phone refuse the whole update
 KINDS = {"junk", "promotion", "transaction"}
 
 def _engine():
@@ -30,6 +31,7 @@ def evaluate(entry, baseline, samples):
     try: compiled = compile_pattern(entry["pattern"])
     except Exception as error: return False, [f"does not compile ({str(error)[:60]})"]
     if entry.get("category") not in KINDS: reasons.append("unknown category")
+    if len(entry["pattern"]) > MAX_PATTERN_LEN: reasons.append(f"pattern too long for the device ({len(entry['pattern'])} chars, limit {MAX_PATTERN_LEN})")
     pos, neg = entry.get("positives", []), entry.get("negatives", [])
     if len(pos) < 3 or len(neg) < 3: reasons.append("needs at least 3 positive and 3 negative examples")
     try:
@@ -61,6 +63,7 @@ def build_entries(data_version, log=print):
     for entry in base:
         try: compile_pattern(entry["pattern"])
         except Exception as error: raise SystemExit(f"base entry {entry['id']} does not compile: {error}")
+        if len(entry["pattern"]) > MAX_PATTERN_LEN: raise SystemExit(f"base entry {entry['id']} pattern is too long for the device ({len(entry['pattern'])} chars, limit {MAX_PATTERN_LEN})")
         published.append({"id": entry["id"], "category": entry["category"], "pattern": entry["pattern"]})
     for entry in extra:
         ok, why = evaluate(entry, baseline, samples)
