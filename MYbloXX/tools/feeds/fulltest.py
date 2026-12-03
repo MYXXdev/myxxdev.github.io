@@ -148,7 +148,7 @@ try:
     need(not content.evaluate(dict(slow, positives=good["positives"]), baseline, ["a" * 400 + " " + "b " * 50] * 4)[0], "an entry that fails the runtime budget or its examples is rejected")
     need(not content.evaluate(dict(good, positives=[], negatives=[]), baseline, [])[0], "an entry without examples is never published automatically")
     _, rules_bytes, mm = load_artifact(d, "sms", "sms-rules"); doc = json.loads(rules_bytes)
-    need(len(doc["rules"]) == 52 and doc["format"] == "mybloxx-sms-rules" and doc["probes"], "the content component is the shipped entries plus the gated extra entries")
+    need(len(doc["rules"]) == 98 and doc["format"] == "mybloxx-sms-rules" and doc["probes"], "the content component is the shipped entries plus the gated extra entries")
     need(content.normalize_link("HTTPS://Bad.Example.com/Login?x=1#frag") == "bad.example.com/Login?x=1" and content.normalize_link("http://u:p@a.com/x") is None, "links keep their exact path and query and drop fragments and credentials")
     need(content.parse_link_list("https://a.example.com/x\nhttp://A.example.com/x\n") == {"a.example.com/x"}, "the same link from two sources is stored once")
     blob = d / "state.enc"; st = B.unpack_state(None, master, d / "state2"); st["dir"] = d / "state"; B.pack_state(st, blob, master)
