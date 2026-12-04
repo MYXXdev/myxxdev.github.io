@@ -109,6 +109,11 @@ def build(state_dir, out_dir, blob, master, fetch=http_get, pb_fetch="env", now=
     # current time in seconds instead: far above any real sequence this feed has ever reached, so a lost branch
     # recovers on its own instead of regressing trust.
     prev_manifest = json.loads((out / "manifest.json").read_text()) if (out / "manifest.json").exists() else {"sequence": int(now), "components": {}}
+    # Same reasoning if a stale, already-low sequence got published while the branch was missing (as happened once, before
+    # this floor existed): a small counter so far below the current time cannot be a legitimate value for a feed that has
+    # been live for a long time, so treat it the same as a missing manifest rather than trust it and increment from it.
+    sequence_corrected = prev_manifest.get("sequence", 0) < 1_000_000
+    if sequence_corrected: prev_manifest["sequence"] = int(now)
     components = dict(prev_manifest["components"]); report = {}
     try:
         junk, reported, info = ledger.build(state, fetch, lookup_fetcher() if pb_fetch == "env" else pb_fetch, settings, now, log)
@@ -147,7 +152,9 @@ def build(state_dir, out_dir, blob, master, fetch=http_get, pb_fetch="env", now=
     except Exception as error:
         log(f"sms: build failed; the previous version stays published ({error})"); report["sms"] = {"error": str(error)[:160]}
     body = {"format": 1, "components": components}
-    if body["components"] == prev_manifest.get("components") and prev_manifest.get("format") == 1:
+    # A sequence correction above must reach devices even when nothing else changed -- otherwise it is computed
+    # and then silently thrown away right here, exactly as before.
+    if body["components"] == prev_manifest.get("components") and prev_manifest.get("format") == 1 and not sequence_corrected:
         _save_working_set(state["dir"])
         pack_state(state, blob, master) if blob else None
         return {"changed": False, "report": report}
