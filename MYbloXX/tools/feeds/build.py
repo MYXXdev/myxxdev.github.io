@@ -102,7 +102,13 @@ def build(state_dir, out_dir, blob, master, fetch=http_get, pb_fetch="env", now=
     settings = json.loads(SETTINGS_PATH.read_text())
     state = unpack_state(blob, master, Path(state_dir)); out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
     _load_working_set(state["dir"])
-    prev_manifest = json.loads((out / "manifest.json").read_text()) if (out / "manifest.json").exists() else {"sequence": 0, "components": {}}
+    # A branch holding the published feed can vanish by accident (infra mishap, a bad cleanup, anything outside this
+    # script). If it does, the next build must not silently start the sequence back at 0: every device already holds a
+    # higher one from before, and MYBFeedVerifiedManifest refuses anything not strictly newer than what it last applied --
+    # so a reset to 0 here would quietly lock every device out of updates until this is noticed again. Floor it at the
+    # current time in seconds instead: far above any real sequence this feed has ever reached, so a lost branch
+    # recovers on its own instead of regressing trust.
+    prev_manifest = json.loads((out / "manifest.json").read_text()) if (out / "manifest.json").exists() else {"sequence": int(now), "components": {}}
     components = dict(prev_manifest["components"]); report = {}
     try:
         junk, reported, info = ledger.build(state, fetch, lookup_fetcher() if pb_fetch == "env" else pb_fetch, settings, now, log)

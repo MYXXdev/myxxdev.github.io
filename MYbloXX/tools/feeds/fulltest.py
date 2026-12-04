@@ -57,7 +57,9 @@ try:
     need(look("+33612345678") == 0, "a pending endpoint's numbers are never included")
     mj = (d / "out" / "manifest.json").read_bytes(); sig = bytes.fromhex((d / "out" / "manifest.sig").read_text().strip())
     need(F.verify(pub, mj, sig) and not F.verify(pub, mj + b" ", sig), "manifest signature verifies and breaks on any change")
-    need(m["sequence"] == 1 and m["components"]["sms"]["counts"]["urls"] == 30, "content component carries the link list")
+    # sequence's bootstrap value (no prior manifest.json at all) is now a safe high floor (see build.py), not a fixed 1 --
+    # a lost/missing feed branch must never let a rebuild silently start back below a sequence devices already applied.
+    need(m["sequence"] > 0 and m["components"]["sms"]["counts"]["urls"] == 30, "content component carries the link list")
     need(r["report"]["callers"]["lookup"]["status"] == "no-key", "no lookup key: connector idle, nothing else affected")
     seq, ver = m["sequence"], m["components"]["callers"]["version"]
     r2 = run(d, net, when=today + 3600)
