@@ -134,15 +134,10 @@ static NSDictionary<NSString *,NSDictionary *> *MYBNetworkPoliciesOne(NSSet<NSSt
  return out;
 }
 // iOS answers "Policy not found" for the whole request if any one app in it has no policy, so (like the stock Cellular screen) ask for one app at a time and keep the ones that answer.
-// iOS takes "Disable Internet" exactly as the stock screen sends it (cellular and Wi-Fi both Denied) but reports the app back as Wi-Fi only, so the apps
-// that were switched off here are remembered, and shown as Disable Internet while iOS still reports Wi-Fi only for them.
-static NSString *MYBOffFile(void){return @"/var/mobile/Library/Preferences/one.myxxdev.mybloxx.appnet.plist";}
-static NSSet<NSString *> *MYBOffApps(void){NSArray *list=[NSDictionary dictionaryWithContentsOfFile:MYBOffFile()][@"Off"];return [NSSet setWithArray:[list isKindOfClass:NSArray.class]?list:@[]];}
-static void MYBSetOff(NSString *bid,BOOL off){
- NSMutableSet *set=[MYBOffApps() mutableCopy];if(off==[set containsObject:bid])return;
- if(off)[set addObject:bid];else [set removeObject:bid];
- [@{@"Off":set.allObjects} writeToFile:MYBOffFile() atomically:YES];
-}
+// iOS takes "Disable Internet" exactly as the stock screen sends it (cellular and Wi-Fi both Denied) but keeps only the cellular half, so the apps that are
+// Off are kept in one list (Shared/MYBNetOff.h) that the stock Cellular screen, this panel and the in-app library (MYBNetOff) all use.
+static NSSet<NSString *> *MYBOffApps(void){return [NSSet setWithArray:MYBNetOffRead()];}
+static void MYBSetOff(NSString *bid,BOOL off){if(MYBNetOffSet(bid,off))notify_post(MYB_NETOFF_NOTIFY);}
 static NSDictionary<NSString *,NSDictionary *> *MYBNetworkPolicies(NSSet<NSString *> *ids){
  NSMutableDictionary *all=[NSMutableDictionary dictionary];NSString *lastDiag=@"";NSSet *off=MYBOffApps();
  for(NSString *bid in ids){
@@ -305,7 +300,12 @@ static void MYBApplyNetworkChoice(NSString *bid,NSInteger choice,void(^done0)(BO
  __weak typeof(self) weak=self;
  MYBApplyNetworkChoice(bid,choice,^(BOOL ok,NSString *detail){
   typeof(self) me=weak;if(!me)return;
-  if(ok){me.choices[bid]=@(choice);[me.tableView reloadData];return;}
+  if(ok){
+   me.choices[bid]=@(choice);[me.tableView reloadData];
+   [me silentHelper:@[@"adsfilter"] completion:^(int rc){if(rc)MYBMessage(me,@"Saved, Not Applied Inside the App",[NSString stringWithFormat:@"Cellular is blocked, but MYbloXX® One. could not update which apps stay off Wi-Fi (error %d). Use Repair MYbloXX® One. and try again.",rc]);}];
+   if(choice==0)MYBMessage(me,@"Cellular Is Off Now",[NSString stringWithFormat:@"%@ can’t use cellular data now. Close it and open it once more so it also stays off Wi-Fi.",name]);
+   return;
+  }
   [me reloadApps];
   MYBMessage(me,@"Couldn’t change it",[NSString stringWithFormat:@"iOS did not accept the change for %@. Its choice is unchanged. (%@)",name,detail.length?detail:@"no reason given"]);
  });

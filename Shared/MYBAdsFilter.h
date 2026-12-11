@@ -98,6 +98,15 @@ static inline NSArray<NSString *> *MYBCoverFilterBundles(NSDictionary *cfg){
  if(out.count>MYB_ADS_FILTER_MAX)return nil;
  return [[out allObjects] sortedArrayUsingSelector:@selector(compare:)];
 }
+// Disable Internet: only the apps set to Off (a sentinel when none). Never Settings, SpringBoard, the phone or emergency interface.
+static inline NSArray<NSString *> *MYBNetOffFilterBundles(NSDictionary *cfg){
+ NSMutableSet *out=[NSMutableSet set];
+ id list=[cfg isKindOfClass:NSDictionary.class]?cfg[@"Off"]:nil;
+ if([list isKindOfClass:NSArray.class])for(id b in list)if(MYBLoaderBundleSyntax(b)&&![b isEqual:@"com.apple.Preferences"]&&![b isEqual:@"com.apple.springboard"]&&![b isEqual:@"com.apple.mobilephone"]&&![b isEqual:@"com.apple.InCallService"])[out addObject:b];
+ if(!out.count)return @[MYB_NO_APP_SENTINEL];
+ if(out.count>MYB_ADS_FILTER_MAX)return nil;
+ return [[out allObjects] sortedArrayUsingSelector:@selector(compare:)];
+}
 // MYXX Reserve adjusted percentage: SpringBoard always; the installed apps (so the in-app status bar matches) only while the person has the adjusted percentage on.
 // Never com.apple.UIKit. Too many apps for one filter: SpringBoard only (the caller logs it).
 static inline NSArray<NSString *> *MYBReserveDisplayBundles(BOOL spoofOn,NSSet<NSString *> *installed){

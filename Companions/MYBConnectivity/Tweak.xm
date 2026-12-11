@@ -20,7 +20,10 @@
 #import "CallBanner.h"
 #import "../../Shared/MYBNumberMove.h"
 #import "CallPill.h"
-#import "NetState.h"
+#import "../../Shared/MYBNetOff.h"
+#import <spawn.h>
+#import <sys/wait.h>
+extern char **environ;
 #import "../../Shared/MYBMessageFirewallList.h"
 // Advanced > Connectivity, two independent features, each OFF until switched on in MYbloXX® One. Settings. One dylib, two processes, nothing shared between them:
 //
@@ -64,6 +67,69 @@ static void installGate(void){
  if(gateInstalled)return;
  if(![UIDevice instancesRespondToSelector:@selector(sf_isChinaRegionCellularDevice)])return;
  gateInstalled=YES;%init(SettingsGate);writeGateStatus(@"hook installed");
+}
+
+
+// ================================ Disable Internet: the stock Cellular screen shows the same Off (Settings only) ==========================
+// iOS keeps cellular(Denied) for an app set to Off but forgets the Wi-Fi half (it reports Wi-Fi allowed again), so the Off apps are kept in the list in
+// Shared/MYBNetOff.h. Here the stock screen is made to agree with that list in both directions: an app on the list reads as Off (Wi-Fi reads as denied), and
+// choosing Off or anything else in the stock screen updates the list. The in-app library (MYBNetOff) uses the same list to keep an Off app off Wi-Fi.
+static NSSet<NSString *> *offCache;static NSTimeInterval offCacheTime;
+static NSSet<NSString *> *offApps(void){
+ NSTimeInterval now=NSDate.timeIntervalSinceReferenceDate;
+ if(!offCache||now-offCacheTime>1.0){offCache=[NSSet setWithArray:MYBNetOffRead()];offCacheTime=now;}
+ return offCache;
+}
+static void syncOffFilter(void){ // tells the helper which apps must load the in-app library; it is rewritten only if it changed
+ dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{
+  pid_t pid=0;NSString *helper=jbroot(@"/usr/sbin/MYXXdev/MYbloXXOne/MYXXdev");const char *args[]={"MYXXdev","adsfilter",NULL};
+  if(posix_spawn(&pid,helper.fileSystemRepresentation,NULL,NULL,(char *const *)args,environ))return;
+  for(int tick=0;tick<400;tick++){int status=0;pid_t done=waitpid(pid,&status,WNOHANG);if(done==pid||(done<0&&errno!=EINTR))return;usleep(50000);}
+  kill(pid,SIGKILL);int status=0;waitpid(pid,&status,0);
+ });
+}
+static void offListChanged(NSString *bundle,BOOL off){
+ if(!MYBNetOffSet(bundle,off))return;
+ offCache=nil;notify_post(MYB_NETOFF_NOTIFY);syncOffFilter();
+}
+static BOOL offWifiHooked,offSetterHooked;
+static void installOffMirror(void){
+ if(!switchOn(MYB_CONN_KEY_NETWORK_MENU))return;
+ if(!offWifiHooked){
+  Class policies=NSClassFromString(@"CTDataUsagePolicies");SEL wifiSel=@selector(wifi);Method m=policies?class_getInstanceMethod(policies,wifiSel):NULL;
+  char *ret=m?method_copyReturnType(m):NULL;BOOL boolean=ret&&(ret[0]=='B'||ret[0]=='c');free(ret);
+  if(m&&boolean&&[policies instancesRespondToSelector:@selector(bundleId)]){
+   IMP original=method_getImplementation(m);
+   method_setImplementation(m,imp_implementationWithBlock(^BOOL(id self){
+    BOOL real=((BOOL(*)(id,SEL))original)(self,wifiSel);
+    if(!real)return NO;
+    NSString *bundle=((id(*)(id,SEL))objc_msgSend)(self,@selector(bundleId));
+    return ([bundle isKindOfClass:NSString.class]&&[offApps() containsObject:bundle])?NO:YES;
+   }));
+   offWifiHooked=YES;
+  }
+ }
+ if(!offSetterHooked){
+  Class spec=NSClassFromString(@"PSAppDataUsagePolicyTernaryControlSpecifier");SEL setSel=NSSelectorFromString(@"setCellularUsagePolicy:");Method m=spec?class_getInstanceMethod(spec,setSel):NULL;
+  if(m&&method_getNumberOfArguments(m)==3){
+   char *arg=method_copyArgumentType(m,2);BOOL object=arg&&arg[0]=='@';free(arg);
+   IMP original=method_getImplementation(m);
+   void (^note)(id,long long)=^(id self,long long value){
+    SEL identSel=NSSelectorFromString(@"identifier");
+    NSString *bundle=[self respondsToSelector:identSel]?((id(*)(id,SEL))objc_msgSend)(self,identSel):nil;
+    if([bundle isKindOfClass:NSString.class]&&value>=0&&value<=3)offListChanged(bundle,value==0);
+   };
+   if(object)method_setImplementation(m,imp_implementationWithBlock(^(id self,id value){
+    long long v=[value respondsToSelector:@selector(longLongValue)]?[value longLongValue]:-1;note(self,v);
+    ((void(*)(id,SEL,id))original)(self,setSel,value);
+   }));
+   else method_setImplementation(m,imp_implementationWithBlock(^(id self,long long value){
+    note(self,value);
+    ((void(*)(id,SEL,long long))original)(self,setSel,value);
+   }));
+   offSetterHooked=YES;
+  }
+ }
 }
 
 // ================================ Keep Personal Hotspot Active (SpringBoard only) =========================================================
@@ -195,9 +261,8 @@ static void startMessageListMirror(void){
   if([bundle isEqual:@"com.apple.Preferences"]){
    static int prefsToken=0;
    notify_register_dispatch(MYB_CONN_NOTIFY,&prefsToken,dispatch_get_main_queue(),^(int t){(void)t;reloadPrefs();});
-   if(switchOn(MYB_CONN_KEY_NETWORK_MENU))MYBStateStart();
-   installGate();
-   if(!gateInstalled)[NSNotificationCenter.defaultCenter addObserverForName:NSBundleDidLoadNotification object:nil queue:nil usingBlock:^(NSNotification *n){(void)n;installGate();}];
+   installGate();installOffMirror();
+   [NSNotificationCenter.defaultCenter addObserverForName:NSBundleDidLoadNotification object:nil queue:nil usingBlock:^(NSNotification *n){(void)n;installGate();installOffMirror();}];
   }else if([bundle isEqual:@"com.apple.springboard"]){
    MYBCallScreenInstall();
    dispatch_async(dispatch_get_main_queue(),^{startHotspotWatcher();});

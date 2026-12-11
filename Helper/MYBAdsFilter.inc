@@ -1,5 +1,6 @@
 // Writes the loader filters (action "adsfilter") so a library loads only where it is wanted, never through com.apple.UIKit:
 //  * MYBInAppAds.plist: the catalogue apps plus exactly the apps switched on under Ad Network Blocking;
+//  * MYBNetOff.plist: exactly the apps set to Off under Disable Internet (a sentinel when none);
 //  * MYBSpeedyAds.plist: exactly the apps selected in App Control (a sentinel when none).
 // Each file is replaced atomically and read back; on any failure the previous filter is left in place and the result says so.
 // Shared/MYBAdsFilter.h holds the rules (tests/ads-filter-native.m).
@@ -39,9 +40,12 @@ static int MYBWriteAdsFilter(void){
  NSDictionary *reserve=MYBReadPrefsFile(@"/var/mobile/Library/Preferences/com.myxxdev.reserve.plist")?:@{};
  BOOL spoofOn=reserve[@"enabled"]==nil||[reserve[@"enabled"] boolValue];   // the adjusted percentage is part of MYXX Reserve, so it follows the one switch
  NSSet *allApps=spoofOn?MYBAllInstalledBundleIDs():nil;if(spoofOn&&!allApps)logLine(@"ADSFILTER: apps could not be listed; the adjusted percentage stays in SpringBoard only");
+ NSDictionary *netoff=MYBReadPrefsFile(@"/var/mobile/Library/Preferences/one.myxxdev.mybloxx.appnet.plist")?:@{};
+ NSArray *netBundles=MYBNetOffFilterBundles(netoff);
+ int e=MYBWriteOneFilter(@"MYBNetOff.plist",netBundles?MYBAdsFilterPlist(netBundles):nil);
  int d=MYBWriteOneFilter(@"MYXXReserveDisplay.plist",MYBAdsFilterPlist(MYBReserveDisplayBundles(spoofOn,allApps)));
  int a=MYBWriteOneFilter(@"MYBInAppAds.plist",MYBAdsFilterPlist(MYBAdsFilterBundlesInstalled(ads,installed)));
  int b=MYBWriteOneFilter(@"MYBSpeedyAds.plist",speedyBundles?MYBAdsFilterPlist(speedyBundles):nil);
  int c=MYBWriteOneFilter(@"MYBPrivacyCover.plist",coverBundles?MYBAdsFilterPlist(coverBundles):nil);
- return a?a:(b?b:(c?c:d));
+ return a?a:(b?b:(c?c:(d?d:e)));
 }
