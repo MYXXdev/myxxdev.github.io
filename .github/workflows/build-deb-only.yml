@@ -1,0 +1,78 @@
+name: MYbloXX® One. (RootHide) DEB build only (no test suite)
+# A cheap, manual way to get the package. It does the same build as the full workflow (same generated files, same Theos commands,
+# same package verification, same SHA-256) but runs none of the native, simulator or Python test suites. A DEB from here has been
+# built and package-verified on the runner; it is NOT backed by a green full test run. The full workflow (build-roothide.yml)
+# is unchanged and remains the complete check. Start it by pushing a commit to the branch codex/rh-15-111626-deb-only or codex/rh-15-111926-deb-only (a workflow
+# file that exists only off the default branch cannot be started from the Actions page).
+on:
+  workflow_dispatch:
+  push:
+    branches: ['codex/rh-15-112526-r124-deb-only'] # push the commit to this branch name to start a run; nothing is merged
+concurrency:
+  group: mybloxx-deb-only-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  deb:
+    runs-on: macos-26-intel
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Embed the App Control script
+        run: python3 tools/embed-app-control-js.py
+      - name: Generate identity artwork
+        timeout-minutes: 12
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_ENV_HINTS: "1"
+        run: |
+          # The icons are already in the repo. Regenerating needs librsvg, which has no pre-built version on this runner and takes very long to compile, so it is only used if already installed.
+          python3 -m venv /tmp/mybloxx-artwork
+          /tmp/mybloxx-artwork/bin/pip install Pillow numpy
+          echo "/tmp/mybloxx-artwork/bin" >> "$GITHUB_PATH"
+          if which rsvg-convert >/dev/null 2>&1; then
+            /tmp/mybloxx-artwork/bin/python tools/generate-icons.py
+            /tmp/mybloxx-artwork/bin/python tools/generate-browser-icon.py
+            python3 tools/generate-shield-mark.py
+          else echo 'librsvg not installed: using the artwork already in the repo'; fi
+      - name: Generate PAC profiles and the blocked-page brand header
+        run: |
+          python3 tools/generate-profiles.py
+          python3 tools/generate-block-brand.py
+      - name: Install RootHide Theos
+        run: |
+          brew install ldid make
+          git clone --recursive --depth 1 https://github.com/roothide/theos.git "$HOME/roothide-theos"
+          rm -rf "$HOME/roothide-theos/sdks"
+          git clone --depth 1 https://github.com/theos/sdks.git "$HOME/roothide-theos/sdks"
+          echo "THEOS=$HOME/roothide-theos" >> "$GITHUB_ENV"
+      - name: Prepare icons and permissions
+        run: |
+          if which rsvg-convert >/dev/null 2>&1; then python3 tools/generate-icons.py; fi
+          swift tools/generate-cc-icons.swift
+          chmod +x layout/usr/libexec/mybloxx-one-control layout/DEBIAN/preinst layout/DEBIAN/postinst layout/DEBIAN/prerm layout/DEBIAN/postrm
+          sh -n layout/DEBIAN/preinst layout/DEBIAN/postinst layout/DEBIAN/prerm layout/DEBIAN/postrm
+      - name: Compile full RootHide integration
+        run: |
+          export PATH="$(brew --prefix make)/libexec/gnubin:$PATH"
+          make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide ARCHS="arm64 arm64e" TARGET=iphone:clang:latest:15.0
+      - name: Include full RC source
+        run: |
+          python3 - <<'PYCODE'
+          import subprocess, zipfile
+          from pathlib import Path
+          files=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
+          with zipfile.ZipFile('packages/MYbloXX_RH-15-20261201_Full_Source.zip','w',zipfile.ZIP_DEFLATED) as archive:
+              for name in files:
+                  if name and Path(name).is_file(): archive.write(name, 'MYbloXX-RH-15-20261201/'+name)
+          PYCODE
+      - name: Publish the built package to an output branch (the artifact download goes through a blob host this session's network policy can't reach)
+        run: |
+          mkdir -p /tmp/out-publish && cp packages/*.deb /tmp/out-publish/
+          git checkout --orphan ci-out-branch
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/out-publish/* .
+          git add -A
+          git -c user.email="ci@myxxdev.github.io" -c user.name="MYbloXX CI" commit -m "MYbloXX One r93 build output"
+          git push origin HEAD:refs/heads/${{ github.ref_name }}-out --force

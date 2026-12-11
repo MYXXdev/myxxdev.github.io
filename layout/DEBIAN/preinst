@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+old_status=$(dpkg-query -W -f='${db:Status-Status} ${Version}' net.myxxdev.mybloxx15 2>/dev/null || :)
+case "$old_status" in
+ installed\ *|unpacked\ *|half-configured\ *|half-installed\ *|triggers-awaited\ *|triggers-pending\ *)
+  if dpkg --compare-versions "${old_status#* }" lt 6.11292026-85-RH; then
+   echo "MYbloXX® One.: install the r85 migration update before changing package IDs."
+   exit 1
+  fi
+ ;;
+esac
+# Runs before the new files are unpacked, while the previous release's files are still in place. If the previous release shipped the caller list inside its
+# package, copy it into the private baseline location now: that list is the person's own, and removing the old package files must not take it with them.
+# A baseline that already exists is never replaced.
+case "${1:-}" in
+ upgrade|install)
+  for ROOT in "" /var/jb; do
+   OLD_BROWSER="$ROOT/Applications/MYBPrivateBrowser.app"
+   if [ -d "$OLD_BROWSER" ] && command -v uicache >/dev/null 2>&1; then
+    uicache -u "$OLD_BROWSER" >/dev/null 2>&1 || :
+   fi
+   OLD="$ROOT/usr/share/mybloxx/junk-callers/JunkCallers.idx"
+   NEW_DIR="$ROOT/usr/share/mybloxx-one/private"
+   if [ -s "$OLD" ] && [ ! -s "$NEW_DIR/Baseline.idx" ]; then
+    mkdir -p "$NEW_DIR" 2>/dev/null || continue
+    if cp "$OLD" "$NEW_DIR/Baseline.idx.tmp" 2>/dev/null && mv "$NEW_DIR/Baseline.idx.tmp" "$NEW_DIR/Baseline.idx" 2>/dev/null; then
+     chmod 0755 "$NEW_DIR" 2>/dev/null || :; chmod 0644 "$NEW_DIR/Baseline.idx" 2>/dev/null || :
+    else rm -f "$NEW_DIR/Baseline.idx.tmp" 2>/dev/null || :; fi
+   fi
+  done ;;
+esac
+exit 0

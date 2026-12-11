@@ -1,0 +1,77 @@
+{
+ "minVersion": "0.4",
+ "class": "DepictionTabView",
+ "headerImage": "",
+ "tintColor": "#B59EFF",
+ "tabs": [
+  {
+   "tabname": "Details",
+   "class": "DepictionStackView",
+   "views": [
+    {
+     "class": "DepictionHeaderView",
+     "title": "MYbloXX® One. by MYXXdev™",
+     "subtitle": "Your Privacy. Period."
+    },
+    {
+     "class": "DepictionMarkdownView",
+     "markdown": "System-wide ad, tracker and popup blocking for iOS 15 and later with RootHide. Add your own rules, stop junk calls and texts, keep private items private, and choose which apps run without blocking. Everything runs on this iPhone.",
+     "useSpacing": true
+    },
+    {
+     "class": "DepictionHeaderView",
+     "title": "What it does"
+    },
+    {
+     "class": "DepictionMarkdownView",
+     "markdown": "- **AdTrax** blocking modes, custom rules and website exceptions\n- **Pop-Up Control** and **Browser Controls** (Safari Cleanup) in Safari, Firefox, Focus, Chrome, Edge, Brave, Opera and DuckDuckGo\n- In-app ad removal for supported apps, switched on per app\n- **App Pause** and **FastTrax** to run a chosen app without blocking\n- **MYXX Shield**: Call Firewall, Message Firewall and App Redirect Protection in one place\n- **Private Items**: hidden albums, conversations and calls, plus **SleepTrax** to keep them hidden when the battery runs low\n- Full Backup & Restore, DNS profiles, Proxy Override\n- Automatic rule updates and an offline **Status & Diagnostics** page",
+     "useSpacing": true
+    },
+    {
+     "class": "DepictionHeaderView",
+     "title": "Requirements"
+    },
+    {
+     "class": "DepictionTableTextView",
+     "title": "Package",
+     "text": "one.myxxdev.mybloxx"
+    },
+    {
+     "class": "DepictionTableTextView",
+     "title": "Version",
+     "text": "RH-15-20261201"
+    },
+    {
+     "class": "DepictionTableTextView",
+     "title": "Architecture",
+     "text": "iphoneos-arm64e (RootHide)"
+    },
+    {
+     "class": "DepictionTableTextView",
+     "title": "Needs",
+     "text": "preferenceloader, mobilesubstrate, CCSupport"
+    },
+    {
+     "class": "DepictionMarkdownView",
+     "markdown": "Browser protection covers the listed browsers only. It does not claim coverage of every browser or in-app web view.",
+     "useSpacing": true
+    }
+   ]
+  },
+  {
+   "tabname": "Changelog",
+   "class": "DepictionStackView",
+   "views": [
+    {
+     "class": "DepictionHeaderView",
+     "title": "RH-15-20261201"
+    },
+    {
+     "class": "DepictionMarkdownView",
+     "markdown": "- Renamed and redesigned: MYXX Block is now **AdTrax**, App Exceptions is now **FastTrax**, MYXX Reserve is now **SleepTrax**\n- Backup & Restore now covers Call Firewall, Message Firewall and Browser Controls (Safari Cleanup) too\n- A redesigned blocked-website page\n- A brand-new welcome tour, built from scratch\n- Cleaner Settings screens, dashboard header and message sheets\n- In-App Ad Blocking is simpler, with details under Status & Diagnostics\n- YouTube ads are handled by MYbloXX® One.’s own module\n- Legacy Mode asks to enable supervision before offering a profile\n- Quieter installer and a complete, safe uninstall\n- App Pause shows a Preparing App state while blocking is paused for an app",
+     "useSpacing": true
+    }
+   ]
+  }
+ ]
+}

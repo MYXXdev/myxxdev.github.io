@@ -1,0 +1,9 @@
+Package: net.myxxdev.mybloxxdataplus
+Name: MYbloXX® One.
+Author: MYXXdev™
+Description: MYbloXX® One.
+Depends: mobilesubstrate
+Maintainer: MYXXdev
+Architecture: iphoneos-arm
+Section: Networking
+Version: 1.0

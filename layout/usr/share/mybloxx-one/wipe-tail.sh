@@ -1,0 +1,114 @@
+#!/bin/sh
+# Final clean-up after a removal where the person chose to wipe. prerm copies this file out of the package (to a plain name) before dpkg
+# deletes the package. Usage: wipe-tail.sh wipe-keep|wipe-all sync|later
+#  sync  - run by prerm inside the package manager's progress screen. Fast: it looks only in the places MYbloXX® One. writes to, never
+#          searches the whole phone, and never touches the package's own program files (those are still in use).
+#  later - started detached by prerm. Waits until the package manager is done, purges the package record, then removes what dpkg left.
+# It matches the names "mybloxx" and "myxxdev" and never touches the Photos library or Messages data. wipe-keep leaves the saved backups.
+MODE="${1:-wipe-keep}"; PHASE="${2:-later}"
+case "$MODE" in wipe-keep|wipe-all) ;; *) rm -f "$0"; exit 0 ;; esac
+LOGF=/var/tmp/.mx-wipe.log
+note() { echo "$(date 2>/dev/null) $*" >> "$LOGF" 2>/dev/null || :; }
+PH=8
+cover() { [ -n "${MYB_COVER:-}" ] && [ -x "$MYB_COVER" ] && "$MYB_COVER" uninstallcover "$PH" "$1" >/dev/null 2>&1 || :; }
+# Progress: the sweep reports 80..99 (with a label for what it is clearing) in small steps (one per place it looks in) so the bar keeps moving. TOTAL is how many steps there are.
+STEP=0; LASTP=0; TOTAL=1
+tick() {
+ STEP=$((STEP + ${1:-1})); [ "$STEP" -gt "$TOTAL" ] && STEP=$TOTAL
+ P=$((80 + 19 * STEP / TOTAL))
+ [ "$P" -gt "$LASTP" ] && { LASTP=$P; cover "$P"; note "step $STEP/$TOTAL ph $PH"; }
+ return 0
+}
+note "start $MODE $PHASE pid $$"
+# The phone's own files can be seen as /var/mobile or /rootfs/var/mobile depending on who is looking, so both are covered.
+# MYB_WIPE_ROOTS is only set by tests.
+MOBILE="${MYB_WIPE_MOBILE:-/var/mobile /rootfs/var/mobile}"
+ROOTH="${MYB_WIPE_ROOT_HOME:-/var/root /rootfs/var/root}"
+SYSTEM="${MYB_WIPE_SYSTEM:-/var/tmp /tmp /var/log /var/db /var/run /var/preferences /var/jb/var/run /var/jb/tmp /var/jb/var/log /rootfs/var/tmp /rootfs/tmp}"
+PKG="${MYB_WIPE_PKG:-/usr/share /usr/sbin /usr/libexec /usr/lib /Library/LaunchDaemons /Library/MobileSubstrate/DynamicLibraries /Library/PreferenceLoader/Preferences /var/jb/usr/share /var/jb/usr/sbin /var/jb/usr/libexec /var/jb/Library/LaunchDaemons /var/jb/Library/MobileSubstrate/DynamicLibraries}"
+# hit DIR DEPTH: remove everything named like mybloxx or myxxdev up to DEPTH levels below DIR. dpkg's own records and the Photos library are skipped.
+hit() {
+ [ -d "$1" ] || return 0
+ find "$1" -maxdepth "$2" \( -name DCIM -o -name PhotoData -o -name dpkg -o -name 'File Provider Storage' -o -name MYbloXXOne -o -name 'Mobile Documents' \) -prune -o \
+  \( -iname '*mybloxx*' -o -iname '*myxxdev*' \) -exec rm -rf {} + 2>/dev/null
+ return 0
+}
+# Folders of apps (the One. Unlock app and its group folders) are recognised by the identifier written in each folder.
+containers() {
+ # One search per kind of folder (not one per folder) - this used to be the slow part.
+ for KIND in "$1"/Containers/Data/Application "$1"/Containers/Data/PluginKitPlugin "$1"/Containers/Shared/AppGroup; do
+  if [ -d "$KIND" ]; then
+   grep -l "mybloxx" "$KIND"/*/.com.apple.mobile_container_manager.metadata.plist 2>/dev/null | while IFS= read -r F; do rm -rf "$(dirname "$F")" 2>/dev/null; done
+  fi
+  tick 1
+ done
+ return 0
+}
+state() {
+ for DIR in "$1/Library/MYbloXXOne"; do
+  [ -d "$DIR" ] || continue
+  if [ "$MODE" = wipe-all ]; then rm -rf "$DIR" 2>/dev/null
+  else
+   for ITEM in "$DIR"/* "$DIR"/.[!.]*; do
+    [ -e "$ITEM" ] || [ -L "$ITEM" ] || continue
+    [ "$(basename "$ITEM")" = Backups ] && continue
+    rm -rf "$ITEM" 2>/dev/null
+   done
+  fi
+ done
+ if [ "$MODE" = wipe-all ]; then
+  for F in "$1"/Containers/Shared/AppGroup/*/"File Provider Storage"/MYbloXX*; do [ -e "$F" ] && rm -rf "$F" 2>/dev/null; done
+ fi
+ # Private storage folders go only when empty (everything was put back); one that still holds items is left alone.
+ rm -f "$1/Media/PhotoData/.MYXXPrivatePhotos/return.log" 2>/dev/null
+ rmdir "$1/Library/Application Support/MYXXPrivatePhotos" "$1/Media/PhotoData/.MYXXPrivatePhotos" 2>/dev/null
+ return 0
+}
+mobile_pass() {
+ for M in $MOBILE; do
+  [ -d "$M" ] || continue
+  PH=10; state "$M"; tick 2
+  hit "$M/Library" 1; tick 2
+  for D in Preferences Caches Logs "Application Support" "Saved Application State" SpringBoard SplashBoard Cookies HTTPStorages WebKit; do
+   case "$D" in SplashBoard) DEPTH=4 ;; Logs) DEPTH=3 ;; *) DEPTH=2 ;; esac
+   case "$D" in Caches|Logs|"Saved Application State"|SplashBoard|HTTPStorages|WebKit|Cookies) PH=11 ;; *) PH=10 ;; esac
+   hit "$M/Library/$D" "$DEPTH"; tick 3
+  done
+  PH=13; hit "$M/Media" 2; tick 3
+  PH=12; containers "$M"
+ done
+ for R in $ROOTH; do for D in Preferences Caches Logs; do hit "$R/Library/$D" 2; tick 1; done; done
+PH=13
+ for S in $SYSTEM; do hit "$S" 2; tick 2; done
+ return 0
+}
+if [ "$PHASE" = sync ]; then
+ NM=0; for M in $MOBILE; do [ -d "$M" ] && NM=$((NM + 1)); done
+ NS=0; for S in $SYSTEM; do NS=$((NS + 1)); done
+ TOTAL=$((NM * (2 + 2 + 9 * 3 + 3 + 3) + 3 + NS * 2 + 1))
+ cover 80; mobile_pass; PH=14; cover 99
+ note "sync done"
+ exit 0
+fi
+# later: wait until the package manager is completely finished (it is still using the package's files until then).
+if [ -z "${MYB_WIPE_NO_DPKG:-}" ]; then
+ sleep 5
+ I=0
+ while [ "$I" -lt 90 ] && ps -axo comm= 2>/dev/null | grep -q '[d]pkg'; do I=$((I + 1)); sleep 2; done
+ DPKG="${MYB_DPKG:-$(command -v dpkg 2>/dev/null)}"
+ if [ -n "$DPKG" ]; then
+  I=0
+  while [ "$I" -lt 30 ]; do
+   "$DPKG" --purge one.myxxdev.mybloxx >/dev/null 2>&1 && { note "purged"; break; }
+   I=$((I + 1)); sleep 2
+  done
+ else
+  note "no dpkg found"
+ fi
+fi
+mobile_pass
+for P in $PKG; do hit "$P" 2; done
+for P in $PKG; do [ -d "$P" ] && find "$P" -maxdepth 2 -type d -iname MYXXdev -empty -exec rmdir {} + 2>/dev/null; done
+note "done"
+rm -f "$0" "$LOGF"
+exit 0

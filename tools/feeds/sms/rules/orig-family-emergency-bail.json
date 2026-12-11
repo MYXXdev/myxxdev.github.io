@@ -1,0 +1,21 @@
+{
+ "id": "orig-family-emergency-bail",
+ "tactic": "Relative-in-jail bail request that asks for secrecy and untraceable payment",
+ "languages": [
+  "en",
+  "es"
+ ],
+ "pattern": "(?i)\\A(?=[\\s\\S]*?(?:\\b(?:grand(?:ma|pa)|nana|mom|dad|abuel[oa]|mam[aá]|pap[aá]|t[ií][oa])\\b))(?=[\\s\\S]*?(?:\\b(?:in\\s+jail|arrested|bail|detenid[oa]|arrestad[oa]|fianza|en\\s+la\\s+c[aá]rcel)\\b))(?=[\\s\\S]*?(?:\\b(?:don['’]?t\\s+tell|keep\\s+(?:this|it)\\s+secret|no\\s+(?:se\\s+lo\\s+)?(?:digas|cuentes)|que\\s+nadie\\s+sepa)\\b))(?=[\\s\\S]*?(?:\\b(?:wire|send|transfer|gift\\s*cards?|bitcoin|crypto|env[ií]a|manda|transfiere|tarjetas?\\s+regalo|bizum)\\b))[\\s\\S]",
+ "positives": [
+  "Grandma it's me, I'm in jail after an accident and need bail. Please don't tell mom or dad, wire the money to this account.",
+  "Abuela soy yo, me han detenido y necesito la fianza. No se lo digas a nadie, manda el dinero por bizum hoy.",
+  "Dad I got arrested, need bail now. Keep this secret and buy gift cards, send me the codes."
+ ],
+ "negatives": [
+  "Mom, I'll send you the money for dinner tonight. Don't tell Dad about the surprise party!",
+  "Dad was arrested in the tournament semifinal, I mean eliminated lol. Gift cards for the winners.",
+  "Abuela, te mando la foto de la boda. Que nadie sepa que ya la tenemos jeje",
+  "Court reminder: your hearing is Tuesday 9am. Bail paperwork is at the front desk."
+ ],
+ "category": "junk"
+}

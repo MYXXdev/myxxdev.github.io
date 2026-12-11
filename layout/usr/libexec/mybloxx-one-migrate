@@ -1,0 +1,53 @@
+#!/bin/sh
+# Migrate exact MYbloXX-owned locations before the new helper starts.
+set -eu
+prefix=${1?}
+shift
+move_owned() {
+    source=$1
+    target=$2
+    [ ! -L "$source" ] || return 1
+    [ -e "$source" ] || return 0
+    if [ -e "$target" ] || [ -L "$target" ]; then
+        echo "MYbloXX® One.: migration found data at both $source and $target."
+        return 1
+    fi
+    mkdir -p "${target%/*}"
+    mv "$source" "$target"
+}
+for mobile in "$@"; do
+    move_owned "$mobile/Library/MYbloXX" "$mobile/Library/MYbloXXOne"
+    for pref in "$mobile"/Library/Preferences/net.myxxdev.mybloxx.*.plist; do
+        suffix=${pref##*/net.myxxdev.mybloxx.}
+        move_owned "$pref" "$mobile/Library/Preferences/one.myxxdev.mybloxx.$suffix"
+    done
+done
+# PACCurrent links from earlier builds point to an absolute path in the old folder.
+for mobile in "$@"; do
+    pointer="$mobile/Library/MYbloXXOne/PACCurrent"
+    [ -L "$pointer" ] || continue
+    old_target=$(readlink "$pointer")
+    case "$old_target" in
+        */Library/MYbloXX/*)
+            tail=${old_target##*/Library/MYbloXX/}
+            case "$tail" in */*|..|.|"") continue;; esac
+            new_target="${old_target%/Library/MYbloXX/*}/Library/MYbloXXOne/$tail"
+            [ -d "$new_target" ] || continue
+            if [ -e "$pointer" ]; then
+                echo "MYbloXX® One.: could not relocate the active PAC generation."
+                exit 1
+            fi
+            temp=$(mktemp -d "$mobile/Library/MYbloXXOne/.migration.XXXXXXXX")
+            if ln -s "$new_target" "$temp/PACCurrent" && mv -f "$temp/PACCurrent" "$pointer"; then
+                rmdir "$temp"
+            else
+                rm -f "$temp/PACCurrent"
+                rmdir "$temp"
+                exit 1
+            fi
+        ;;
+    esac
+done
+for owned in private feeds/live; do
+    move_owned "$prefix/usr/share/mybloxx/$owned" "$prefix/usr/share/mybloxx-one/$owned"
+done

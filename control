@@ -1,0 +1,17 @@
+Package: one.myxxdev.mybloxx
+Name: MYbloXX® One. (RootHide)
+Version: 6.12012026-197-RH
+Architecture: iphoneos-arm64e
+Maintainer: MYXXdev™
+Author: MYXXdev™
+Section: Networking
+Depends: firmware (>= 15.0), preferenceloader, mobilesubstrate, com.opa334.ccsupport
+Conflicts: net.myxxdev.mybloxx15 (>= 6.11292026-85-RH), com.myxxdev.reserve, xyz.cypwn.sentinel, com.megadev.sentinel, ai.paisseon.reverie, net.myxxdev.mybloxxcc2.fix, net.myxxdev.mybloxx.speedycc, com.myxxdev.emptyrecentlydeleted
+Replaces: net.myxxdev.mybloxx15 (>= 6.11292026-85-RH), com.myxxdev.reserve, net.myxxdev.mybloxxcc2.fix, net.myxxdev.mybloxx.speedycc, com.myxxdev.emptyrecentlydeleted
+Provides: net.myxxdev.mybloxx, com.myxxdev.reserve
+RootHide: true
+Tag: role::tweak, roothide::compatible
+Description: Your Privacy. Period.
+ MYbloXX® One. brings ad and tracker blocking, popup and redirect
+ protection, call and message blocking, and private albums, chats
+ and calls to iPhones with RootHide.

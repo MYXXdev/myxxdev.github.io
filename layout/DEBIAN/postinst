@@ -1,0 +1,266 @@
+#!/bin/sh
+set -eu
+# Every step below that does not fully succeed is recorded here, and the closing message reports exactly that.
+# "Installed" is printed only when nothing needed attention.
+PROBLEMS=0
+NOTES=""
+# Problems are recorded for Status & Diagnostics inside the app and written to the install log; the installer screen never shows them.
+warn() {
+  PROBLEMS=$((PROBLEMS + 1))
+  { echo "WARN: $1"; } >> "${LOG:-/dev/null}" 2>/dev/null || :
+}
+VERSION=$(dpkg-query -W -f='${Version}' one.myxxdev.mybloxx 2>/dev/null || true)
+RELEASE_LABEL="RH-15-20261201"
+echo "
+
+ Installing...
+
+ ┏━┳━┳━┳┳┓╋╋╋╋┏┓┏┳┓┏┓®
+ ┃┃┃┃┣┓┃┃┗┳┓┏━╋┓┏┻┓┏┛
+ ┃┃┃┃┣┻┓┃╋┃┗┫╋┣┛┗┳┛┗┓
+ ┗┻━┻┻━━┻━┻━┻━┻┛┗┻┛┗┛
+ MYbloXX® One. (RootHide) by MYXXdev™
+ Your Privacy. Period.
+
+ ‣ $RELEASE_LABEL
+ Please wait..."
+# RootHide's shell sees the randomized jailbreak as /; ordinary rootless
+# uses /var/jb. Probe / first, not the physical rootfs fallback last.
+ROOT=""
+for candidate in / /var/jb; do
+  if [ "$candidate" = / ]; then
+    testpath=/usr/sbin/MYXXdev/MYbloXXOne/MYXXdev
+  else
+    testpath="$candidate/usr/sbin/MYXXdev/MYbloXXOne/MYXXdev"
+  fi
+  if [ -f "$testpath" ]; then ROOT="$candidate";break;fi
+done
+if [ -z "$ROOT" ]; then
+  echo "MYbloXX® One.: installation could not finish. Please try installing again."
+  exit 1
+fi
+PREFIX="$ROOT"
+[ "$PREFIX" = / ] && PREFIX=""
+sh "$PREFIX/usr/libexec/mybloxx-one-migrate" "$PREFIX" /var/mobile /rootfs/var/mobile "$PREFIX/var/mobile" || exit 1
+HELPER="$PREFIX/usr/sbin/MYXXdev/MYbloXXOne/MYXXdev"
+PACD="$PREFIX/usr/libexec/mybloxx-one-pacd"
+SCRIPT="$PREFIX/usr/libexec/mybloxx-one-control"
+DAEMON="$PREFIX/Library/LaunchDaemons/one.myxxdev.mybloxx.restore.plist"
+PAC_DAEMON="$PREFIX/Library/LaunchDaemons/one.myxxdev.mybloxx.pacd.plist"
+PAC_ROOT="$PREFIX/usr/share/mybloxx-one/pacs"
+DATA_ROOT=/var/mobile/Library/MYbloXXOne/PAC
+[ -d /rootfs/var/mobile ] && DATA_ROOT=/rootfs/var/mobile/Library/MYbloXXOne/PAC
+chown 0:0 "$HELPER" 2>/dev/null || :
+chmod 4755 "$HELPER" || :
+if [ -d "$PREFIX/Applications/OneBrowser.app" ] && command -v uicache >/dev/null 2>&1; then
+ uicache -p "$PREFIX/Applications/OneBrowser.app" >/dev/null 2>&1 || :
+fi
+# One. Unlock (hidden): runs Face ID for Private Calls and Private Conversations. Registered separately so a browser problem can never affect it.
+if [ -d "$PREFIX/Applications/OneUnlock.app" ]; then
+ chmod 0755 "$PREFIX/Applications/OneUnlock.app/OneUnlock" 2>/dev/null || :
+ if command -v uicache >/dev/null 2>&1; then uicache -p "$PREFIX/Applications/OneUnlock.app" >/dev/null 2>&1 || :; fi
+fi
+chmod 0755 "$PREFIX/usr/sbin/MYXXdev/MYbloXXOne/MYbloXXOne" 2>/dev/null || :
+if [ -f "$SCRIPT" ]; then chmod 0755 "$SCRIPT" || :;fi
+if [ -f "$PACD" ]; then chmod 0755 "$PACD" || :;fi
+# The person's private caller baseline lives in its own folder and is never part of this package. Provisioning: a file named MYbloXX_PrivateBaseline.idx
+# placed in the Files-visible MYbloXX folder (or in the install root's private folder) is validated and installed here; an existing baseline is never replaced
+# by an install, and the old in-package list (earlier releases) was already copied by preinst.
+PRIV_DIR="$PREFIX/usr/share/mybloxx-one/private"
+rm -rf "$PREFIX/usr/share/mybloxx-one/junk-callers" 2>/dev/null || :
+mkdir -p "$PRIV_DIR" 2>/dev/null && chmod 0755 "$PRIV_DIR" 2>/dev/null || :
+for DROP in /var/mobile/Media/MYbloXX /rootfs/var/mobile/Media/MYbloXX; do
+  if [ -f "$DROP/MYbloXX_PrivateBaseline.idx" ] && [ ! -s "$PRIV_DIR/Baseline.idx" ]; then
+    if { [ "$(head -c 4 "$DROP/MYbloXX_PrivateBaseline.idx" 2>/dev/null)" = "MYJ2" ] || [ "$(head -c 4 "$DROP/MYbloXX_PrivateBaseline.idx" 2>/dev/null)" = "MYC1" ]; }; then
+      cp "$DROP/MYbloXX_PrivateBaseline.idx" "$PRIV_DIR/Baseline.idx.tmp" && mv "$PRIV_DIR/Baseline.idx.tmp" "$PRIV_DIR/Baseline.idx" && rm -f "$DROP/MYbloXX_PrivateBaseline.idx" || warn "private caller baseline could not be installed"
+    else warn "MYbloXX_PrivateBaseline.idx is not a caller index; it was not installed"; fi
+  fi
+done
+# A package built privately for the owner of the list can carry it as private-seed/Baseline.idx (never in the public build or the shared feed). It is
+# moved into the private folder once, only when no baseline exists, and the seed copy is removed so a later package that lacks it cannot take the list away.
+SEED_DIR="$PREFIX/usr/share/mybloxx-one/private-seed"
+# The shipped list is two files: Baseline.idx (Known Scammers) and Community.idx (Community Reports). An earlier test build shipped all 1,109,746 numbers as one
+# Baseline.idx; that exact file (same count) is replaced by the split one, any other existing baseline is left alone.
+count_is_old() { [ "$(od -An -tx1 -j"$2" -N4 "$1" 2>/dev/null | tr -d ' \n')" = "f2ee1000" ]; }
+old_shipped() { M="$(head -c 4 "$1" 2>/dev/null)"; { [ "$M" = "MYC1" ] && count_is_old "$1" 4; } || { [ "$M" = "MYJ2" ] && count_is_old "$1" 16; }; }
+if [ -f "$SEED_DIR/Baseline.idx" ]; then
+  if { [ ! -s "$PRIV_DIR/Baseline.idx" ] || old_shipped "$PRIV_DIR/Baseline.idx"; } && [ "$(head -c 4 "$SEED_DIR/Baseline.idx" 2>/dev/null)" = "MYC1" ]; then
+    cp "$SEED_DIR/Baseline.idx" "$PRIV_DIR/Baseline.idx.tmp" && mv "$PRIV_DIR/Baseline.idx.tmp" "$PRIV_DIR/Baseline.idx" || warn "private caller baseline could not be installed"
+  fi
+  rm -f "$SEED_DIR/Baseline.idx" 2>/dev/null || :
+fi
+if [ -f "$SEED_DIR/Community.idx" ]; then
+  if [ ! -s "$PRIV_DIR/Community.idx" ] && [ "$(head -c 4 "$SEED_DIR/Community.idx" 2>/dev/null)" = "MYC1" ]; then
+    cp "$SEED_DIR/Community.idx" "$PRIV_DIR/Community.idx.tmp" && mv "$PRIV_DIR/Community.idx.tmp" "$PRIV_DIR/Community.idx" || warn "community report list could not be installed"
+  fi
+  rm -f "$SEED_DIR/Community.idx" 2>/dev/null || :
+fi
+rmdir "$SEED_DIR" 2>/dev/null || :
+chmod 0644 "$PRIV_DIR/Baseline.idx" "$PRIV_DIR/Community.idx" 2>/dev/null || :
+mkdir -p "$DATA_ROOT"
+for MODE in Default allowY blockAdSense blockApple blockSocials blockXXX MYbloXX MYbloXXTest MYbloXXallowFB MYbloXXallowY MYbloXXnoApple MYbloXXnoFB MYbloXXnoSocials MYbloXXnoXXX; do
+  if [ -s "$PAC_ROOT/$MODE.pac" ]; then
+    if [ ! -s "$DATA_ROOT/$MODE.pac" ]; then cp "$PAC_ROOT/$MODE.pac" "$DATA_ROOT/$MODE.pac";fi
+    chmod 0644 "$DATA_ROOT/$MODE.pac"
+  else
+    echo "MYbloXX® One.: installation could not finish. Please try installing again."
+    exit 1
+  fi
+done
+chown -R 501:501 "$DATA_ROOT" 2>/dev/null || :
+# Routine helper output (process ids, privilege and apply/restart details) goes to a log, never the screen. A fatal
+# problem above is plain stdout text, never stderr: Sileo colors stderr red, and nothing here should look like an alarm.
+STATE_DIR=$(dirname "$DATA_ROOT")
+LOG="$STATE_DIR/install.log"
+{ echo "=== install ${VERSION:-unknown} $(date 2>/dev/null || true) ==="; } >> "$LOG" 2>/dev/null || LOG=/dev/null
+quiet() { "$@" >> "$LOG" 2>&1; }
+# Retired components: YouTopia (the YouTube module handles YouTube ads) and MYbloXX-WAO (Wi-Fi Always On) are no longer part of MYbloXX (the YouTube module handles YouTube ads). An upgrade removes
+# its files, including a copy the user had switched off, which the package manager does not track. Exact paths only.
+for RETIRED in "$PREFIX/Library/MobileSubstrate/DynamicLibraries/YouTopia.dylib" "$PREFIX/Library/MobileSubstrate/DynamicLibraries/YouTopia.plist" "$PREFIX/Library/MobileSubstrate/DynamicLibraries/YouTopia.disabled" "$PREFIX/usr/sbin/MYXXdev/MYbloXXOne/YouTopia.enabled" "$PREFIX/usr/sbin/MYXXdev/MYbloXXOne/YouTopia.disabled" "$STATE_DIR/YouTopia.enabled" "$STATE_DIR/YouTopia.disabled" "$PREFIX/Library/MobileSubstrate/DynamicLibraries/MYbloXX-WAO.dylib" "$PREFIX/Library/MobileSubstrate/DynamicLibraries/MYbloXX-WAO.plist" "$PREFIX/Library/MobileSubstrate/DynamicLibraries/MYbloXX-WAO.disabled"; do
+  if [ -e "$RETIRED" ] || [ -L "$RETIRED" ]; then
+    rm -f "$RETIRED" 2>>"$LOG" || warn "could not remove the retired YouTopia file $RETIRED" "A retired YouTopia file could not be removed."
+  fi
+done
+# Retired per-app In-App Ad Blocking dylibs: one shared MYBInAppAds.dylib replaces them. The package manager removes the files it tracked;
+# this also removes a copy it did not track (for example one switched off by renaming), so an old and the new module can never inject
+# into the same app. Exact MYbloXX names only.
+for APP in YouTube Instagram TikTok SoundCloud Reddit YouTubeMusic X Messenger; do
+  for EXT in dylib plist disabled; do
+    OLD="$PREFIX/Library/MobileSubstrate/DynamicLibraries/MYBAds$APP.$EXT"
+    if [ -e "$OLD" ] || [ -L "$OLD" ]; then rm -f "$OLD" 2>>"$LOG" || warn "could not remove the retired module file $OLD" "A retired ad-blocking module file could not be removed."; fi
+  done
+done
+# First installation only: apply the documented defaults. An upgrade records itself and changes nothing.
+DEFAULTS_RC=0; quiet "$HELPER" initdefaults || DEFAULTS_RC=$?
+case "$DEFAULTS_RC" in
+  0) ;;
+  90) warn "first-install defaults were applied with exceptions (see Status & Diagnostics in Settings). Nothing that belongs to another tool was changed." "First-install defaults were applied with exceptions." ;;
+  *) warn "first-install defaults were not applied (code $DEFAULTS_RC); Status & Diagnostics shows the result. Use Repair MYbloXX® One., then Restore Default Settings if needed." "First-install defaults were not applied (code $DEFAULTS_RC)." ;;
+esac
+# In-App Ad Blocking loads only into the catalogue apps and the apps selected under Ad Network Blocking (no com.apple.UIKit): rebuild that list from the
+# saved selections, which an upgrade would otherwise reset to the catalogue alone.
+quiet "$HELPER" adsfilter || warn "the Ad Network Blocking app list could not be written (code $?); Repair MYbloXX® One. or switch the apps off and on." "Ad Network Blocking apps could not be applied; they were kept."
+# Setup screens: the first time (no SetupSeen marker), the One. Unlock app shows branded screens while this installer waits, and the person
+# chooses what to switch on. "none" means nobody showed them (app could not open): nothing is changed and it asks again next time.
+SETUP_DIR=/var/mobile/Library/MYbloXXOne
+SETUP_SEEN="$SETUP_DIR/SetupSeen"
+mkdir -p "$SETUP_DIR" 2>/dev/null || :
+if [ ! -f "$SETUP_SEEN" ] && [ -d "$PREFIX/Applications/OneUnlock.app" ]; then
+  SETUP=$("$HELPER" setupask 2>>"$LOG" || echo none)
+  case "$SETUP" in
+    recommended|mask=*)
+      quiet "$HELPER" setupprogress 15 || :
+      if [ "$SETUP" != recommended ]; then
+        SM=${SETUP#mask=}
+        bit() { [ $(( (SM >> $1) & 1 )) -eq 1 ]; }
+        quiet "$HELPER" setupflags "$SM" || warn "some setup choices could not be saved (code $?)"
+        quiet "$HELPER" setupprogress 40 || :
+        if bit 0; then
+          case $(( (SM >> 16) & 3 )) in
+            1) quiet "$HELPER" mode blockSocials || warn "the social networks mode could not be applied" ;;
+            2) quiet "$HELPER" mode blockXXX || warn "the adult sites mode could not be applied" ;;
+          esac
+        else
+          quiet "$HELPER" disable || warn "protection could not be switched off as chosen"
+        fi
+        quiet "$HELPER" setupprogress 65 || :
+        if bit 11; then quiet "$HELPER" updatepolicy on || :; else quiet "$HELPER" updatepolicy off || warn "automatic updates could not be switched off"; fi
+        quiet "$HELPER" setupprogress 80 || :
+        if ! bit 10; then quiet "$HELPER" unspoof || warn "supervision could not be left off"; fi
+      fi
+      quiet "$HELPER" setupprogress 100 || :
+      printf '%s' "$RELEASE_LABEL" > "$SETUP_SEEN" 2>/dev/null || :
+      chown 501:501 "$SETUP_SEEN" 2>/dev/null || :
+    ;;
+  esac
+fi
+# The welcome screen shows once on the next unlocked Home Screen after an install or upgrade; this marker is what asks for it.
+WELCOME_DIR=/var/mobile/Library/MYbloXXOne
+mkdir -p "$WELCOME_DIR" 2>/dev/null || :
+chown 501:501 "$WELCOME_DIR" 2>/dev/null || chmod 0777 "$WELCOME_DIR" 2>/dev/null || :
+printf '%s' "$RELEASE_LABEL-$(date +%s)" > "$WELCOME_DIR/WelcomePending" 2>/dev/null && { chown 501:501 "$WELCOME_DIR/WelcomePending" 2>/dev/null; chmod 0666 "$WELCOME_DIR/WelcomePending" 2>/dev/null; } || :
+# Upgrade: make the bundled rules the active generation once (keeps settings, mode, custom rules, exceptions
+# and Proxy Override; keeps a newer downloaded generation; the replaced one stays as the rollback target).
+REFRESH_RC=0; quiet "$HELPER" refreshbundled || REFRESH_RC=$?
+if [ "$REFRESH_RC" -ne 0 ]; then warn "built-in rules could not be activated (code $REFRESH_RC); the previous rules stay active. Status & Diagnostics shows the result." "Built-in rules were not activated; the previous rules stay active."; fi
+# The Files app MYbloXX folder (settings backups) is prepared at install time. This action
+# never writes the system configuration.
+if ! quiet "$HELPER" preparefiles; then
+  warn "Files app storage could not be initialized; see control.log (FILES_DISCOVERY / FILES_PREPARE). System proxy unchanged." "The Files app backup folder could not be prepared."
+fi
+# Upgrade from the localhost-PAC-URL transport (B50): rebuild the same protection as an inline
+# PAC from the saved preference and rules. A disabled setup stays disabled. An active inline-PAC
+# experiment or someone else's configuration is left untouched.
+if ! quiet "$HELPER" migrateinline; then
+ warn "the inline PAC could not be applied (an experiment may be active); use Repair MYbloXX® One." "Protection could not be re-applied after the upgrade."
+fi
+if ! quiet "$HELPER" appcontrolmigrate; then
+ warn "App Control choice migration needs attention; settings were retained." "App Control choices could not be migrated; they were kept."
+fi
+# A first install applies the documented defaults (initdefaults above); an upgrade keeps the saved on/off choice.
+# launchd supervises the local server used by App Control settings, blocked-page attribution
+# and legacy profiles. It is not the PAC transport. A duplicate bootstrap is nonfatal.
+if [ -f "$PAC_DAEMON" ]; then
+  # Existing versions may already be running. Restart the installed
+  # launchd job instead of leaving an older PAC server process active.
+  if launchctl print system/one.myxxdev.mybloxx.pacd >/dev/null 2>&1; then
+    launchctl kickstart -k system/one.myxxdev.mybloxx.pacd >/dev/null 2>&1 || :
+  else
+    launchctl bootstrap system "$PAC_DAEMON" >/dev/null 2>&1 || :
+  fi
+fi
+# The restore job re-applies the saved preference after every re-jailbreak. A disabled
+# preference is never turned on by installing or restarting.
+if [ -f "$DAEMON" ]; then
+  launchctl bootout system/one.myxxdev.mybloxx.restore >/dev/null 2>&1 || :
+  launchctl bootstrap system "$DAEMON" >/dev/null 2>&1 || :
+fi
+UPDATE_DAEMON="$PREFIX/Library/LaunchDaemons/one.myxxdev.mybloxx.updates.plist"
+if [ -f "$UPDATE_DAEMON" ]; then
+  launchctl bootout system/one.myxxdev.mybloxx.updates >/dev/null 2>&1 || :
+  launchctl bootstrap system "$UPDATE_DAEMON" >/dev/null 2>&1 || :
+fi
+BLOCKD="$PREFIX/usr/libexec/mybloxx-one-blockd"
+BLOCK_JOB="$PREFIX/Library/LaunchDaemons/one.myxxdev.mybloxx.blockd.plist"
+if [ -f "$BLOCKD" ]; then
+ chmod 0755 "$BLOCKD" || :
+ if launchctl print system/one.myxxdev.mybloxx.blockd >/dev/null 2>&1; then
+  launchctl kickstart -k system/one.myxxdev.mybloxx.blockd >/dev/null 2>&1 || :
+ else
+  launchctl bootstrap system "$BLOCK_JOB" >/dev/null 2>&1 || :
+ fi
+fi
+
+
+
+APP_CONTROL_DAEMON="$PREFIX/Library/LaunchDaemons/one.myxxdev.mybloxx.appcontrol.plist"
+if [ -f "$APP_CONTROL_DAEMON" ]; then
+ launchctl bootout system/one.myxxdev.mybloxx.appcontrol >/dev/null 2>&1 || :
+ launchctl bootstrap system "$APP_CONTROL_DAEMON" >/dev/null 2>&1 || :
+fi
+# Background services: a job is reported only if launchd now lists it. A short retry covers a job that is still loading.
+service_loaded() {
+  for _try in 1 2 3; do
+    if launchctl print "system/$1" >/dev/null 2>&1; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+for ENTRY in "$PAC_DAEMON:one.myxxdev.mybloxx.pacd" "$DAEMON:one.myxxdev.mybloxx.restore" "$UPDATE_DAEMON:one.myxxdev.mybloxx.updates" "$BLOCK_JOB:one.myxxdev.mybloxx.blockd" "$APP_CONTROL_DAEMON:one.myxxdev.mybloxx.appcontrol"; do
+  JOB_FILE="${ENTRY%%:*}"; JOB_LABEL="${ENTRY##*:}"
+  if [ -f "$JOB_FILE" ] && ! service_loaded "$JOB_LABEL"; then
+    warn "background service $JOB_LABEL could not be confirmed as loaded." "Background service ${JOB_LABEL##*.} is not running; Repair MYbloXX® One. or re-jailbreak may start it."
+  fi
+done
+# The call service only loads the new call-handling code after a restart; iOS starts it again by itself.
+killall -9 callservicesd >/dev/null 2>&1 || :
+killall -9 InCallService >/dev/null 2>&1 || :
+echo "
+
+ •••••••••••••••••••••••••
+ MYbloXX® One. Installed!
+ •••••••••••••••••••••••••
+
+ Open Settings > MYbloXX® One. to get started.
+"
+exit 0
