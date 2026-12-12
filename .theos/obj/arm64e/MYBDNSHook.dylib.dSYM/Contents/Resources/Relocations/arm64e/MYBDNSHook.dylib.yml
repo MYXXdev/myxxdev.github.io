@@ -1,0 +1,30 @@
+---
+triple:          'arm64e-apple-darwin'
+binary-path:     '/Users/runner/work/myxxdev.github.io/myxxdev.github.io/.theos/obj/arm64e/MYBDNSHook.dylib'
+relocations:
+  - { offset: 0x1E, size: 0x8, addend: 0x0, symName: __ZL24_logosLocalCtor_5db57bcdiPPcS0_, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x210 }
+  - { offset: 0x4A, size: 0x8, addend: 0x0, symName: __ZL11gOffChecked, symObjAddr: 0x5788, symBinAddr: 0xC048, symSize: 0x0 }
+  - { offset: 0x80, size: 0x8, addend: 0x0, symName: __ZL4gOff, symObjAddr: 0x5790, symBinAddr: 0xC050, symSize: 0x0 }
+  - { offset: 0xAB, size: 0x8, addend: 0x0, symName: __ZL11gShapesSeen, symObjAddr: 0x5794, symBinAddr: 0xC054, symSize: 0x0 }
+  - { offset: 0xBF, size: 0x8, addend: 0x0, symName: __ZL7PeerPIDPU24objcproto13OS_xpc_object8NSObject, symObjAddr: 0x938, symBinAddr: 0x4938, symSize: 0x7C }
+  - { offset: 0xE8, size: 0x8, addend: 0x0, symName: __ZZL7PeerPIDPU24objcproto13OS_xpc_object8NSObjectE2fn, symObjAddr: 0x5798, symBinAddr: 0xC058, symSize: 0x0 }
+  - { offset: 0xFD, size: 0x8, addend: 0x0, symName: __ZZL7PeerPIDPU24objcproto13OS_xpc_object8NSObjectE4once, symObjAddr: 0x57A0, symBinAddr: 0xC060, symSize: 0x0 }
+  - { offset: 0x1E4, size: 0x8, addend: 0x0, symName: __ZL5gLock, symObjAddr: 0x1000, symBinAddr: 0xC000, symSize: 0x0 }
+  - { offset: 0x241, size: 0x8, addend: 0x0, symName: __ZL7gRecent, symObjAddr: 0x57A8, symBinAddr: 0xC068, symSize: 0x0 }
+  - { offset: 0x293, size: 0x8, addend: 0x0, symName: __ZL11gRecentNext, symObjAddr: 0xA9A8, symBinAddr: 0x11268, symSize: 0x0 }
+  - { offset: 0x2AC, size: 0x8, addend: 0x0, symName: '__ZL55_logos_orig$_ungrouped$xpc_connection_set_event_handler', symObjAddr: 0x5780, symBinAddr: 0xC040, symSize: 0x0 }
+  - { offset: 0x354, size: 0x8, addend: 0x0, symName: __ZL24_logosLocalCtor_5db57bcdiPPcS0_, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x210 }
+  - { offset: 0x815, size: 0x8, addend: 0x0, symName: '__ZL59_logos_function$_ungrouped$xpc_connection_set_event_handlerPU24objcproto13OS_xpc_object8NSObjectU13block_pointerFvS1_E', symObjAddr: 0x210, symBinAddr: 0x4210, symSize: 0x144 }
+  - { offset: 0xB5E, size: 0x8, addend: 0x0, symName: '____ZL59_logos_function$_ungrouped$xpc_connection_set_event_handlerPU24objcproto13OS_xpc_object8NSObjectU13block_pointerFvS1_E_block_invoke', symObjAddr: 0x354, symBinAddr: 0x4354, symSize: 0x4D0 }
+  - { offset: 0xFAF, size: 0x8, addend: 0x0, symName: __ZL10AppendLinePKcS0_mx, symObjAddr: 0xAF8, symBinAddr: 0x4AF8, symSize: 0x8C }
+  - { offset: 0x10A1, size: 0x8, addend: 0x0, symName: __ZL9ValidNamePKc, symObjAddr: 0x8A8, symBinAddr: 0x48A8, symSize: 0x90 }
+  - { offset: 0x1142, size: 0x8, addend: 0x0, symName: __ZL8RepeatediPKc, symObjAddr: 0x9B4, symBinAddr: 0x49B4, symSize: 0x144 }
+  - { offset: 0x1258, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40b, symObjAddr: 0x824, symBinAddr: 0x4824, symSize: 0x48 }
+  - { offset: 0x127E, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s40s, symObjAddr: 0x86C, symBinAddr: 0x486C, symSize: 0x3C }
+  - { offset: 0x132F, size: 0x8, addend: 0x0, symName: __ZL7PeerPIDPU24objcproto13OS_xpc_object8NSObject.cold.1, symObjAddr: 0xCC8, symBinAddr: 0x4CC8, symSize: 0x14 }
+  - { offset: 0x134A, size: 0x8, addend: 0x0, symName: __ZL7PeerPIDPU24objcproto13OS_xpc_object8NSObject.cold.1, symObjAddr: 0xCC8, symBinAddr: 0x4CC8, symSize: 0x14 }
+  - { offset: 0x1428, size: 0x8, addend: 0x0, symName: ____ZL9NoteShapePU24objcproto13OS_xpc_object8NSObject_block_invoke, symObjAddr: 0xB84, symBinAddr: 0x4B84, symSize: 0x84 }
+  - { offset: 0x1474, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32r40r, symObjAddr: 0xC08, symBinAddr: 0x4C08, symSize: 0x50 }
+  - { offset: 0x149A, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32r40r, symObjAddr: 0xC58, symBinAddr: 0x4C58, symSize: 0x44 }
+  - { offset: 0x14B7, size: 0x8, addend: 0x0, symName: ____ZL7PeerPIDPU24objcproto13OS_xpc_object8NSObject_block_invoke, symObjAddr: 0xC9C, symBinAddr: 0x4C9C, symSize: 0x2C }
+...

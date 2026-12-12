@@ -1,0 +1,18 @@
+---
+triple:          'arm64e-apple-darwin'
+binary-path:     '/Users/runner/work/myxxdev.github.io/myxxdev.github.io/.theos/obj/arm64e/MYbloXXOneControlCenter.bundle/MYbloXXOneControlCenter'
+relocations:
+  - { offset: 0x1E, size: 0x8, addend: 0x0, symName: '-[MYbloXXOneControlCenter isSelected]', symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0xF3C }
+  - { offset: 0x2353, size: 0x8, addend: 0x0, symName: '-[MYbloXXOneControlCenter isSelected]', symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0xF3C }
+  - { offset: 0x2611, size: 0x8, addend: 0x0, symName: _MYBIPProxiesValid, symObjAddr: 0x1424, symBinAddr: 0x5424, symSize: 0x254 }
+  - { offset: 0x2658, size: 0x8, addend: 0x0, symName: _MYBRuntimeSHA256, symObjAddr: 0x1678, symBinAddr: 0x5678, symSize: 0x100 }
+  - { offset: 0x26E2, size: 0x8, addend: 0x0, symName: '-[MYbloXXOneControlCenter selectedColor]', symObjAddr: 0xF3C, symBinAddr: 0x4F3C, symSize: 0x28 }
+  - { offset: 0x2712, size: 0x8, addend: 0x0, symName: '-[MYbloXXOneControlCenter iconGlyph]', symObjAddr: 0xF64, symBinAddr: 0x4F64, symSize: 0xE0 }
+  - { offset: 0x2772, size: 0x8, addend: 0x0, symName: '-[MYbloXXOneControlCenter setSelected:]', symObjAddr: 0x1044, symBinAddr: 0x5044, symSize: 0xFC }
+  - { offset: 0x28DA, size: 0x8, addend: 0x0, symName: '___39-[MYbloXXOneControlCenter setSelected:]_block_invoke', symObjAddr: 0x1140, symBinAddr: 0x5140, symSize: 0x248 }
+  - { offset: 0x2A95, size: 0x8, addend: 0x0, symName: '___39-[MYbloXXOneControlCenter setSelected:]_block_invoke_2', symObjAddr: 0x1388, symBinAddr: 0x5388, symSize: 0x64 }
+  - { offset: 0x2AD6, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s, symObjAddr: 0x13EC, symBinAddr: 0x53EC, symSize: 0x8 }
+  - { offset: 0x2AFA, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s, symObjAddr: 0x13F4, symBinAddr: 0x53F4, symSize: 0x8 }
+  - { offset: 0x2B17, size: 0x8, addend: 0x0, symName: '-[MYbloXXOneControlCenter busy]', symObjAddr: 0x13FC, symBinAddr: 0x53FC, symSize: 0x14 }
+  - { offset: 0x2B4B, size: 0x8, addend: 0x0, symName: '-[MYbloXXOneControlCenter setBusy:]', symObjAddr: 0x1410, symBinAddr: 0x5410, symSize: 0x14 }
+...

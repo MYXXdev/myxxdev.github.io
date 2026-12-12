@@ -1,0 +1,29 @@
+---
+triple:          'arm64e-apple-darwin'
+binary-path:     '/Users/runner/work/myxxdev.github.io/myxxdev.github.io/.theos/obj/arm64e/MYBPrivateSpotlight.dylib'
+relocations:
+  - { offset: 0x1E, size: 0x8, addend: 0x0, symName: _MYXXPrivateSpotlightInit, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x17C }
+  - { offset: 0x37, size: 0x8, addend: 0x0, symName: _Shapes, symObjAddr: 0x7C90, symBinAddr: 0xC200, symSize: 0x0 }
+  - { offset: 0xBA, size: 0x8, addend: 0x0, symName: _Hooked, symObjAddr: 0x7C98, symBinAddr: 0xC208, symSize: 0x0 }
+  - { offset: 0xCF, size: 0x8, addend: 0x0, symName: _Salt_, symObjAddr: 0x7CA0, symBinAddr: 0xC210, symSize: 0x0 }
+  - { offset: 0x16C, size: 0x8, addend: 0x0, symName: _Hidden_, symObjAddr: 0x7CA8, symBinAddr: 0xC218, symSize: 0x0 }
+  - { offset: 0x181, size: 0x8, addend: 0x0, symName: _Seen_, symObjAddr: 0x7CAC, symBinAddr: 0xC21C, symSize: 0x0 }
+  - { offset: 0x18A, size: 0x8, addend: 0x0, symName: _PrivateSet, symObjAddr: 0x560, symBinAddr: 0x4560, symSize: 0x398 }
+  - { offset: 0x1AF, size: 0x8, addend: 0x0, symName: _PrivateSet.set, symObjAddr: 0x7CC8, symBinAddr: 0xC238, symSize: 0x0 }
+  - { offset: 0x1C4, size: 0x8, addend: 0x0, symName: _PrivateSet.stamp, symObjAddr: 0x7CD0, symBinAddr: 0xC240, symSize: 0x0 }
+  - { offset: 0x316, size: 0x8, addend: 0x0, symName: _MYXXPrivateSpotlightInit, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x17C }
+  - { offset: 0x3C6, size: 0x8, addend: 0x0, symName: _HookClass, symObjAddr: 0x17C, symBinAddr: 0x417C, symSize: 0x2B0 }
+  - { offset: 0x7C9, size: 0x8, addend: 0x0, symName: ___MYXXPrivateSpotlightInit_block_invoke, symObjAddr: 0x42C, symBinAddr: 0x442C, symSize: 0x134 }
+  - { offset: 0x8CB, size: 0x8, addend: 0x0, symName: _WriteProbe, symObjAddr: 0x8F8, symBinAddr: 0x48F8, symSize: 0x2C8 }
+  - { offset: 0x9D7, size: 0x8, addend: 0x0, symName: ___HookClass_block_invoke, symObjAddr: 0xBC0, symBinAddr: 0x4BC0, symSize: 0x7C }
+  - { offset: 0xA4F, size: 0x8, addend: 0x0, symName: _Filter, symObjAddr: 0xC3C, symBinAddr: 0x4C3C, symSize: 0x634 }
+  - { offset: 0xE04, size: 0x8, addend: 0x0, symName: _VaultHit, symObjAddr: 0x140C, symBinAddr: 0x540C, symSize: 0x2E8 }
+  - { offset: 0xF2B, size: 0x8, addend: 0x0, symName: _StringPrivate, symObjAddr: 0x16F4, symBinAddr: 0x56F4, symSize: 0x354 }
+  - { offset: 0x1011, size: 0x8, addend: 0x0, symName: _Private, symObjAddr: 0x1A48, symBinAddr: 0x5A48, symSize: 0x3B8 }
+  - { offset: 0x1167, size: 0x8, addend: 0x0, symName: ___HookClass_block_invoke_2, symObjAddr: 0x1270, symBinAddr: 0x5270, symSize: 0x9C }
+  - { offset: 0x11F0, size: 0x8, addend: 0x0, symName: ___HookClass_block_invoke_3, symObjAddr: 0x130C, symBinAddr: 0x530C, symSize: 0x74 }
+  - { offset: 0x1257, size: 0x8, addend: 0x0, symName: ___HookClass_block_invoke_4, symObjAddr: 0x1380, symBinAddr: 0x5380, symSize: 0x8C }
+  - { offset: 0x12CF, size: 0x8, addend: 0x0, symName: _MYBVaultMatches, symObjAddr: 0x1E0C, symBinAddr: 0x5E0C, symSize: 0x1C4 }
+  - { offset: 0x1324, size: 0x8, addend: 0x0, symName: _Value, symObjAddr: 0x1FD0, symBinAddr: 0x5FD0, symSize: 0xDC }
+  - { offset: 0x146F, size: 0x8, addend: 0x0, symName: ___MYBVaultSet_block_invoke, symObjAddr: 0x1E00, symBinAddr: 0x5E00, symSize: 0xC }
+...

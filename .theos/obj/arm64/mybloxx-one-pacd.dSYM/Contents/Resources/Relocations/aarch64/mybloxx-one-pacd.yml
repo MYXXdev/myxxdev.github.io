@@ -1,0 +1,20 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/runner/work/myxxdev.github.io/myxxdev.github.io/.theos/obj/arm64/mybloxx-one-pacd'
+relocations:
+  - { offset: 0x1E, size: 0x8, addend: 0x0, symName: _main, symObjAddr: 0x0, symBinAddr: 0x100004000, symSize: 0x104C }
+  - { offset: 0xAB3, size: 0x8, addend: 0x0, symName: _main, symObjAddr: 0x0, symBinAddr: 0x100004000, symSize: 0x104C }
+  - { offset: 0x10B0, size: 0x8, addend: 0x0, symName: _bootstrapRoot, symObjAddr: 0x104C, symBinAddr: 0x10000504C, symSize: 0x110 }
+  - { offset: 0x12B8, size: 0x8, addend: 0x0, symName: _writeAll, symObjAddr: 0x115C, symBinAddr: 0x10000515C, symSize: 0x84 }
+  - { offset: 0x135D, size: 0x8, addend: 0x0, symName: _recordPACFetch, symObjAddr: 0x121C, symBinAddr: 0x10000521C, symSize: 0x190 }
+  - { offset: 0x141D, size: 0x8, addend: 0x0, symName: _loadPAC, symObjAddr: 0x13AC, symBinAddr: 0x1000053AC, symSize: 0x1EC }
+  - { offset: 0x14BD, size: 0x8, addend: 0x0, symName: _candidatePACPaths, symObjAddr: 0x1598, symBinAddr: 0x100005598, symSize: 0x204 }
+  - { offset: 0x1543, size: 0x8, addend: 0x0, symName: _MYBWebsiteFile, symObjAddr: 0x28D8, symBinAddr: 0x1000068D8, symSize: 0x54 }
+  - { offset: 0x1591, size: 0x8, addend: 0x0, symName: _MYBEffectivePACText, symObjAddr: 0x179C, symBinAddr: 0x10000579C, symSize: 0x113C }
+  - { offset: 0x1AA7, size: 0x8, addend: 0x0, symName: _main.cold.1, symObjAddr: 0x308C, symBinAddr: 0x10000708C, symSize: 0x24 }
+  - { offset: 0x1B56, size: 0x8, addend: 0x0, symName: ___serve_block_invoke, symObjAddr: 0x11E0, symBinAddr: 0x1000051E0, symSize: 0x3C }
+  - { offset: 0x1F3A, size: 0x8, addend: 0x0, symName: _MYBRuleArray, symObjAddr: 0x292C, symBinAddr: 0x10000692C, symSize: 0x4E0 }
+  - { offset: 0x2022, size: 0x8, addend: 0x0, symName: _MYBValidWebsiteDomain, symObjAddr: 0x2E0C, symBinAddr: 0x100006E0C, symSize: 0x23C }
+  - { offset: 0x210B, size: 0x8, addend: 0x0, symName: _MYBEffectivePACText.cold.1, symObjAddr: 0x30B0, symBinAddr: 0x1000070B0, symSize: 0x24 }
+  - { offset: 0x22BD, size: 0x8, addend: 0x0, symName: ___MYBTransportPACText_block_invoke, symObjAddr: 0x3048, symBinAddr: 0x100007048, symSize: 0x44 }
+...

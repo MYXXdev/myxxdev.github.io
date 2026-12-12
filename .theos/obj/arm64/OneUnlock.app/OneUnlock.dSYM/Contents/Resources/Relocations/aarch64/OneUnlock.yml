@@ -1,0 +1,155 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/runner/work/myxxdev.github.io/myxxdev.github.io/.theos/obj/arm64/OneUnlock.app/OneUnlock'
+relocations:
+  - { offset: 0x1E, size: 0x8, addend: 0x0, symName: _main, symObjAddr: 0x0, symBinAddr: 0x100004000, symSize: 0x78 }
+  - { offset: 0x2B, size: 0x8, addend: 0x0, symName: _main, symObjAddr: 0x0, symBinAddr: 0x100004000, symSize: 0x78 }
+  - { offset: 0x15C, size: 0x8, addend: 0x0, symName: '-[OUController viewDidLoad]', symObjAddr: 0x0, symBinAddr: 0x100004078, symSize: 0x95C }
+  - { offset: 0xB09, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate returnTo:]', symObjAddr: 0x18D8, symBinAddr: 0x100005950, symSize: 0x1A4 }
+  - { offset: 0xC74, size: 0x8, addend: 0x0, symName: ___MYBBiometryIsTouchID_block_invoke, symObjAddr: 0x2E2C, symBinAddr: 0x100006EA4, symSize: 0x84 }
+  - { offset: 0x33C8, size: 0x8, addend: 0x0, symName: '-[OUController viewDidLoad]', symObjAddr: 0x0, symBinAddr: 0x100004078, symSize: 0x95C }
+  - { offset: 0x3458, size: 0x8, addend: 0x0, symName: '-[OUController viewDidLoad].cold.1', symObjAddr: 0x317C, symBinAddr: 0x10000D7F8, symSize: 0x24 }
+  - { offset: 0x34AE, size: 0x8, addend: 0x0, symName: '-[OUController showHeadline:detail:]', symObjAddr: 0x95C, symBinAddr: 0x1000049D4, symSize: 0xDC }
+  - { offset: 0x3534, size: 0x8, addend: 0x0, symName: '-[OUController headline]', symObjAddr: 0xA38, symBinAddr: 0x100004AB0, symSize: 0x10 }
+  - { offset: 0x3568, size: 0x8, addend: 0x0, symName: '-[OUController setHeadline:]', symObjAddr: 0xA48, symBinAddr: 0x100004AC0, symSize: 0x40 }
+  - { offset: 0x35A5, size: 0x8, addend: 0x0, symName: '-[OUController detail]', symObjAddr: 0xA88, symBinAddr: 0x100004B00, symSize: 0x10 }
+  - { offset: 0x35D9, size: 0x8, addend: 0x0, symName: '-[OUController setDetail:]', symObjAddr: 0xA98, symBinAddr: 0x100004B10, symSize: 0x40 }
+  - { offset: 0x3616, size: 0x8, addend: 0x0, symName: '-[OUController mark]', symObjAddr: 0xAD8, symBinAddr: 0x100004B50, symSize: 0x10 }
+  - { offset: 0x364A, size: 0x8, addend: 0x0, symName: '-[OUController setMark:]', symObjAddr: 0xAE8, symBinAddr: 0x100004B60, symSize: 0x40 }
+  - { offset: 0x3687, size: 0x8, addend: 0x0, symName: '-[OUController .cxx_destruct]', symObjAddr: 0xB28, symBinAddr: 0x100004BA0, symSize: 0x54 }
+  - { offset: 0x36B7, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate application:didFinishLaunchingWithOptions:]', symObjAddr: 0xB7C, symBinAddr: 0x100004BF4, symSize: 0x1B8 }
+  - { offset: 0x3712, size: 0x8, addend: 0x0, symName: _OULog, symObjAddr: 0xD34, symBinAddr: 0x100004DAC, symSize: 0x1F8 }
+  - { offset: 0x37EC, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate application:openURL:options:]', symObjAddr: 0xF2C, symBinAddr: 0x100004FA4, symSize: 0x88 }
+  - { offset: 0x3856, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate showSetupIfWaiting]', symObjAddr: 0xFB4, symBinAddr: 0x10000502C, symSize: 0xF8 }
+  - { offset: 0x389E, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate applicationDidBecomeActive:]', symObjAddr: 0x10AC, symBinAddr: 0x100005124, symSize: 0x54 }
+  - { offset: 0x3B61, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate answer:code:]', symObjAddr: 0x1100, symBinAddr: 0x100005178, symSize: 0x52C }
+  - { offset: 0x413B, size: 0x8, addend: 0x0, symName: _mybu_sha_update, symObjAddr: 0x2EB0, symBinAddr: 0x100006F28, symSize: 0x2CC }
+  - { offset: 0x43BC, size: 0x8, addend: 0x0, symName: '___29-[OUAppDelegate answer:code:]_block_invoke', symObjAddr: 0x162C, symBinAddr: 0x1000056A4, symSize: 0x8 }
+  - { offset: 0x43E4, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate finish:code:]', symObjAddr: 0x1634, symBinAddr: 0x1000056AC, symSize: 0x248 }
+  - { offset: 0x4418, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate finish:code:]', symObjAddr: 0x1634, symBinAddr: 0x1000056AC, symSize: 0x248 }
+  - { offset: 0x452A, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate finish:code:].cold.1', symObjAddr: 0x31A0, symBinAddr: 0x10000D81C, symSize: 0x4 }
+  - { offset: 0x4541, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate finish:code:].cold.2', symObjAddr: 0x31A4, symBinAddr: 0x10000D820, symSize: 0x4 }
+  - { offset: 0x4558, size: 0x8, addend: 0x0, symName: '___29-[OUAppDelegate finish:code:]_block_invoke', symObjAddr: 0x187C, symBinAddr: 0x1000058F4, symSize: 0xC }
+  - { offset: 0x457D, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s, symObjAddr: 0x1888, symBinAddr: 0x100005900, symSize: 0x28 }
+  - { offset: 0x45A3, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s, symObjAddr: 0x18B0, symBinAddr: 0x100005928, symSize: 0x28 }
+  - { offset: 0x4866, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate handle:]', symObjAddr: 0x1A7C, symBinAddr: 0x100005AF4, symSize: 0x5A4 }
+  - { offset: 0x4CB6, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate authenticate:]', symObjAddr: 0x2020, symBinAddr: 0x100006098, symSize: 0x298 }
+  - { offset: 0x4D71, size: 0x8, addend: 0x0, symName: _OUReason, symObjAddr: 0x22B8, symBinAddr: 0x100006330, symSize: 0x5C }
+  - { offset: 0x4DBD, size: 0x8, addend: 0x0, symName: '___30-[OUAppDelegate authenticate:]_block_invoke', symObjAddr: 0x2314, symBinAddr: 0x10000638C, symSize: 0x2AC }
+  - { offset: 0x4E81, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32w, symObjAddr: 0x25C0, symBinAddr: 0x100006638, symSize: 0xC }
+  - { offset: 0x4EA7, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32w, symObjAddr: 0x25CC, symBinAddr: 0x100006644, symSize: 0x8 }
+  - { offset: 0x4EC4, size: 0x8, addend: 0x0, symName: '___30-[OUAppDelegate authenticate:]_block_invoke.130', symObjAddr: 0x25D4, symBinAddr: 0x10000664C, symSize: 0x118 }
+  - { offset: 0x4F29, size: 0x8, addend: 0x0, symName: '___30-[OUAppDelegate authenticate:]_block_invoke_2', symObjAddr: 0x26EC, symBinAddr: 0x100006764, symSize: 0xD0 }
+  - { offset: 0x4F83, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40b48w, symObjAddr: 0x27BC, symBinAddr: 0x100006834, symSize: 0x40 }
+  - { offset: 0x4FA9, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48w, symObjAddr: 0x27FC, symBinAddr: 0x100006874, symSize: 0x30 }
+  - { offset: 0x4FC6, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32b40w, symObjAddr: 0x282C, symBinAddr: 0x1000068A4, symSize: 0x38 }
+  - { offset: 0x4FEC, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40w, symObjAddr: 0x2864, symBinAddr: 0x1000068DC, symSize: 0x28 }
+  - { offset: 0x5009, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate passcode:]', symObjAddr: 0x288C, symBinAddr: 0x100006904, symSize: 0x140 }
+  - { offset: 0x5081, size: 0x8, addend: 0x0, symName: '___26-[OUAppDelegate passcode:]_block_invoke', symObjAddr: 0x29CC, symBinAddr: 0x100006A44, symSize: 0x10C }
+  - { offset: 0x50F7, size: 0x8, addend: 0x0, symName: '___26-[OUAppDelegate passcode:]_block_invoke_2', symObjAddr: 0x2AD8, symBinAddr: 0x100006B50, symSize: 0x17C }
+  - { offset: 0x5183, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40w, symObjAddr: 0x2C54, symBinAddr: 0x100006CCC, symSize: 0x30 }
+  - { offset: 0x51A9, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate window]', symObjAddr: 0x2C84, symBinAddr: 0x100006CFC, symSize: 0x10 }
+  - { offset: 0x51DD, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate setWindow:]', symObjAddr: 0x2C94, symBinAddr: 0x100006D0C, symSize: 0x40 }
+  - { offset: 0x521A, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate pendingURL]', symObjAddr: 0x2CD4, symBinAddr: 0x100006D4C, symSize: 0x10 }
+  - { offset: 0x524E, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate setPendingURL:]', symObjAddr: 0x2CE4, symBinAddr: 0x100006D5C, symSize: 0x40 }
+  - { offset: 0x528B, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate controller]', symObjAddr: 0x2D24, symBinAddr: 0x100006D9C, symSize: 0x10 }
+  - { offset: 0x52BF, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate setController:]', symObjAddr: 0x2D34, symBinAddr: 0x100006DAC, symSize: 0x40 }
+  - { offset: 0x52FC, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate setup]', symObjAddr: 0x2D74, symBinAddr: 0x100006DEC, symSize: 0x10 }
+  - { offset: 0x5330, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate setSetup:]', symObjAddr: 0x2D84, symBinAddr: 0x100006DFC, symSize: 0x40 }
+  - { offset: 0x536D, size: 0x8, addend: 0x0, symName: '-[OUAppDelegate .cxx_destruct]', symObjAddr: 0x2DC4, symBinAddr: 0x100006E3C, symSize: 0x68 }
+  - { offset: 0x54A5, size: 0x8, addend: 0x0, symName: _OUTLINED_FUNCTION_0, symObjAddr: 0x31A8, symBinAddr: 0x1000071F4, symSize: 0x14 }
+  - { offset: 0x5D40, size: 0x8, addend: 0x0, symName: _OUSetupIsWaiting, symObjAddr: 0x0, symBinAddr: 0x100007208, symSize: 0x5C }
+  - { offset: 0x5D67, size: 0x8, addend: 0x0, symName: _OUItemKey, symObjAddr: 0x1FB28, symBinAddr: 0x10001D9D0, symSize: 0x0 }
+  - { offset: 0x6B61, size: 0x8, addend: 0x0, symName: '-[OUSetupController returnToInstaller]', symObjAddr: 0x5E88, symBinAddr: 0x10000D090, symSize: 0x118 }
+  - { offset: 0x6C4C, size: 0x8, addend: 0x0, symName: ___MYBBiometryIsTouchID_block_invoke, symObjAddr: 0x656C, symBinAddr: 0x10000D774, symSize: 0x84 }
+  - { offset: 0x9B05, size: 0x8, addend: 0x0, symName: _OUSetupIsWaiting, symObjAddr: 0x0, symBinAddr: 0x100007208, symSize: 0x5C }
+  - { offset: 0x9BC4, size: 0x8, addend: 0x0, symName: '+[OUSItem title:sub:symbol:kind:bit:on:]', symObjAddr: 0x5C, symBinAddr: 0x100007264, symSize: 0xD4 }
+  - { offset: 0x9C5D, size: 0x8, addend: 0x0, symName: '-[OUSItem title]', symObjAddr: 0x130, symBinAddr: 0x100007338, symSize: 0x8 }
+  - { offset: 0x9C91, size: 0x8, addend: 0x0, symName: '-[OUSItem setTitle:]', symObjAddr: 0x138, symBinAddr: 0x100007340, symSize: 0x8 }
+  - { offset: 0x9CCC, size: 0x8, addend: 0x0, symName: '-[OUSItem sub]', symObjAddr: 0x140, symBinAddr: 0x100007348, symSize: 0x8 }
+  - { offset: 0x9D00, size: 0x8, addend: 0x0, symName: '-[OUSItem setSub:]', symObjAddr: 0x148, symBinAddr: 0x100007350, symSize: 0x8 }
+  - { offset: 0x9D3B, size: 0x8, addend: 0x0, symName: '-[OUSItem symbol]', symObjAddr: 0x150, symBinAddr: 0x100007358, symSize: 0x8 }
+  - { offset: 0x9D6F, size: 0x8, addend: 0x0, symName: '-[OUSItem setSymbol:]', symObjAddr: 0x158, symBinAddr: 0x100007360, symSize: 0x8 }
+  - { offset: 0x9DAA, size: 0x8, addend: 0x0, symName: '-[OUSItem kind]', symObjAddr: 0x160, symBinAddr: 0x100007368, symSize: 0x8 }
+  - { offset: 0x9DDE, size: 0x8, addend: 0x0, symName: '-[OUSItem setKind:]', symObjAddr: 0x168, symBinAddr: 0x100007370, symSize: 0x8 }
+  - { offset: 0x9E17, size: 0x8, addend: 0x0, symName: '-[OUSItem bit]', symObjAddr: 0x170, symBinAddr: 0x100007378, symSize: 0x8 }
+  - { offset: 0x9E4B, size: 0x8, addend: 0x0, symName: '-[OUSItem setBit:]', symObjAddr: 0x178, symBinAddr: 0x100007380, symSize: 0x8 }
+  - { offset: 0x9E84, size: 0x8, addend: 0x0, symName: '-[OUSItem group]', symObjAddr: 0x180, symBinAddr: 0x100007388, symSize: 0x8 }
+  - { offset: 0x9EB8, size: 0x8, addend: 0x0, symName: '-[OUSItem setGroup:]', symObjAddr: 0x188, symBinAddr: 0x100007390, symSize: 0x8 }
+  - { offset: 0x9EF1, size: 0x8, addend: 0x0, symName: '-[OUSItem value]', symObjAddr: 0x190, symBinAddr: 0x100007398, symSize: 0x8 }
+  - { offset: 0x9F25, size: 0x8, addend: 0x0, symName: '-[OUSItem setValue:]', symObjAddr: 0x198, symBinAddr: 0x1000073A0, symSize: 0x8 }
+  - { offset: 0x9F5E, size: 0x8, addend: 0x0, symName: '-[OUSItem on]', symObjAddr: 0x1A0, symBinAddr: 0x1000073A8, symSize: 0x8 }
+  - { offset: 0x9F92, size: 0x8, addend: 0x0, symName: '-[OUSItem setOn:]', symObjAddr: 0x1A8, symBinAddr: 0x1000073B0, symSize: 0x8 }
+  - { offset: 0x9FC9, size: 0x8, addend: 0x0, symName: '-[OUSItem .cxx_destruct]', symObjAddr: 0x1B0, symBinAddr: 0x1000073B8, symSize: 0x3C }
+  - { offset: 0xA01D, size: 0x8, addend: 0x0, symName: '-[OUSetupController viewDidLoad]', symObjAddr: 0x1EC, symBinAddr: 0x1000073F4, symSize: 0x1D9C }
+  - { offset: 0xA106, size: 0x8, addend: 0x0, symName: '-[OUSetupController viewDidLayoutSubviews]', symObjAddr: 0x1F88, symBinAddr: 0x100009190, symSize: 0x1B0 }
+  - { offset: 0xA14B, size: 0x8, addend: 0x0, symName: '-[OUSetupController button:]', symObjAddr: 0x2138, symBinAddr: 0x100009340, symSize: 0x208 }
+  - { offset: 0xA3EA, size: 0x8, addend: 0x0, symName: '-[OUSetupController buildPages]', symObjAddr: 0x2340, symBinAddr: 0x100009548, symSize: 0x86C }
+  - { offset: 0xA85A, size: 0x8, addend: 0x0, symName: '___31-[OUSetupController buildPages]_block_invoke_3', symObjAddr: 0x2BAC, symBinAddr: 0x100009DB4, symSize: 0x58 }
+  - { offset: 0xA8DC, size: 0x8, addend: 0x0, symName: '-[OUSetupController buildPages].cold.1', symObjAddr: 0x65F0, symBinAddr: 0x10000D824, symSize: 0x14 }
+  - { offset: 0xA8F7, size: 0x8, addend: 0x0, symName: '-[OUSetupController buildPages].cold.1', symObjAddr: 0x65F0, symBinAddr: 0x10000D824, symSize: 0x14 }
+  - { offset: 0xA90B, size: 0x8, addend: 0x0, symName: '-[OUSetupController buildPages].cold.1', symObjAddr: 0x65F0, symBinAddr: 0x10000D824, symSize: 0x14 }
+  - { offset: 0xA91F, size: 0x8, addend: 0x0, symName: '-[OUSetupController buildPages].cold.1', symObjAddr: 0x65F0, symBinAddr: 0x10000D824, symSize: 0x14 }
+  - { offset: 0xA932, size: 0x8, addend: 0x0, symName: '-[OUSetupController allItems]', symObjAddr: 0x2C04, symBinAddr: 0x100009E0C, symSize: 0x1E8 }
+  - { offset: 0xA99F, size: 0x8, addend: 0x0, symName: '-[OUSetupController isOn:]', symObjAddr: 0x2DEC, symBinAddr: 0x100009FF4, symSize: 0x12C }
+  - { offset: 0xA9F7, size: 0x8, addend: 0x0, symName: '-[OUSetupController mask]', symObjAddr: 0x2F18, symBinAddr: 0x10000A120, symSize: 0x148 }
+  - { offset: 0xAA4F, size: 0x8, addend: 0x0, symName: '-[OUSetupController showPage:animated:]', symObjAddr: 0x3060, symBinAddr: 0x10000A268, symSize: 0xD4 }
+  - { offset: 0xAABE, size: 0x8, addend: 0x0, symName: '___39-[OUSetupController showPage:animated:]_block_invoke', symObjAddr: 0x3134, symBinAddr: 0x10000A33C, symSize: 0x570 }
+  - { offset: 0xAB39, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s, symObjAddr: 0x36A4, symBinAddr: 0x10000A8AC, symSize: 0x8 }
+  - { offset: 0xAB5D, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s, symObjAddr: 0x36AC, symBinAddr: 0x10000A8B4, symSize: 0x8 }
+  - { offset: 0xAB7A, size: 0x8, addend: 0x0, symName: '-[OUSetupController rebuildDots]', symObjAddr: 0x36B4, symBinAddr: 0x10000A8BC, symSize: 0x340 }
+  - { offset: 0xAC0D, size: 0x8, addend: 0x0, symName: '-[OUSetupController addFeatureLine:symbol:]', symObjAddr: 0x39F4, symBinAddr: 0x10000ABFC, symSize: 0x304 }
+  - { offset: 0xAC9C, size: 0x8, addend: 0x0, symName: '-[OUSetupController addSummary]', symObjAddr: 0x3CF8, symBinAddr: 0x10000AF00, symSize: 0x374 }
+  - { offset: 0xAD4B, size: 0x8, addend: 0x0, symName: '-[OUSetupController addSummaryBlock:items:symbol:tint:]', symObjAddr: 0x406C, symBinAddr: 0x10000B274, symSize: 0x400 }
+  - { offset: 0xAE2A, size: 0x8, addend: 0x0, symName: '-[OUSetupController rowFor:]', symObjAddr: 0x446C, symBinAddr: 0x10000B674, symSize: 0xCE8 }
+  - { offset: 0xAFAF, size: 0x8, addend: 0x0, symName: '-[OUSetupController itemOf:]', symObjAddr: 0x5154, symBinAddr: 0x10000C35C, symSize: 0x10 }
+  - { offset: 0xAFF3, size: 0x8, addend: 0x0, symName: '-[OUSetupController switchChanged:]', symObjAddr: 0x5164, symBinAddr: 0x10000C36C, symSize: 0x74 }
+  - { offset: 0xB01C, size: 0x8, addend: 0x0, symName: '-[OUSetupController switchChanged:]', symObjAddr: 0x5164, symBinAddr: 0x10000C36C, symSize: 0x74 }
+  - { offset: 0xB06D, size: 0x8, addend: 0x0, symName: '-[OUSetupController rowTapped:]', symObjAddr: 0x51D8, symBinAddr: 0x10000C3E0, symSize: 0x10C }
+  - { offset: 0xB0EC, size: 0x8, addend: 0x0, symName: '-[OUSetupController refreshRows]', symObjAddr: 0x52E4, symBinAddr: 0x10000C4EC, symSize: 0x2D0 }
+  - { offset: 0xB19F, size: 0x8, addend: 0x0, symName: '-[OUSetupController primaryTapped]', symObjAddr: 0x55B4, symBinAddr: 0x10000C7BC, symSize: 0x100 }
+  - { offset: 0xB1E0, size: 0x8, addend: 0x0, symName: '-[OUSetupController secondaryTapped]', symObjAddr: 0x56B4, symBinAddr: 0x10000C8BC, symSize: 0xE0 }
+  - { offset: 0xB221, size: 0x8, addend: 0x0, symName: '-[OUSetupController begin]', symObjAddr: 0x5794, symBinAddr: 0x10000C99C, symSize: 0x98 }
+  - { offset: 0xB326, size: 0x8, addend: 0x0, symName: '___26-[OUSetupController begin]_block_invoke', symObjAddr: 0x582C, symBinAddr: 0x10000CA34, symSize: 0x44 }
+  - { offset: 0xB391, size: 0x8, addend: 0x0, symName: '-[OUSetupController answer:]', symObjAddr: 0x5870, symBinAddr: 0x10000CA78, symSize: 0x6C }
+  - { offset: 0xB410, size: 0x8, addend: 0x0, symName: '-[OUSetupController showProgress:]', symObjAddr: 0x58DC, symBinAddr: 0x10000CAE4, symSize: 0x570 }
+  - { offset: 0xB548, size: 0x8, addend: 0x0, symName: '___34-[OUSetupController showProgress:]_block_invoke', symObjAddr: 0x5E4C, symBinAddr: 0x10000D054, symSize: 0x34 }
+  - { offset: 0xB56F, size: 0x8, addend: 0x0, symName: '___34-[OUSetupController showProgress:]_block_invoke.314', symObjAddr: 0x5E80, symBinAddr: 0x10000D088, symSize: 0x8 }
+  - { offset: 0xB5C2, size: 0x8, addend: 0x0, symName: '-[OUSetupController card]', symObjAddr: 0x5FA0, symBinAddr: 0x10000D1A8, symSize: 0x10 }
+  - { offset: 0xB5F6, size: 0x8, addend: 0x0, symName: '-[OUSetupController setCard:]', symObjAddr: 0x5FB0, symBinAddr: 0x10000D1B8, symSize: 0x40 }
+  - { offset: 0xB633, size: 0x8, addend: 0x0, symName: '-[OUSetupController track]', symObjAddr: 0x5FF0, symBinAddr: 0x10000D1F8, symSize: 0x10 }
+  - { offset: 0xB667, size: 0x8, addend: 0x0, symName: '-[OUSetupController setTrack:]', symObjAddr: 0x6000, symBinAddr: 0x10000D208, symSize: 0x40 }
+  - { offset: 0xB6A4, size: 0x8, addend: 0x0, symName: '-[OUSetupController fill]', symObjAddr: 0x6040, symBinAddr: 0x10000D248, symSize: 0x10 }
+  - { offset: 0xB6D8, size: 0x8, addend: 0x0, symName: '-[OUSetupController setFill:]', symObjAddr: 0x6050, symBinAddr: 0x10000D258, symSize: 0x40 }
+  - { offset: 0xB715, size: 0x8, addend: 0x0, symName: '-[OUSetupController logo]', symObjAddr: 0x6090, symBinAddr: 0x10000D298, symSize: 0x10 }
+  - { offset: 0xB749, size: 0x8, addend: 0x0, symName: '-[OUSetupController setLogo:]', symObjAddr: 0x60A0, symBinAddr: 0x10000D2A8, symSize: 0x40 }
+  - { offset: 0xB786, size: 0x8, addend: 0x0, symName: '-[OUSetupController heading]', symObjAddr: 0x60E0, symBinAddr: 0x10000D2E8, symSize: 0x10 }
+  - { offset: 0xB7BA, size: 0x8, addend: 0x0, symName: '-[OUSetupController setHeading:]', symObjAddr: 0x60F0, symBinAddr: 0x10000D2F8, symSize: 0x40 }
+  - { offset: 0xB7F7, size: 0x8, addend: 0x0, symName: '-[OUSetupController detail]', symObjAddr: 0x6130, symBinAddr: 0x10000D338, symSize: 0x10 }
+  - { offset: 0xB82B, size: 0x8, addend: 0x0, symName: '-[OUSetupController setDetail:]', symObjAddr: 0x6140, symBinAddr: 0x10000D348, symSize: 0x40 }
+  - { offset: 0xB868, size: 0x8, addend: 0x0, symName: '-[OUSetupController brand]', symObjAddr: 0x6180, symBinAddr: 0x10000D388, symSize: 0x10 }
+  - { offset: 0xB89C, size: 0x8, addend: 0x0, symName: '-[OUSetupController setBrand:]', symObjAddr: 0x6190, symBinAddr: 0x10000D398, symSize: 0x40 }
+  - { offset: 0xB8D9, size: 0x8, addend: 0x0, symName: '-[OUSetupController rows]', symObjAddr: 0x61D0, symBinAddr: 0x10000D3D8, symSize: 0x10 }
+  - { offset: 0xB90D, size: 0x8, addend: 0x0, symName: '-[OUSetupController setRows:]', symObjAddr: 0x61E0, symBinAddr: 0x10000D3E8, symSize: 0x40 }
+  - { offset: 0xB94A, size: 0x8, addend: 0x0, symName: '-[OUSetupController primary]', symObjAddr: 0x6220, symBinAddr: 0x10000D428, symSize: 0x10 }
+  - { offset: 0xB97E, size: 0x8, addend: 0x0, symName: '-[OUSetupController setPrimary:]', symObjAddr: 0x6230, symBinAddr: 0x10000D438, symSize: 0x40 }
+  - { offset: 0xB9BB, size: 0x8, addend: 0x0, symName: '-[OUSetupController secondary]', symObjAddr: 0x6270, symBinAddr: 0x10000D478, symSize: 0x10 }
+  - { offset: 0xB9EF, size: 0x8, addend: 0x0, symName: '-[OUSetupController setSecondary:]', symObjAddr: 0x6280, symBinAddr: 0x10000D488, symSize: 0x40 }
+  - { offset: 0xBA2C, size: 0x8, addend: 0x0, symName: '-[OUSetupController pageDots]', symObjAddr: 0x62C0, symBinAddr: 0x10000D4C8, symSize: 0x10 }
+  - { offset: 0xBA60, size: 0x8, addend: 0x0, symName: '-[OUSetupController setPageDots:]', symObjAddr: 0x62D0, symBinAddr: 0x10000D4D8, symSize: 0x40 }
+  - { offset: 0xBA9D, size: 0x8, addend: 0x0, symName: '-[OUSetupController pages]', symObjAddr: 0x6310, symBinAddr: 0x10000D518, symSize: 0x10 }
+  - { offset: 0xBAD1, size: 0x8, addend: 0x0, symName: '-[OUSetupController setPages:]', symObjAddr: 0x6320, symBinAddr: 0x10000D528, symSize: 0x40 }
+  - { offset: 0xBB0E, size: 0x8, addend: 0x0, symName: '-[OUSetupController page]', symObjAddr: 0x6360, symBinAddr: 0x10000D568, symSize: 0x10 }
+  - { offset: 0xBB42, size: 0x8, addend: 0x0, symName: '-[OUSetupController setPage:]', symObjAddr: 0x6370, symBinAddr: 0x10000D578, symSize: 0x10 }
+  - { offset: 0xBB7B, size: 0x8, addend: 0x0, symName: '-[OUSetupController mode]', symObjAddr: 0x6380, symBinAddr: 0x10000D588, symSize: 0x10 }
+  - { offset: 0xBBAF, size: 0x8, addend: 0x0, symName: '-[OUSetupController setMode:]', symObjAddr: 0x6390, symBinAddr: 0x10000D598, symSize: 0x10 }
+  - { offset: 0xBBE8, size: 0x8, addend: 0x0, symName: '-[OUSetupController started]', symObjAddr: 0x63A0, symBinAddr: 0x10000D5A8, symSize: 0x10 }
+  - { offset: 0xBC1C, size: 0x8, addend: 0x0, symName: '-[OUSetupController setStarted:]', symObjAddr: 0x63B0, symBinAddr: 0x10000D5B8, symSize: 0x10 }
+  - { offset: 0xBC53, size: 0x8, addend: 0x0, symName: '-[OUSetupController applying]', symObjAddr: 0x63C0, symBinAddr: 0x10000D5C8, symSize: 0x10 }
+  - { offset: 0xBC87, size: 0x8, addend: 0x0, symName: '-[OUSetupController setApplying:]', symObjAddr: 0x63D0, symBinAddr: 0x10000D5D8, symSize: 0x10 }
+  - { offset: 0xBCBE, size: 0x8, addend: 0x0, symName: '-[OUSetupController finished]', symObjAddr: 0x63E0, symBinAddr: 0x10000D5E8, symSize: 0x10 }
+  - { offset: 0xBCF2, size: 0x8, addend: 0x0, symName: '-[OUSetupController setFinished:]', symObjAddr: 0x63F0, symBinAddr: 0x10000D5F8, symSize: 0x10 }
+  - { offset: 0xBD29, size: 0x8, addend: 0x0, symName: '-[OUSetupController fillWidth]', symObjAddr: 0x6400, symBinAddr: 0x10000D608, symSize: 0x10 }
+  - { offset: 0xBD5D, size: 0x8, addend: 0x0, symName: '-[OUSetupController setFillWidth:]', symObjAddr: 0x6410, symBinAddr: 0x10000D618, symSize: 0x40 }
+  - { offset: 0xBD9A, size: 0x8, addend: 0x0, symName: '-[OUSetupController .cxx_destruct]', symObjAddr: 0x6450, symBinAddr: 0x10000D658, symSize: 0x11C }
+...

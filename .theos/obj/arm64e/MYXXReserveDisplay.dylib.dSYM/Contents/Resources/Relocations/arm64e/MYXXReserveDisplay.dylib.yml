@@ -1,0 +1,19 @@
+---
+triple:          'arm64e-apple-darwin'
+binary-path:     '/Users/runner/work/myxxdev.github.io/myxxdev.github.io/.theos/obj/arm64e/MYXXReserveDisplay.dylib'
+relocations:
+  - { offset: 0x1E, size: 0x8, addend: 0x0, symName: _RSVDisplayInit, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x208 }
+  - { offset: 0x37, size: 0x8, addend: 0x0, symName: _gItems, symObjAddr: 0x7CB0, symBinAddr: 0xC180, symSize: 0x0 }
+  - { offset: 0x28C, size: 0x8, addend: 0x0, symName: _orig_applyUpdate, symObjAddr: 0x7CB8, symBinAddr: 0xC188, symSize: 0x0 }
+  - { offset: 0x2D3, size: 0x8, addend: 0x0, symName: _kTrueCapKey, symObjAddr: 0xE18, symBinAddr: 0xC168, symSize: 0x0 }
+  - { offset: 0x2E8, size: 0x8, addend: 0x0, symName: _kTrueTextKey, symObjAddr: 0xE20, symBinAddr: 0xC170, symSize: 0x0 }
+  - { offset: 0x2FD, size: 0x8, addend: 0x0, symName: _kDeviatedKey, symObjAddr: 0xE28, symBinAddr: 0xC178, symSize: 0x0 }
+  - { offset: 0x312, size: 0x8, addend: 0x0, symName: _gCfg, symObjAddr: 0x7CC0, symBinAddr: 0xC190, symSize: 0x0 }
+  - { offset: 0x801, size: 0x8, addend: 0x0, symName: _RSVDisplayInit, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x208 }
+  - { offset: 0xAE3, size: 0x8, addend: 0x0, symName: _RSVReloadConfig, symObjAddr: 0x460, symBinAddr: 0x4460, symSize: 0x48 }
+  - { offset: 0xC34, size: 0x8, addend: 0x0, symName: _hook_applyUpdate, symObjAddr: 0x208, symBinAddr: 0x4208, symSize: 0x258 }
+  - { offset: 0xDDA, size: 0x8, addend: 0x0, symName: _RSVApply, symObjAddr: 0x4B0, symBinAddr: 0x44B0, symSize: 0x550 }
+  - { offset: 0x105E, size: 0x8, addend: 0x0, symName: ___RSVDisplayInit_block_invoke, symObjAddr: 0x4A8, symBinAddr: 0x44A8, symSize: 0x8 }
+  - { offset: 0x1095, size: 0x8, addend: 0x0, symName: _RSVApply, symObjAddr: 0x4B0, symBinAddr: 0x44B0, symSize: 0x550 }
+  - { offset: 0x1630, size: 0x8, addend: 0x0, symName: ___RSVReloadConfig_block_invoke, symObjAddr: 0xA00, symBinAddr: 0x4A00, symSize: 0x100 }
+...

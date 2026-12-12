@@ -1,0 +1,400 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/runner/work/myxxdev.github.io/myxxdev.github.io/.theos/obj/arm64/MYBPrivateMessages.dylib'
+relocations:
+  - { offset: 0x1E, size: 0x8, addend: 0x0, symName: '-[MYXXPMTapDelegate gestureRecognizer:shouldReceiveTouch:]', symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x2C4 }
+  - { offset: 0x39, size: 0x8, addend: 0x0, symName: __logosLocalCtor_f6203d4c, symObjAddr: 0x370, symBinAddr: 0x4370, symSize: 0x2F8 }
+  - { offset: 0x5A, size: 0x8, addend: 0x0, symName: __logosLocalCtor_f6203d4c.token, symObjAddr: 0x11A40, symBinAddr: 0x36358, symSize: 0x0 }
+  - { offset: 0x175, size: 0x8, addend: 0x0, symName: '__logos_orig$_ungrouped$UINavigationController$viewDidLayoutSubviews', symObjAddr: 0x11A38, symBinAddr: 0x36350, symSize: 0x0 }
+  - { offset: 0x431F, size: 0x8, addend: 0x0, symName: _TapsKey, symObjAddr: 0x11A44, symBinAddr: 0x3635C, symSize: 0x0 }
+  - { offset: 0x4334, size: 0x8, addend: 0x0, symName: _DelegateKey, symObjAddr: 0x11A45, symBinAddr: 0x3635D, symSize: 0x0 }
+  - { offset: 0x4F4E, size: 0x8, addend: 0x0, symName: '-[MYXXPMTapDelegate gestureRecognizer:shouldReceiveTouch:]', symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x2C4 }
+  - { offset: 0x5046, size: 0x8, addend: 0x0, symName: _IsConversationList, symObjAddr: 0x2C4, symBinAddr: 0x42C4, symSize: 0x78 }
+  - { offset: 0x508B, size: 0x8, addend: 0x0, symName: _TitleLabel, symObjAddr: 0xA18, symBinAddr: 0x4A18, symSize: 0x1FC }
+  - { offset: 0x5161, size: 0x8, addend: 0x0, symName: '-[MYXXPMTapDelegate gestureRecognizer:shouldRecognizeSimultaneouslyWithGestureRecognizer:]', symObjAddr: 0x33C, symBinAddr: 0x433C, symSize: 0x8 }
+  - { offset: 0x51A7, size: 0x8, addend: 0x0, symName: '-[MYXXPMTapDelegate navigation]', symObjAddr: 0x344, symBinAddr: 0x4344, symSize: 0x18 }
+  - { offset: 0x51DB, size: 0x8, addend: 0x0, symName: '-[MYXXPMTapDelegate setNavigation:]', symObjAddr: 0x35C, symBinAddr: 0x435C, symSize: 0xC }
+  - { offset: 0x5218, size: 0x8, addend: 0x0, symName: '-[MYXXPMTapDelegate .cxx_destruct]', symObjAddr: 0x368, symBinAddr: 0x4368, symSize: 0x8 }
+  - { offset: 0x534C, size: 0x8, addend: 0x0, symName: ____logosLocalCtor_f6203d4c_block_invoke, symObjAddr: 0x90C, symBinAddr: 0x490C, symSize: 0x84 }
+  - { offset: 0x53BB, size: 0x8, addend: 0x0, symName: '__logos_method$_ungrouped$UINavigationController$viewDidLayoutSubviews', symObjAddr: 0x668, symBinAddr: 0x4668, symSize: 0x244 }
+  - { offset: 0x5542, size: 0x8, addend: 0x0, symName: '__logos_method$_ungrouped$UINavigationController$myxx_privateTaps$', symObjAddr: 0x8AC, symBinAddr: 0x48AC, symSize: 0x60 }
+  - { offset: 0x5591, size: 0x8, addend: 0x0, symName: ____logosLocalCtor_f6203d4c_block_invoke, symObjAddr: 0x90C, symBinAddr: 0x490C, symSize: 0x84 }
+  - { offset: 0x5652, size: 0x8, addend: 0x0, symName: ____logosLocalCtor_f6203d4c_block_invoke_2, symObjAddr: 0x990, symBinAddr: 0x4990, symSize: 0x4 }
+  - { offset: 0x567A, size: 0x8, addend: 0x0, symName: ____logosLocalCtor_f6203d4c_block_invoke_3, symObjAddr: 0x994, symBinAddr: 0x4994, symSize: 0x4 }
+  - { offset: 0x568B, size: 0x8, addend: 0x0, symName: ____logosLocalCtor_f6203d4c_block_invoke_3, symObjAddr: 0x994, symBinAddr: 0x4994, symSize: 0x4 }
+  - { offset: 0x56BE, size: 0x8, addend: 0x0, symName: ____logosLocalCtor_f6203d4c_block_invoke_4, symObjAddr: 0x998, symBinAddr: 0x4998, symSize: 0x4 }
+  - { offset: 0x56CF, size: 0x8, addend: 0x0, symName: ____logosLocalCtor_f6203d4c_block_invoke_4, symObjAddr: 0x998, symBinAddr: 0x4998, symSize: 0x4 }
+  - { offset: 0x5702, size: 0x8, addend: 0x0, symName: ____logosLocalCtor_f6203d4c_block_invoke_5, symObjAddr: 0x99C, symBinAddr: 0x499C, symSize: 0x14 }
+  - { offset: 0x5713, size: 0x8, addend: 0x0, symName: ____logosLocalCtor_f6203d4c_block_invoke_5, symObjAddr: 0x99C, symBinAddr: 0x499C, symSize: 0x14 }
+  - { offset: 0x5753, size: 0x8, addend: 0x0, symName: ____logosLocalCtor_f6203d4c_block_invoke_6, symObjAddr: 0x9B0, symBinAddr: 0x49B0, symSize: 0x2C }
+  - { offset: 0x575D, size: 0x8, addend: 0x0, symName: ____logosLocalCtor_f6203d4c_block_invoke_6, symObjAddr: 0x9B0, symBinAddr: 0x49B0, symSize: 0x2C }
+  - { offset: 0x57A8, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32b, symObjAddr: 0x9DC, symBinAddr: 0x49DC, symSize: 0x10 }
+  - { offset: 0x57C0, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32b, symObjAddr: 0x9DC, symBinAddr: 0x49DC, symSize: 0x10 }
+  - { offset: 0x57E6, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s, symObjAddr: 0x9EC, symBinAddr: 0x49EC, symSize: 0x8 }
+  - { offset: 0x5803, size: 0x8, addend: 0x0, symName: ____logosLocalCtor_f6203d4c_block_invoke.80, symObjAddr: 0x9F4, symBinAddr: 0x49F4, symSize: 0x24 }
+  - { offset: 0x586A, size: 0x8, addend: 0x0, symName: _TitleLabel, symObjAddr: 0xA18, symBinAddr: 0x4A18, symSize: 0x1FC }
+  - { offset: 0x5BCF, size: 0x8, addend: 0x0, symName: _PMReloadPrefs, symObjAddr: 0x0, symBinAddr: 0x4C14, symSize: 0xAC }
+  - { offset: 0x5C3F, size: 0x8, addend: 0x0, symName: _PMScanList, symObjAddr: 0x31FC, symBinAddr: 0x7E10, symSize: 0x354 }
+  - { offset: 0x5C62, size: 0x8, addend: 0x0, symName: _PMScanList.last, symObjAddr: 0x2C568, symBinAddr: 0x36400, symSize: 0x0 }
+  - { offset: 0x5E01, size: 0x8, addend: 0x0, symName: _Prefs, symObjAddr: 0x2C4C8, symBinAddr: 0x36360, symSize: 0x0 }
+  - { offset: 0x5E38, size: 0x8, addend: 0x0, symName: _HiddenSet, symObjAddr: 0x2C598, symBinAddr: 0x36430, symSize: 0x0 }
+  - { offset: 0x5E6F, size: 0x8, addend: 0x0, symName: _Lock, symObjAddr: 0x2C578, symBinAddr: 0x36410, symSize: 0x0 }
+  - { offset: 0x5E89, size: 0x8, addend: 0x0, symName: _ListHooked, symObjAddr: 0x2C4D0, symBinAddr: 0x36368, symSize: 0x0 }
+  - { offset: 0x5EB0, size: 0x8, addend: 0x0, symName: _SessionOn, symObjAddr: 0x2C590, symBinAddr: 0x36428, symSize: 0x0 }
+  - { offset: 0x5ECC, size: 0x8, addend: 0x0, symName: _Generation, symObjAddr: 0x2C580, symBinAddr: 0x36418, symSize: 0x0 }
+  - { offset: 0x5EF3, size: 0x8, addend: 0x0, symName: _RevealIdentity, symObjAddr: 0x2C570, symBinAddr: 0x36408, symSize: 0x0 }
+  - { offset: 0x5F08, size: 0x8, addend: 0x0, symName: _ListHookNames, symObjAddr: 0x2C530, symBinAddr: 0x363C8, symSize: 0x0 }
+  - { offset: 0x5F4F, size: 0x8, addend: 0x0, symName: _ProbeNames, symObjAddr: 0x2C538, symBinAddr: 0x363D0, symSize: 0x0 }
+  - { offset: 0x5F64, size: 0x8, addend: 0x0, symName: _SearchProbe, symObjAddr: 0x2C520, symBinAddr: 0x363B8, symSize: 0x0 }
+  - { offset: 0x5F79, size: 0x8, addend: 0x0, symName: _SearchClasses, symObjAddr: 0x2C528, symBinAddr: 0x363C0, symSize: 0x0 }
+  - { offset: 0x5F8E, size: 0x8, addend: 0x0, symName: _MenuUses, symObjAddr: 0x2C540, symBinAddr: 0x363D8, symSize: 0x0 }
+  - { offset: 0x5FAA, size: 0x8, addend: 0x0, symName: _SwipeProviders, symObjAddr: 0x2C558, symBinAddr: 0x363F0, symSize: 0x0 }
+  - { offset: 0x5FBF, size: 0x8, addend: 0x0, symName: _SwipeOffered, symObjAddr: 0x2C560, symBinAddr: 0x363F8, symSize: 0x0 }
+  - { offset: 0x5FD4, size: 0x8, addend: 0x0, symName: _SwipeSeen, symObjAddr: 0x2C550, symBinAddr: 0x363E8, symSize: 0x0 }
+  - { offset: 0x5FE9, size: 0x8, addend: 0x0, symName: _SwipeProbe, symObjAddr: 0x2C548, symBinAddr: 0x363E0, symSize: 0x0 }
+  - { offset: 0x5FFE, size: 0x8, addend: 0x0, symName: _IDKey, symObjAddr: 0x2C4D1, symBinAddr: 0x36369, symSize: 0x0 }
+  - { offset: 0x601A, size: 0x8, addend: 0x0, symName: _RefreshProbe, symObjAddr: 0x2C510, symBinAddr: 0x363A8, symSize: 0x0 }
+  - { offset: 0x602F, size: 0x8, addend: 0x0, symName: _IdShapes, symObjAddr: 0x2C500, symBinAddr: 0x36398, symSize: 0x0 }
+  - { offset: 0x6044, size: 0x8, addend: 0x0, symName: _OpenProbe, symObjAddr: 0x2C508, symBinAddr: 0x363A0, symSize: 0x0 }
+  - { offset: 0x6059, size: 0x8, addend: 0x0, symName: _ScannedClasses, symObjAddr: 0x2C4F8, symBinAddr: 0x36390, symSize: 0x0 }
+  - { offset: 0x606E, size: 0x8, addend: 0x0, symName: _MenuHooks, symObjAddr: 0x2C4E8, symBinAddr: 0x36380, symSize: 0x0 }
+  - { offset: 0x6083, size: 0x8, addend: 0x0, symName: _MenuProbe, symObjAddr: 0x2C4F0, symBinAddr: 0x36388, symSize: 0x0 }
+  - { offset: 0x6099, size: 0x8, addend: 0x0, symName: _CachedStock, symObjAddr: 0x2C5A0, symBinAddr: 0x36438, symSize: 0x0 }
+  - { offset: 0x60C4, size: 0x8, addend: 0x0, symName: _NoteIdentity, symObjAddr: 0x2C5A8, symBinAddr: 0x36440, symSize: 0x0 }
+  - { offset: 0x60DA, size: 0x8, addend: 0x0, symName: _NoteTime, symObjAddr: 0x2C5B0, symBinAddr: 0x36448, symSize: 0x0 }
+  - { offset: 0x611D, size: 0x8, addend: 0x0, symName: _LastReason, symObjAddr: 0x2C4D8, symBinAddr: 0x36370, symSize: 0x0 }
+  - { offset: 0x6133, size: 0x8, addend: 0x0, symName: _MenuTitles, symObjAddr: 0x2C518, symBinAddr: 0x363B0, symSize: 0x0 }
+  - { offset: 0x614E, size: 0x8, addend: 0x0, symName: _Busy, symObjAddr: 0x2C4E0, symBinAddr: 0x36378, symSize: 0x0 }
+  - { offset: 0x616B, size: 0x8, addend: 0x0, symName: _HookedPairs, symObjAddr: 0x2C5B8, symBinAddr: 0x36450, symSize: 0x0 }
+  - { offset: 0x6196, size: 0x8, addend: 0x0, symName: _PrivateThread, symObjAddr: 0x2C588, symBinAddr: 0x36420, symSize: 0x0 }
+  - { offset: 0x76F9, size: 0x8, addend: 0x0, symName: _Bypass, symObjAddr: 0xC9B4, symBinAddr: 0x36330, symSize: 0x0 }
+  - { offset: 0x770F, size: 0x8, addend: 0x0, symName: _MuteGet, symObjAddr: 0x2C5C0, symBinAddr: 0x36458, symSize: 0x0 }
+  - { offset: 0x7737, size: 0x8, addend: 0x0, symName: _MuteSet, symObjAddr: 0x2C5C8, symBinAddr: 0x36460, symSize: 0x0 }
+  - { offset: 0x774C, size: 0x8, addend: 0x0, symName: _MuteOnChat, symObjAddr: 0x2C5D0, symBinAddr: 0x36468, symSize: 0x0 }
+  - { offset: 0x7761, size: 0x8, addend: 0x0, symName: _MuteByDate, symObjAddr: 0x2C5D1, symBinAddr: 0x36469, symSize: 0x0 }
+  - { offset: 0x7784, size: 0x8, addend: 0x0, symName: _MuteResolved, symObjAddr: 0x2C5F0, symBinAddr: 0x36488, symSize: 0x0 }
+  - { offset: 0x9A4E, size: 0x8, addend: 0x0, symName: _PMReloadPrefs, symObjAddr: 0x0, symBinAddr: 0x4C14, symSize: 0xAC }
+  - { offset: 0x9AC2, size: 0x8, addend: 0x0, symName: _PMSwitchOn, symObjAddr: 0xAC, symBinAddr: 0x4CC0, symSize: 0x8 }
+  - { offset: 0x9ADB, size: 0x8, addend: 0x0, symName: _PMLockOn, symObjAddr: 0xB4, symBinAddr: 0x4CC8, symSize: 0x8 }
+  - { offset: 0x9AF4, size: 0x8, addend: 0x0, symName: _PMActive, symObjAddr: 0xBC, symBinAddr: 0x4CD0, symSize: 0xC }
+  - { offset: 0x9B9C, size: 0x8, addend: 0x0, symName: _PMIdentity, symObjAddr: 0xC8, symBinAddr: 0x4CDC, symSize: 0x2D0 }
+  - { offset: 0x9CF7, size: 0x8, addend: 0x0, symName: _ChatOf, symObjAddr: 0x398, symBinAddr: 0x4FAC, symSize: 0x8C }
+  - { offset: 0x9D69, size: 0x8, addend: 0x0, symName: _PMIsPrivate, symObjAddr: 0x424, symBinAddr: 0x5038, symSize: 0x6C }
+  - { offset: 0x9DC3, size: 0x8, addend: 0x0, symName: _Hidden, symObjAddr: 0x490, symBinAddr: 0x50A4, symSize: 0x54 }
+  - { offset: 0x9DDC, size: 0x8, addend: 0x0, symName: _PMTitle, symObjAddr: 0x4E4, symBinAddr: 0x50F8, symSize: 0x180 }
+  - { offset: 0x9E7B, size: 0x8, addend: 0x0, symName: _PMSummary, symObjAddr: 0x664, symBinAddr: 0x5278, symSize: 0x66C }
+  - { offset: 0xA19C, size: 0x8, addend: 0x0, symName: _Ask, symObjAddr: 0xCD0, symBinAddr: 0x58E4, symSize: 0xF0 }
+  - { offset: 0xA225, size: 0x8, addend: 0x0, symName: _PlainText, symObjAddr: 0xDC0, symBinAddr: 0x59D4, symSize: 0x15C }
+  - { offset: 0xA25D, size: 0x8, addend: 0x0, symName: _AskInteger, symObjAddr: 0xF1C, symBinAddr: 0x5B30, symSize: 0x140 }
+  - { offset: 0xA2F1, size: 0x8, addend: 0x0, symName: _PMPrivateConversations, symObjAddr: 0x105C, symBinAddr: 0x5C70, symSize: 0x128 }
+  - { offset: 0xA350, size: 0x8, addend: 0x0, symName: _AllConversations, symObjAddr: 0x1184, symBinAddr: 0x5D98, symSize: 0xCC }
+  - { offset: 0xA3A0, size: 0x8, addend: 0x0, symName: _ConversationList, symObjAddr: 0x3F88, symBinAddr: 0x8B84, symSize: 0x58 }
+  - { offset: 0xA3D6, size: 0x8, addend: 0x0, symName: _PMOrdinaryConversations, symObjAddr: 0x1250, symBinAddr: 0x5E64, symSize: 0x154 }
+  - { offset: 0xA449, size: 0x8, addend: 0x0, symName: _PMMove, symObjAddr: 0x13A4, symBinAddr: 0x5FB8, symSize: 0x340 }
+  - { offset: 0xA575, size: 0x8, addend: 0x0, symName: _MuteReady, symObjAddr: 0x16E4, symBinAddr: 0x62F8, symSize: 0x4C }
+  - { offset: 0xA5B2, size: 0x8, addend: 0x0, symName: _Entries, symObjAddr: 0x1730, symBinAddr: 0x6344, symSize: 0x84 }
+  - { offset: 0xA5EF, size: 0x8, addend: 0x0, symName: _ReadMute, symObjAddr: 0x17B4, symBinAddr: 0x63C8, symSize: 0xAC }
+  - { offset: 0xA668, size: 0x8, addend: 0x0, symName: _SaveEntries, symObjAddr: 0x1860, symBinAddr: 0x6474, symSize: 0x238 }
+  - { offset: 0xA6F6, size: 0x8, addend: 0x0, symName: _SetMute, symObjAddr: 0x220C, symBinAddr: 0x6E20, symSize: 0x3A8 }
+  - { offset: 0xA8EA, size: 0x8, addend: 0x0, symName: _ResolveMute, symObjAddr: 0x5CC0, symBinAddr: 0xA8BC, symSize: 0x5EC }
+  - { offset: 0xABD3, size: 0x8, addend: 0x0, symName: _ReadMuteFresh, symObjAddr: 0x62AC, symBinAddr: 0xAEA8, symSize: 0xDC }
+  - { offset: 0xAC7D, size: 0x8, addend: 0x0, symName: _Cached, symObjAddr: 0x6388, symBinAddr: 0xAF84, symSize: 0xBC }
+  - { offset: 0xACD6, size: 0x8, addend: 0x0, symName: ___PMMove_block_invoke, symObjAddr: 0x1A98, symBinAddr: 0x66AC, symSize: 0x1E0 }
+  - { offset: 0xAE4F, size: 0x8, addend: 0x0, symName: _PMPublishStatus, symObjAddr: 0x1C8C, symBinAddr: 0x68A0, symSize: 0x580 }
+  - { offset: 0xAEF0, size: 0x8, addend: 0x0, symName: _PMRefreshLists, symObjAddr: 0x1C78, symBinAddr: 0x688C, symSize: 0x14 }
+  - { offset: 0xAF07, size: 0x8, addend: 0x0, symName: _PMPublishStatus, symObjAddr: 0x1C8C, symBinAddr: 0x68A0, symSize: 0x580 }
+  - { offset: 0xAF11, size: 0x8, addend: 0x0, symName: _MuteTarget, symObjAddr: 0x6444, symBinAddr: 0xB040, symSize: 0x5C }
+  - { offset: 0xAF50, size: 0x8, addend: 0x0, symName: _StockAction, symObjAddr: 0x64A0, symBinAddr: 0xB09C, symSize: 0x60C }
+  - { offset: 0xB1BC, size: 0x8, addend: 0x0, symName: ___PMMove_block_invoke_2, symObjAddr: 0x25B4, symBinAddr: 0x71C8, symSize: 0xD0 }
+  - { offset: 0xB237, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40b, symObjAddr: 0x2684, symBinAddr: 0x7298, symSize: 0x34 }
+  - { offset: 0xB25D, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s, symObjAddr: 0x26B8, symBinAddr: 0x72CC, symSize: 0x28 }
+  - { offset: 0xB27A, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48b, symObjAddr: 0x26E0, symBinAddr: 0x72F4, symSize: 0x3C }
+  - { offset: 0xB2A0, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48s, symObjAddr: 0x271C, symBinAddr: 0x7330, symSize: 0x30 }
+  - { offset: 0xB2BD, size: 0x8, addend: 0x0, symName: _PMReturn, symObjAddr: 0x274C, symBinAddr: 0x7360, symSize: 0xCC }
+  - { offset: 0xB361, size: 0x8, addend: 0x0, symName: _ReturnIdentity, symObjAddr: 0x2818, symBinAddr: 0x742C, symSize: 0x2B0 }
+  - { offset: 0xB480, size: 0x8, addend: 0x0, symName: _PMReconcile, symObjAddr: 0x2AC8, symBinAddr: 0x76DC, symSize: 0x5DC }
+  - { offset: 0xB6C6, size: 0x8, addend: 0x0, symName: ___PMReconcile_block_invoke, symObjAddr: 0x30A4, symBinAddr: 0x7CB8, symSize: 0xC8 }
+  - { offset: 0xB72F, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40r48r, symObjAddr: 0x316C, symBinAddr: 0x7D80, symSize: 0x44 }
+  - { offset: 0xB755, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40r48r, symObjAddr: 0x31B0, symBinAddr: 0x7DC4, symSize: 0x38 }
+  - { offset: 0xB772, size: 0x8, addend: 0x0, symName: _PMCountMenuUse, symObjAddr: 0x31E8, symBinAddr: 0x7DFC, symSize: 0x14 }
+  - { offset: 0xB790, size: 0x8, addend: 0x0, symName: _ListView, symObjAddr: 0x3550, symBinAddr: 0x8164, symSize: 0x1A8 }
+  - { offset: 0xB801, size: 0x8, addend: 0x0, symName: _HookClassMenu, symObjAddr: 0x3924, symBinAddr: 0x8520, symSize: 0x3A8 }
+  - { offset: 0xB970, size: 0x8, addend: 0x0, symName: ___PMScanList_block_invoke, symObjAddr: 0x36F8, symBinAddr: 0x830C, symSize: 0xBC }
+  - { offset: 0xBA24, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s, symObjAddr: 0x37B4, symBinAddr: 0x83C8, symSize: 0x8 }
+  - { offset: 0xBA48, size: 0x8, addend: 0x0, symName: ___PMScanList_block_invoke.166, symObjAddr: 0x37C4, symBinAddr: 0x83D0, symSize: 0x150 }
+  - { offset: 0xBB4B, size: 0x8, addend: 0x0, symName: ___PMRefreshLists_block_invoke, symObjAddr: 0x3CCC, symBinAddr: 0x88C8, symSize: 0x2BC }
+  - { offset: 0xBD02, size: 0x8, addend: 0x0, symName: _PMFindController, symObjAddr: 0x3FE0, symBinAddr: 0x8BDC, symSize: 0x234 }
+  - { offset: 0xBDA2, size: 0x8, addend: 0x0, symName: _Search, symObjAddr: 0x4214, symBinAddr: 0x8E10, symSize: 0x1D4 }
+  - { offset: 0xBE62, size: 0x8, addend: 0x0, symName: _PMOpenNative, symObjAddr: 0x43E8, symBinAddr: 0x8FE4, symSize: 0x78C }
+  - { offset: 0xC1BD, size: 0x8, addend: 0x0, symName: ___PMOpenNative_block_invoke, symObjAddr: 0x4B74, symBinAddr: 0x9770, symSize: 0x1A4 }
+  - { offset: 0xC26C, size: 0x8, addend: 0x0, symName: _ConversationForCell, symObjAddr: 0x4D18, symBinAddr: 0x9914, symSize: 0x1E4 }
+  - { offset: 0xC366, size: 0x8, addend: 0x0, symName: ___PMOpenNative_block_invoke_2, symObjAddr: 0x4EFC, symBinAddr: 0x9AF8, symSize: 0x70 }
+  - { offset: 0xC3A5, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s, symObjAddr: 0x4F6C, symBinAddr: 0x9B68, symSize: 0x28 }
+  - { offset: 0xC3AF, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s, symObjAddr: 0x4F6C, symBinAddr: 0x9B68, symSize: 0x28 }
+  - { offset: 0xC408, size: 0x8, addend: 0x0, symName: _PMNoteTop, symObjAddr: 0x4F94, symBinAddr: 0x9B90, symSize: 0x188 }
+  - { offset: 0xC4AF, size: 0x8, addend: 0x0, symName: _PMSessionUnlocked, symObjAddr: 0x511C, symBinAddr: 0x9D18, symSize: 0xC }
+  - { offset: 0xC4C2, size: 0x8, addend: 0x0, symName: ___PMNoteTop_block_invoke, symObjAddr: 0x5128, symBinAddr: 0x9D24, symSize: 0x4 }
+  - { offset: 0xC4EC, size: 0x8, addend: 0x0, symName: _PMPopPrivateThread, symObjAddr: 0x512C, symBinAddr: 0x9D28, symSize: 0xDC }
+  - { offset: 0xC4F6, size: 0x8, addend: 0x0, symName: _PMPopPrivateThread, symObjAddr: 0x512C, symBinAddr: 0x9D28, symSize: 0xDC }
+  - { offset: 0xC51D, size: 0x8, addend: 0x0, symName: _PMPrivateThreadVisible, symObjAddr: 0x5208, symBinAddr: 0x9E04, symSize: 0x6C }
+  - { offset: 0xC537, size: 0x8, addend: 0x0, symName: _PMSessionBegin, symObjAddr: 0x5274, symBinAddr: 0x9E70, symSize: 0x10 }
+  - { offset: 0xC54D, size: 0x8, addend: 0x0, symName: _PMSessionEnd, symObjAddr: 0x5284, symBinAddr: 0x9E80, symSize: 0xC }
+  - { offset: 0xC7CC, size: 0x8, addend: 0x0, symName: _PMInstallHooks, symObjAddr: 0x5290, symBinAddr: 0x9E8C, symSize: 0xA30 }
+  - { offset: 0xCE11, size: 0x8, addend: 0x0, symName: _HookSnapshotClass, symObjAddr: 0x82B0, symBinAddr: 0xCEAC, symSize: 0x200 }
+  - { offset: 0xD12F, size: 0x8, addend: 0x0, symName: _FindAlertsAction, symObjAddr: 0x6AAC, symBinAddr: 0xB6A8, symSize: 0x228 }
+  - { offset: 0xD1DE, size: 0x8, addend: 0x0, symName: ___SetMute_block_invoke, symObjAddr: 0x6CD4, symBinAddr: 0xB8D0, symSize: 0x90 }
+  - { offset: 0xD23A, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48s, symObjAddr: 0x6D64, symBinAddr: 0xB960, symSize: 0x30 }
+  - { offset: 0xD260, size: 0x8, addend: 0x0, symName: ___SetMute_block_invoke.271, symObjAddr: 0x6D94, symBinAddr: 0xB990, symSize: 0xF8 }
+  - { offset: 0xD2C0, size: 0x8, addend: 0x0, symName: ___SetMute_block_invoke_2, symObjAddr: 0x6E8C, symBinAddr: 0xBA88, symSize: 0x54 }
+  - { offset: 0xD2D0, size: 0x8, addend: 0x0, symName: ___SetMute_block_invoke_2, symObjAddr: 0x6E8C, symBinAddr: 0xBA88, symSize: 0x54 }
+  - { offset: 0xD321, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32b40b, symObjAddr: 0x6EE0, symBinAddr: 0xBADC, symSize: 0x3C }
+  - { offset: 0xD32B, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32b40b, symObjAddr: 0x6EE0, symBinAddr: 0xBADC, symSize: 0x3C }
+  - { offset: 0xD351, size: 0x8, addend: 0x0, symName: ___ReturnIdentity_block_invoke, symObjAddr: 0x6F1C, symBinAddr: 0xBB18, symSize: 0x8C }
+  - { offset: 0xD404, size: 0x8, addend: 0x0, symName: ___ReturnIdentity_block_invoke_2, symObjAddr: 0x6FA8, symBinAddr: 0xBBA4, symSize: 0x70 }
+  - { offset: 0xD46F, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40b48b, symObjAddr: 0x7018, symBinAddr: 0xBC14, symSize: 0x44 }
+  - { offset: 0xD47F, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40b48b, symObjAddr: 0x7018, symBinAddr: 0xBC14, symSize: 0x44 }
+  - { offset: 0xD4A5, size: 0x8, addend: 0x0, symName: ___HookClassMenu_block_invoke, symObjAddr: 0x705C, symBinAddr: 0xBC58, symSize: 0xD0 }
+  - { offset: 0xD54F, size: 0x8, addend: 0x0, symName: _HandleMenu, symObjAddr: 0x712C, symBinAddr: 0xBD28, symSize: 0x33C }
+  - { offset: 0xD798, size: 0x8, addend: 0x0, symName: ___HookClassMenu_block_invoke_2, symObjAddr: 0x7468, symBinAddr: 0xC064, symSize: 0x10C }
+  - { offset: 0xD866, size: 0x8, addend: 0x0, symName: ___HookClassMenu_block_invoke_3, symObjAddr: 0x7574, symBinAddr: 0xC170, symSize: 0x12C }
+  - { offset: 0xD9F7, size: 0x8, addend: 0x0, symName: ___Augment_block_invoke, symObjAddr: 0x76A0, symBinAddr: 0xC29C, symSize: 0x1E0 }
+  - { offset: 0xDB13, size: 0x8, addend: 0x0, symName: _CollectTitles, symObjAddr: 0x7880, symBinAddr: 0xC47C, symSize: 0x274 }
+  - { offset: 0xDBD4, size: 0x8, addend: 0x0, symName: ___HookList_block_invoke, symObjAddr: 0x7AF4, symBinAddr: 0xC6F0, symSize: 0x270 }
+  - { offset: 0xDCBF, size: 0x8, addend: 0x0, symName: ___HookList_block_invoke_2, symObjAddr: 0x7D64, symBinAddr: 0xC960, symSize: 0x58 }
+  - { offset: 0xDF3C, size: 0x8, addend: 0x0, symName: ___HookSwipe_block_invoke, symObjAddr: 0x7DBC, symBinAddr: 0xC9B8, symSize: 0x4B0 }
+  - { offset: 0xE0B5, size: 0x8, addend: 0x0, symName: ___PrivateSwipe_block_invoke, symObjAddr: 0x826C, symBinAddr: 0xCE68, symSize: 0x44 }
+  - { offset: 0xE139, size: 0x8, addend: 0x0, symName: ___HookSnapshotClass_block_invoke, symObjAddr: 0x84B0, symBinAddr: 0xD0AC, symSize: 0x68 }
+  - { offset: 0xE1B6, size: 0x8, addend: 0x0, symName: _FilterSnapshot, symObjAddr: 0x8518, symBinAddr: 0xD114, symSize: 0x800 }
+  - { offset: 0xE445, size: 0x8, addend: 0x0, symName: _MatchesHidden, symObjAddr: 0x8E78, symBinAddr: 0xDA74, symSize: 0x1D0 }
+  - { offset: 0xE4D1, size: 0x8, addend: 0x0, symName: _ObjectHidden, symObjAddr: 0x9048, symBinAddr: 0xDC44, symSize: 0x3AC }
+  - { offset: 0xE66A, size: 0x8, addend: 0x0, symName: ___HookSnapshotClass_block_invoke_2, symObjAddr: 0x8D18, symBinAddr: 0xD914, symSize: 0x88 }
+  - { offset: 0xE6F9, size: 0x8, addend: 0x0, symName: ___HookSnapshotClass_block_invoke_3, symObjAddr: 0x8DA0, symBinAddr: 0xD99C, symSize: 0x60 }
+  - { offset: 0xE764, size: 0x8, addend: 0x0, symName: ___HookSnapshotClass_block_invoke_4, symObjAddr: 0x8E00, symBinAddr: 0xD9FC, symSize: 0x78 }
+  - { offset: 0xE7F7, size: 0x8, addend: 0x0, symName: _ObjectValue, symObjAddr: 0x93F4, symBinAddr: 0xDFF0, symSize: 0xC8 }
+  - { offset: 0xE866, size: 0x8, addend: 0x0, symName: ___ListenForMuteNotice_block_invoke, symObjAddr: 0x94BC, symBinAddr: 0xE0B8, symSize: 0x78 }
+  - { offset: 0x111AE, size: 0x8, addend: 0x0, symName: _PMUIMoveFromMenu, symObjAddr: 0x0, symBinAddr: 0xE130, symSize: 0x1AC }
+  - { offset: 0x1121C, size: 0x8, addend: 0x0, symName: _PrivateNav, symObjAddr: 0x20168, symBinAddr: 0x36490, symSize: 0x0 }
+  - { offset: 0x153AC, size: 0x8, addend: 0x0, symName: _CoverWindow, symObjAddr: 0x20170, symBinAddr: 0x36498, symSize: 0x0 }
+  - { offset: 0x16CE6, size: 0x8, addend: 0x0, symName: _PMUIMoveFromMenu, symObjAddr: 0x0, symBinAddr: 0xE130, symSize: 0x1AC }
+  - { offset: 0x16D41, size: 0x8, addend: 0x0, symName: _TopController, symObjAddr: 0x1AC, symBinAddr: 0xE2DC, symSize: 0x2C8 }
+  - { offset: 0x16DB5, size: 0x8, addend: 0x0, symName: ___PMUIMoveFromMenu_block_invoke, symObjAddr: 0x474, symBinAddr: 0xE5A4, symSize: 0x70 }
+  - { offset: 0x16E7D, size: 0x8, addend: 0x0, symName: ___PMUIMoveFromMenu_block_invoke_2, symObjAddr: 0x4E4, symBinAddr: 0xE614, symSize: 0x7C }
+  - { offset: 0x16EFC, size: 0x8, addend: 0x0, symName: '-[PMPickerController viewDidLoad]', symObjAddr: 0x5C0, symBinAddr: 0xE690, symSize: 0x148 }
+  - { offset: 0x16F45, size: 0x8, addend: 0x0, symName: '-[PMPickerController cancel]', symObjAddr: 0x708, symBinAddr: 0xE7D8, symSize: 0x38 }
+  - { offset: 0x16F75, size: 0x8, addend: 0x0, symName: '-[PMPickerController tableView:numberOfRowsInSection:]', symObjAddr: 0x740, symBinAddr: 0xE810, symSize: 0x3C }
+  - { offset: 0x16FBF, size: 0x8, addend: 0x0, symName: '-[PMPickerController tableView:cellForRowAtIndexPath:]', symObjAddr: 0x77C, symBinAddr: 0xE84C, symSize: 0x18C }
+  - { offset: 0x17057, size: 0x8, addend: 0x0, symName: '-[PMPickerController tableView:didSelectRowAtIndexPath:]', symObjAddr: 0x908, symBinAddr: 0xE9D8, symSize: 0xF4 }
+  - { offset: 0x170B0, size: 0x8, addend: 0x0, symName: '___56-[PMPickerController tableView:didSelectRowAtIndexPath:]_block_invoke', symObjAddr: 0x9FC, symBinAddr: 0xEACC, symSize: 0x68 }
+  - { offset: 0x170E0, size: 0x8, addend: 0x0, symName: '-[PMPickerController items]', symObjAddr: 0xA64, symBinAddr: 0xEB34, symSize: 0x10 }
+  - { offset: 0x17114, size: 0x8, addend: 0x0, symName: '-[PMPickerController setItems:]', symObjAddr: 0xA74, symBinAddr: 0xEB44, symSize: 0xC }
+  - { offset: 0x17152, size: 0x8, addend: 0x0, symName: '-[PMPickerController picked]', symObjAddr: 0xA80, symBinAddr: 0xEB50, symSize: 0x10 }
+  - { offset: 0x17186, size: 0x8, addend: 0x0, symName: '-[PMPickerController setPicked:]', symObjAddr: 0xA90, symBinAddr: 0xEB60, symSize: 0xC }
+  - { offset: 0x171C4, size: 0x8, addend: 0x0, symName: '-[PMPickerController .cxx_destruct]', symObjAddr: 0xA9C, symBinAddr: 0xEB6C, symSize: 0x40 }
+  - { offset: 0x171F4, size: 0x8, addend: 0x0, symName: '-[PMInboxCell initWithStyle:reuseIdentifier:]', symObjAddr: 0xADC, symBinAddr: 0xEBAC, symSize: 0xE58 }
+  - { offset: 0x177E9, size: 0x8, addend: 0x0, symName: '-[PMInboxCell configure:]', symObjAddr: 0x1934, symBinAddr: 0xFA04, symSize: 0x7E8 }
+  - { offset: 0x178FB, size: 0x8, addend: 0x0, symName: '-[PMInboxCell configure:].cold.1', symObjAddr: 0x4C40, symBinAddr: 0x1A938, symSize: 0x24 }
+  - { offset: 0x1793C, size: 0x8, addend: 0x0, symName: '-[PMInboxCell avatar]', symObjAddr: 0x211C, symBinAddr: 0x101EC, symSize: 0x10 }
+  - { offset: 0x17970, size: 0x8, addend: 0x0, symName: '-[PMInboxCell setAvatar:]', symObjAddr: 0x212C, symBinAddr: 0x101FC, symSize: 0x40 }
+  - { offset: 0x179AD, size: 0x8, addend: 0x0, symName: '-[PMInboxCell nameLabel]', symObjAddr: 0x216C, symBinAddr: 0x1023C, symSize: 0x10 }
+  - { offset: 0x179E1, size: 0x8, addend: 0x0, symName: '-[PMInboxCell setNameLabel:]', symObjAddr: 0x217C, symBinAddr: 0x1024C, symSize: 0x40 }
+  - { offset: 0x17A1E, size: 0x8, addend: 0x0, symName: '-[PMInboxCell previewLabel]', symObjAddr: 0x21BC, symBinAddr: 0x1028C, symSize: 0x10 }
+  - { offset: 0x17A52, size: 0x8, addend: 0x0, symName: '-[PMInboxCell setPreviewLabel:]', symObjAddr: 0x21CC, symBinAddr: 0x1029C, symSize: 0x40 }
+  - { offset: 0x17A8F, size: 0x8, addend: 0x0, symName: '-[PMInboxCell timeLabel]', symObjAddr: 0x220C, symBinAddr: 0x102DC, symSize: 0x10 }
+  - { offset: 0x17AC3, size: 0x8, addend: 0x0, symName: '-[PMInboxCell setTimeLabel:]', symObjAddr: 0x221C, symBinAddr: 0x102EC, symSize: 0x40 }
+  - { offset: 0x17B00, size: 0x8, addend: 0x0, symName: '-[PMInboxCell unreadDot]', symObjAddr: 0x225C, symBinAddr: 0x1032C, symSize: 0x10 }
+  - { offset: 0x17B34, size: 0x8, addend: 0x0, symName: '-[PMInboxCell setUnreadDot:]', symObjAddr: 0x226C, symBinAddr: 0x1033C, symSize: 0x40 }
+  - { offset: 0x17B71, size: 0x8, addend: 0x0, symName: '-[PMInboxCell .cxx_destruct]', symObjAddr: 0x22AC, symBinAddr: 0x1037C, symSize: 0x7C }
+  - { offset: 0x17BA1, size: 0x8, addend: 0x0, symName: '-[PMListController init]', symObjAddr: 0x2328, symBinAddr: 0x103F8, symSize: 0x38 }
+  - { offset: 0x17BD6, size: 0x8, addend: 0x0, symName: '-[PMListController viewDidLoad]', symObjAddr: 0x2360, symBinAddr: 0x10430, symSize: 0x3B0 }
+  - { offset: 0x17C07, size: 0x8, addend: 0x0, symName: '-[PMListController reload]', symObjAddr: 0x2710, symBinAddr: 0x107E0, symSize: 0x1F0 }
+  - { offset: 0x17CE0, size: 0x8, addend: 0x0, symName: '___26-[PMListController reload]_block_invoke', symObjAddr: 0x2900, symBinAddr: 0x109D0, symSize: 0x1DC }
+  - { offset: 0x17D74, size: 0x8, addend: 0x0, symName: '-[PMListController applySearch]', symObjAddr: 0x2ADC, symBinAddr: 0x10BAC, symSize: 0x370 }
+  - { offset: 0x17E1E, size: 0x8, addend: 0x0, symName: '-[PMListController updateSearchResultsForSearchController:]', symObjAddr: 0x2E4C, symBinAddr: 0x10F1C, symSize: 0x4 }
+  - { offset: 0x17E59, size: 0x8, addend: 0x0, symName: '-[PMListController syncEmpty]', symObjAddr: 0x2E50, symBinAddr: 0x10F20, symSize: 0x3C0 }
+  - { offset: 0x17EB3, size: 0x8, addend: 0x0, symName: '-[PMListController done]', symObjAddr: 0x3210, symBinAddr: 0x112E0, symSize: 0x50 }
+  - { offset: 0x17EE4, size: 0x8, addend: 0x0, symName: '-[PMListController add]', symObjAddr: 0x3260, symBinAddr: 0x11330, symSize: 0x124 }
+  - { offset: 0x17F72, size: 0x8, addend: 0x0, symName: '___23-[PMListController add]_block_invoke', symObjAddr: 0x3384, symBinAddr: 0x11454, symSize: 0xA4 }
+  - { offset: 0x17FC1, size: 0x8, addend: 0x0, symName: '___23-[PMListController add]_block_invoke_2', symObjAddr: 0x3428, symBinAddr: 0x114F8, symSize: 0x8C }
+  - { offset: 0x18023, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32w, symObjAddr: 0x34B4, symBinAddr: 0x11584, symSize: 0xC }
+  - { offset: 0x18049, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32w, symObjAddr: 0x34C0, symBinAddr: 0x11590, symSize: 0x8 }
+  - { offset: 0x18066, size: 0x8, addend: 0x0, symName: '-[PMListController tableView:numberOfRowsInSection:]', symObjAddr: 0x34C8, symBinAddr: 0x11598, symSize: 0x3C }
+  - { offset: 0x180B0, size: 0x8, addend: 0x0, symName: '-[PMListController tableView:cellForRowAtIndexPath:]', symObjAddr: 0x3504, symBinAddr: 0x115D4, symSize: 0x1C8 }
+  - { offset: 0x18149, size: 0x8, addend: 0x0, symName: '-[PMListController tableView:didSelectRowAtIndexPath:]', symObjAddr: 0x36CC, symBinAddr: 0x1179C, symSize: 0x11C }
+  - { offset: 0x181B5, size: 0x8, addend: 0x0, symName: '___54-[PMListController tableView:didSelectRowAtIndexPath:]_block_invoke', symObjAddr: 0x37E8, symBinAddr: 0x118B8, symSize: 0x70 }
+  - { offset: 0x18219, size: 0x8, addend: 0x0, symName: '-[PMListController confirmReturn:]', symObjAddr: 0x3858, symBinAddr: 0x11928, symSize: 0x184 }
+  - { offset: 0x18272, size: 0x8, addend: 0x0, symName: '___34-[PMListController confirmReturn:]_block_invoke', symObjAddr: 0x39DC, symBinAddr: 0x11AAC, symSize: 0x58 }
+  - { offset: 0x182BD, size: 0x8, addend: 0x0, symName: '___34-[PMListController confirmReturn:]_block_invoke_2', symObjAddr: 0x3A34, symBinAddr: 0x11B04, symSize: 0x84 }
+  - { offset: 0x1831F, size: 0x8, addend: 0x0, symName: '-[PMListController tableView:trailingSwipeActionsConfigurationForRowAtIndexPath:]', symObjAddr: 0x3AB8, symBinAddr: 0x11B88, symSize: 0x19C }
+  - { offset: 0x183A3, size: 0x8, addend: 0x0, symName: '___81-[PMListController tableView:trailingSwipeActionsConfigurationForRowAtIndexPath:]_block_invoke', symObjAddr: 0x3C54, symBinAddr: 0x11D24, symSize: 0x50 }
+  - { offset: 0x18400, size: 0x8, addend: 0x0, symName: '-[PMListController tableView:contextMenuConfigurationForRowAtIndexPath:point:]', symObjAddr: 0x3CA4, symBinAddr: 0x11D74, symSize: 0xF4 }
+  - { offset: 0x18469, size: 0x8, addend: 0x0, symName: '___78-[PMListController tableView:contextMenuConfigurationForRowAtIndexPath:point:]_block_invoke', symObjAddr: 0x3D98, symBinAddr: 0x11E68, symSize: 0x154 }
+  - { offset: 0x1849D, size: 0x8, addend: 0x0, symName: '___78-[PMListController tableView:contextMenuConfigurationForRowAtIndexPath:point:]_block_invoke_2', symObjAddr: 0x3EEC, symBinAddr: 0x11FBC, symSize: 0xC }
+  - { offset: 0x184CD, size: 0x8, addend: 0x0, symName: '-[PMListController items]', symObjAddr: 0x3EF8, symBinAddr: 0x11FC8, symSize: 0x10 }
+  - { offset: 0x18501, size: 0x8, addend: 0x0, symName: '-[PMListController setItems:]', symObjAddr: 0x3F08, symBinAddr: 0x11FD8, symSize: 0xC }
+  - { offset: 0x1853F, size: 0x8, addend: 0x0, symName: '-[PMListController shown]', symObjAddr: 0x3F14, symBinAddr: 0x11FE4, symSize: 0x10 }
+  - { offset: 0x18573, size: 0x8, addend: 0x0, symName: '-[PMListController setShown:]', symObjAddr: 0x3F24, symBinAddr: 0x11FF4, symSize: 0xC }
+  - { offset: 0x185B1, size: 0x8, addend: 0x0, symName: '-[PMListController info]', symObjAddr: 0x3F30, symBinAddr: 0x12000, symSize: 0x10 }
+  - { offset: 0x185E5, size: 0x8, addend: 0x0, symName: '-[PMListController setInfo:]', symObjAddr: 0x3F40, symBinAddr: 0x12010, symSize: 0xC }
+  - { offset: 0x18623, size: 0x8, addend: 0x0, symName: '-[PMListController search]', symObjAddr: 0x3F4C, symBinAddr: 0x1201C, symSize: 0x10 }
+  - { offset: 0x18657, size: 0x8, addend: 0x0, symName: '-[PMListController setSearch:]', symObjAddr: 0x3F5C, symBinAddr: 0x1202C, symSize: 0x40 }
+  - { offset: 0x18694, size: 0x8, addend: 0x0, symName: '-[PMListController .cxx_destruct]', symObjAddr: 0x3F9C, symBinAddr: 0x1206C, symSize: 0x68 }
+  - { offset: 0x1875C, size: 0x8, addend: 0x0, symName: _PMOpenFromGesture, symObjAddr: 0x4004, symBinAddr: 0x120D4, symSize: 0x310 }
+  - { offset: 0x18934, size: 0x8, addend: 0x0, symName: _Present, symObjAddr: 0x4314, symBinAddr: 0x123E4, symSize: 0x158 }
+  - { offset: 0x189A7, size: 0x8, addend: 0x0, symName: ___PMOpenFromGesture_block_invoke, symObjAddr: 0x446C, symBinAddr: 0x1253C, symSize: 0x50 }
+  - { offset: 0x189F5, size: 0x8, addend: 0x0, symName: _PMLockAll, symObjAddr: 0x44BC, symBinAddr: 0x1258C, symSize: 0x94 }
+  - { offset: 0x18A6A, size: 0x8, addend: 0x0, symName: _PMCoverIfNeeded, symObjAddr: 0x4550, symBinAddr: 0x12620, symSize: 0x46C }
+  - { offset: 0x18B70, size: 0x8, addend: 0x0, symName: _PMUncover, symObjAddr: 0x49BC, symBinAddr: 0x12A8C, symSize: 0x30 }
+  - { offset: 0x18B86, size: 0x8, addend: 0x0, symName: _PMInstallFirstUseTip, symObjAddr: 0x49EC, symBinAddr: 0x12ABC, symSize: 0x2C }
+  - { offset: 0x18BA0, size: 0x8, addend: 0x0, symName: ___PMInstallFirstUseTip_block_invoke, symObjAddr: 0x4A18, symBinAddr: 0x12AE8, symSize: 0x24 }
+  - { offset: 0x18C10, size: 0x8, addend: 0x0, symName: ___PMInstallFirstUseTip_block_invoke, symObjAddr: 0x4A18, symBinAddr: 0x12AE8, symSize: 0x24 }
+  - { offset: 0x18C53, size: 0x8, addend: 0x0, symName: ___Tint_block_invoke, symObjAddr: 0x4A3C, symBinAddr: 0x12B0C, symSize: 0x204 }
+  - { offset: 0x19598, size: 0x8, addend: 0x0, symName: '+[MYBShieldAction title:detail:style:handler:]', symObjAddr: 0x0, symBinAddr: 0x12D10, symSize: 0xA8 }
+  - { offset: 0x195CD, size: 0x8, addend: 0x0, symName: _MYXXInstallFirstUseTip, symObjAddr: 0x50E0, symBinAddr: 0x17CD4, symSize: 0x30C }
+  - { offset: 0x195EE, size: 0x8, addend: 0x0, symName: _MYXXInstallFirstUseTip.generation, symObjAddr: 0x36058, symBinAddr: 0x364B0, symSize: 0x0 }
+  - { offset: 0x19603, size: 0x8, addend: 0x0, symName: _MYXXInstallFirstUseTip.attempt, symObjAddr: 0x36060, symBinAddr: 0x364B8, symSize: 0x0 }
+  - { offset: 0x1972D, size: 0x8, addend: 0x0, symName: _Pending, symObjAddr: 0x36070, symBinAddr: 0x364C8, symSize: 0x0 }
+  - { offset: 0x1979E, size: 0x8, addend: 0x0, symName: _Showing, symObjAddr: 0x36068, symBinAddr: 0x364C0, symSize: 0x0 }
+  - { offset: 0x197CC, size: 0x8, addend: 0x0, symName: _MYXXUnlockBusy, symObjAddr: 0x36078, symBinAddr: 0x364D0, symSize: 0x0 }
+  - { offset: 0x1C526, size: 0x8, addend: 0x0, symName: ___MYBBiometryIsTouchID_block_invoke, symObjAddr: 0x79DC, symBinAddr: 0x1A5C0, symSize: 0x84 }
+  - { offset: 0x1D176, size: 0x8, addend: 0x0, symName: '+[MYBShieldAction title:detail:style:handler:]', symObjAddr: 0x0, symBinAddr: 0x12D10, symSize: 0xA8 }
+  - { offset: 0x1D1F5, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction title]', symObjAddr: 0xA8, symBinAddr: 0x12DB8, symSize: 0x8 }
+  - { offset: 0x1D229, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction setTitle:]', symObjAddr: 0xB0, symBinAddr: 0x12DC0, symSize: 0x8 }
+  - { offset: 0x1D267, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction detail]', symObjAddr: 0xB8, symBinAddr: 0x12DC8, symSize: 0x8 }
+  - { offset: 0x1D29B, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction setDetail:]', symObjAddr: 0xC0, symBinAddr: 0x12DD0, symSize: 0x8 }
+  - { offset: 0x1D2D9, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction style]', symObjAddr: 0xC8, symBinAddr: 0x12DD8, symSize: 0x8 }
+  - { offset: 0x1D30D, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction setStyle:]', symObjAddr: 0xD0, symBinAddr: 0x12DE0, symSize: 0x8 }
+  - { offset: 0x1D348, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction handler]', symObjAddr: 0xD8, symBinAddr: 0x12DE8, symSize: 0x8 }
+  - { offset: 0x1D37C, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction setHandler:]', symObjAddr: 0xE0, symBinAddr: 0x12DF0, symSize: 0x8 }
+  - { offset: 0x1D3BA, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction result]', symObjAddr: 0xE8, symBinAddr: 0x12DF8, symSize: 0x8 }
+  - { offset: 0x1D3EE, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction setResult:]', symObjAddr: 0xF0, symBinAddr: 0x12E00, symSize: 0x8 }
+  - { offset: 0x1D42C, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction .cxx_destruct]', symObjAddr: 0xF8, symBinAddr: 0x12E08, symSize: 0x48 }
+  - { offset: 0x1D45C, size: 0x8, addend: 0x0, symName: '-[MYXXSheet buttons]', symObjAddr: 0x140, symBinAddr: 0x12E50, symSize: 0x30 }
+  - { offset: 0x1D490, size: 0x8, addend: 0x0, symName: '-[MYXXSheet card]', symObjAddr: 0x170, symBinAddr: 0x12E80, symSize: 0x30 }
+  - { offset: 0x1D4C4, size: 0x8, addend: 0x0, symName: '-[MYXXSheet handlerRuns]', symObjAddr: 0x1A0, symBinAddr: 0x12EB0, symSize: 0x10 }
+  - { offset: 0x1D559, size: 0x8, addend: 0x0, symName: '-[MYXXSheet viewDidLoad]', symObjAddr: 0x1B0, symBinAddr: 0x12EC0, symSize: 0x1350 }
+  - { offset: 0x1D752, size: 0x8, addend: 0x0, symName: _MYBSheetLabel, symObjAddr: 0x1500, symBinAddr: 0x14210, symSize: 0x108 }
+  - { offset: 0x1D7C7, size: 0x8, addend: 0x0, symName: '-[MYXXSheet viewDidLoad].cold.1', symObjAddr: 0x7D2C, symBinAddr: 0x1A95C, symSize: 0x24 }
+  - { offset: 0x1D809, size: 0x8, addend: 0x0, symName: '-[MYXXSheet dealloc]', symObjAddr: 0x1608, symBinAddr: 0x14318, symSize: 0x68 }
+  - { offset: 0x1D846, size: 0x8, addend: 0x0, symName: '-[MYXXSheet applyMaterial]', symObjAddr: 0x1670, symBinAddr: 0x14380, symSize: 0x29C }
+  - { offset: 0x1D8E5, size: 0x8, addend: 0x0, symName: '-[MYXXSheet styleTile:symbol:]', symObjAddr: 0x190C, symBinAddr: 0x1461C, symSize: 0xC4 }
+  - { offset: 0x1D94C, size: 0x8, addend: 0x0, symName: '-[MYXXSheet rebuild]', symObjAddr: 0x19D0, symBinAddr: 0x146E0, symSize: 0x94C }
+  - { offset: 0x1DAFD, size: 0x8, addend: 0x0, symName: '-[MYXXSheet buttonFor:]', symObjAddr: 0x231C, symBinAddr: 0x1502C, symSize: 0x7CC }
+  - { offset: 0x1DC3F, size: 0x8, addend: 0x0, symName: '___23-[MYXXSheet buttonFor:]_block_invoke', symObjAddr: 0x2AE8, symBinAddr: 0x157F8, symSize: 0x34 }
+  - { offset: 0x1DC6F, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40w, symObjAddr: 0x2B1C, symBinAddr: 0x1582C, symSize: 0x30 }
+  - { offset: 0x1DC95, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40w, symObjAddr: 0x2B4C, symBinAddr: 0x1585C, symSize: 0x28 }
+  - { offset: 0x1DCBF, size: 0x8, addend: 0x0, symName: '-[MYXXSheet choose:]', symObjAddr: 0x2B74, symBinAddr: 0x15884, symSize: 0x7F4 }
+  - { offset: 0x1DEF1, size: 0x8, addend: 0x0, symName: '___20-[MYXXSheet choose:]_block_invoke', symObjAddr: 0x3368, symBinAddr: 0x16078, symSize: 0x44 }
+  - { offset: 0x1DF2C, size: 0x8, addend: 0x0, symName: '___20-[MYXXSheet choose:]_block_invoke.88', symObjAddr: 0x3410, symBinAddr: 0x160BC, symSize: 0x2C }
+  - { offset: 0x1DF51, size: 0x8, addend: 0x0, symName: '___20-[MYXXSheet choose:]_block_invoke.92', symObjAddr: 0x3450, symBinAddr: 0x160E8, symSize: 0x2C }
+  - { offset: 0x1DF8E, size: 0x8, addend: 0x0, symName: '-[MYXXSheet finish]', symObjAddr: 0x347C, symBinAddr: 0x16114, symSize: 0xD8 }
+  - { offset: 0x1DFFA, size: 0x8, addend: 0x0, symName: '___19-[MYXXSheet finish]_block_invoke', symObjAddr: 0x3554, symBinAddr: 0x161EC, symSize: 0x7C }
+  - { offset: 0x1E06C, size: 0x8, addend: 0x0, symName: '-[MYXXSheet backdropTapped:]', symObjAddr: 0x35D0, symBinAddr: 0x16268, symSize: 0x200 }
+  - { offset: 0x1E0E4, size: 0x8, addend: 0x0, symName: '-[MYXXSheet viewWillAppear:]', symObjAddr: 0x37D0, symBinAddr: 0x16468, symSize: 0xE8 }
+  - { offset: 0x1E16F, size: 0x8, addend: 0x0, symName: '___28-[MYXXSheet viewWillAppear:]_block_invoke', symObjAddr: 0x38B8, symBinAddr: 0x16550, symSize: 0x64 }
+  - { offset: 0x1E195, size: 0x8, addend: 0x0, symName: '-[MYXXSheet viewDidDisappear:]', symObjAddr: 0x392C, symBinAddr: 0x165B4, symSize: 0xB4 }
+  - { offset: 0x1E204, size: 0x8, addend: 0x0, symName: '-[MYXXSheet viewDidAppear:]', symObjAddr: 0x39E0, symBinAddr: 0x16668, symSize: 0x1A0 }
+  - { offset: 0x1E2A4, size: 0x8, addend: 0x0, symName: '___27-[MYXXSheet viewDidAppear:]_block_invoke', symObjAddr: 0x3B80, symBinAddr: 0x16808, symSize: 0x2C }
+  - { offset: 0x1E2C9, size: 0x8, addend: 0x0, symName: '+[MYXXSheet present:from:completion:]', symObjAddr: 0x3BAC, symBinAddr: 0x16834, symSize: 0x130 }
+  - { offset: 0x1E347, size: 0x8, addend: 0x0, symName: '___37+[MYXXSheet present:from:completion:]_block_invoke', symObjAddr: 0x3CDC, symBinAddr: 0x16964, symSize: 0x6C }
+  - { offset: 0x1E37E, size: 0x8, addend: 0x0, symName: '-[MYXXSheet heading]', symObjAddr: 0x3DB4, symBinAddr: 0x169D0, symSize: 0x10 }
+  - { offset: 0x1E3B2, size: 0x8, addend: 0x0, symName: '-[MYXXSheet setHeading:]', symObjAddr: 0x3DC4, symBinAddr: 0x169E0, symSize: 0xC }
+  - { offset: 0x1E3F0, size: 0x8, addend: 0x0, symName: '-[MYXXSheet message]', symObjAddr: 0x3DD0, symBinAddr: 0x169EC, symSize: 0x10 }
+  - { offset: 0x1E424, size: 0x8, addend: 0x0, symName: '-[MYXXSheet setMessage:]', symObjAddr: 0x3DE0, symBinAddr: 0x169FC, symSize: 0xC }
+  - { offset: 0x1E462, size: 0x8, addend: 0x0, symName: '-[MYXXSheet symbol]', symObjAddr: 0x3DEC, symBinAddr: 0x16A08, symSize: 0x10 }
+  - { offset: 0x1E496, size: 0x8, addend: 0x0, symName: '-[MYXXSheet setSymbol:]', symObjAddr: 0x3DFC, symBinAddr: 0x16A18, symSize: 0xC }
+  - { offset: 0x1E4D4, size: 0x8, addend: 0x0, symName: '-[MYXXSheet tone]', symObjAddr: 0x3E08, symBinAddr: 0x16A24, symSize: 0x10 }
+  - { offset: 0x1E508, size: 0x8, addend: 0x0, symName: '-[MYXXSheet setTone:]', symObjAddr: 0x3E18, symBinAddr: 0x16A34, symSize: 0x40 }
+  - { offset: 0x1E545, size: 0x8, addend: 0x0, symName: '-[MYXXSheet autoClose]', symObjAddr: 0x3E58, symBinAddr: 0x16A74, symSize: 0x10 }
+  - { offset: 0x1E578, size: 0x8, addend: 0x0, symName: '-[MYXXSheet setAutoClose:]', symObjAddr: 0x3E68, symBinAddr: 0x16A84, symSize: 0x10 }
+  - { offset: 0x1E5B4, size: 0x8, addend: 0x0, symName: '-[MYXXSheet facts]', symObjAddr: 0x3E78, symBinAddr: 0x16A94, symSize: 0x10 }
+  - { offset: 0x1E5E8, size: 0x8, addend: 0x0, symName: '-[MYXXSheet setFacts:]', symObjAddr: 0x3E88, symBinAddr: 0x16AA4, symSize: 0xC }
+  - { offset: 0x1E626, size: 0x8, addend: 0x0, symName: '-[MYXXSheet actions]', symObjAddr: 0x3E94, symBinAddr: 0x16AB0, symSize: 0x10 }
+  - { offset: 0x1E65A, size: 0x8, addend: 0x0, symName: '-[MYXXSheet setActions:]', symObjAddr: 0x3EA4, symBinAddr: 0x16AC0, symSize: 0xC }
+  - { offset: 0x1E698, size: 0x8, addend: 0x0, symName: '-[MYXXSheet dismissOnBackdrop]', symObjAddr: 0x3EB0, symBinAddr: 0x16ACC, symSize: 0x10 }
+  - { offset: 0x1E6CC, size: 0x8, addend: 0x0, symName: '-[MYXXSheet setDismissOnBackdrop:]', symObjAddr: 0x3EC0, symBinAddr: 0x16ADC, symSize: 0x10 }
+  - { offset: 0x1E705, size: 0x8, addend: 0x0, symName: '-[MYXXSheet onGone]', symObjAddr: 0x3ED0, symBinAddr: 0x16AEC, symSize: 0x10 }
+  - { offset: 0x1E739, size: 0x8, addend: 0x0, symName: '-[MYXXSheet setOnGone:]', symObjAddr: 0x3EE0, symBinAddr: 0x16AFC, symSize: 0xC }
+  - { offset: 0x1E777, size: 0x8, addend: 0x0, symName: '-[MYXXSheet .cxx_destruct]', symObjAddr: 0x3EEC, symBinAddr: 0x16B08, symSize: 0x144 }
+  - { offset: 0x1E7A7, size: 0x8, addend: 0x0, symName: _MYXXBackground, symObjAddr: 0x4030, symBinAddr: 0x16C4C, symSize: 0x28 }
+  - { offset: 0x1E7C4, size: 0x8, addend: 0x0, symName: _MYXXBackground, symObjAddr: 0x4030, symBinAddr: 0x16C4C, symSize: 0x28 }
+  - { offset: 0x1E7D5, size: 0x8, addend: 0x0, symName: _MYXXPanel, symObjAddr: 0x4058, symBinAddr: 0x16C74, symSize: 0x28 }
+  - { offset: 0x1E7F2, size: 0x8, addend: 0x0, symName: _MYXXPanel, symObjAddr: 0x4058, symBinAddr: 0x16C74, symSize: 0x28 }
+  - { offset: 0x1E803, size: 0x8, addend: 0x0, symName: _MYXXAccent, symObjAddr: 0x4080, symBinAddr: 0x16C9C, symSize: 0x24 }
+  - { offset: 0x1E820, size: 0x8, addend: 0x0, symName: _MYXXAccent, symObjAddr: 0x4080, symBinAddr: 0x16C9C, symSize: 0x24 }
+  - { offset: 0x1E831, size: 0x8, addend: 0x0, symName: _MYXXMuted, symObjAddr: 0x40A4, symBinAddr: 0x16CC0, symSize: 0x28 }
+  - { offset: 0x1E84E, size: 0x8, addend: 0x0, symName: _MYXXMuted, symObjAddr: 0x40A4, symBinAddr: 0x16CC0, symSize: 0x28 }
+  - { offset: 0x1E85F, size: 0x8, addend: 0x0, symName: _MYXXMarkImage, symObjAddr: 0x40CC, symBinAddr: 0x16CE8, symSize: 0x44 }
+  - { offset: 0x1E8A1, size: 0x8, addend: 0x0, symName: _MYXXMarkImage.cold.1, symObjAddr: 0x7D50, symBinAddr: 0x1A980, symSize: 0x14 }
+  - { offset: 0x1E8BC, size: 0x8, addend: 0x0, symName: _MYXXMarkImage.cold.1, symObjAddr: 0x7D50, symBinAddr: 0x1A980, symSize: 0x14 }
+  - { offset: 0x1E8D0, size: 0x8, addend: 0x0, symName: _MYXXMarkImage.cold.1, symObjAddr: 0x7D50, symBinAddr: 0x1A980, symSize: 0x14 }
+  - { offset: 0x1E8E2, size: 0x8, addend: 0x0, symName: _MYXXStyleNavigation, symObjAddr: 0x4110, symBinAddr: 0x16D2C, symSize: 0x4EC }
+  - { offset: 0x1E9BB, size: 0x8, addend: 0x0, symName: _MYXXShowMessage, symObjAddr: 0x45FC, symBinAddr: 0x17218, symSize: 0xB8 }
+  - { offset: 0x1EA23, size: 0x8, addend: 0x0, symName: _Enqueue, symObjAddr: 0x46B4, symBinAddr: 0x172D0, symSize: 0x138 }
+  - { offset: 0x1EA72, size: 0x8, addend: 0x0, symName: _Drain, symObjAddr: 0x5BEC, symBinAddr: 0x187E0, symSize: 0x70 }
+  - { offset: 0x1EAA9, size: 0x8, addend: 0x0, symName: ___MYXXShowMessage_block_invoke, symObjAddr: 0x47EC, symBinAddr: 0x17408, symSize: 0x1CC }
+  - { offset: 0x1EB35, size: 0x8, addend: 0x0, symName: _Present, symObjAddr: 0x49B8, symBinAddr: 0x175D4, symSize: 0x90 }
+  - { offset: 0x1EB8A, size: 0x8, addend: 0x0, symName: _MYXXShowConfirmation, symObjAddr: 0x4A70, symBinAddr: 0x17664, symSize: 0xB0 }
+  - { offset: 0x1EBE7, size: 0x8, addend: 0x0, symName: ___MYXXShowConfirmation_block_invoke, symObjAddr: 0x4B20, symBinAddr: 0x17714, symSize: 0x10C }
+  - { offset: 0x1EC73, size: 0x8, addend: 0x0, symName: _MYXXShowChoice, symObjAddr: 0x4C2C, symBinAddr: 0x17820, symSize: 0x104 }
+  - { offset: 0x1ED06, size: 0x8, addend: 0x0, symName: ___MYXXShowChoice_block_invoke, symObjAddr: 0x4D30, symBinAddr: 0x17924, symSize: 0x340 }
+  - { offset: 0x1EDF8, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48s56s, symObjAddr: 0x5070, symBinAddr: 0x17C64, symSize: 0x38 }
+  - { offset: 0x1EE1E, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48s56s, symObjAddr: 0x50A8, symBinAddr: 0x17C9C, symSize: 0x38 }
+  - { offset: 0x1F0C9, size: 0x8, addend: 0x0, symName: ___MYXXInstallFirstUseTip_block_invoke, symObjAddr: 0x53EC, symBinAddr: 0x17FE0, symSize: 0x7AC }
+  - { offset: 0x1F2E9, size: 0x8, addend: 0x0, symName: _TipRootForWindow, symObjAddr: 0x7594, symBinAddr: 0x1A178, symSize: 0x11C }
+  - { offset: 0x1F321, size: 0x8, addend: 0x0, symName: ___MYXXInstallFirstUseTip_block_invoke_2, symObjAddr: 0x5B98, symBinAddr: 0x1878C, symSize: 0x48 }
+  - { offset: 0x1F364, size: 0x8, addend: 0x0, symName: ___MYXXInstallFirstUseTip_block_invoke.209, symObjAddr: 0x5BE0, symBinAddr: 0x187D4, symSize: 0xC }
+  - { offset: 0x1F38C, size: 0x8, addend: 0x0, symName: _Drain, symObjAddr: 0x5BEC, symBinAddr: 0x187E0, symSize: 0x70 }
+  - { offset: 0x1F396, size: 0x8, addend: 0x0, symName: ___MYXXInstallFirstUseTip_block_invoke_2.210, symObjAddr: 0x5C5C, symBinAddr: 0x18850, symSize: 0x1C }
+  - { offset: 0x1F3BC, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48s56s64b, symObjAddr: 0x5C78, symBinAddr: 0x1886C, symSize: 0x4C }
+  - { offset: 0x1F3C6, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48s56s64b, symObjAddr: 0x5C78, symBinAddr: 0x1886C, symSize: 0x4C }
+  - { offset: 0x1F3EC, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48s56s64s, symObjAddr: 0x5CC4, symBinAddr: 0x188B8, symSize: 0x40 }
+  - { offset: 0x1F409, size: 0x8, addend: 0x0, symName: ___MYXXInstallFirstUseTip_block_invoke.213, symObjAddr: 0x5D04, symBinAddr: 0x188F8, symSize: 0x80 }
+  - { offset: 0x1F472, size: 0x8, addend: 0x0, symName: ___MYXXInstallFirstUseTip_block_invoke_2.215, symObjAddr: 0x5D84, symBinAddr: 0x18978, symSize: 0x1C }
+  - { offset: 0x1F498, size: 0x8, addend: 0x0, symName: ___MYXXInstallFirstUseTip_block_invoke_3, symObjAddr: 0x5DA0, symBinAddr: 0x18994, symSize: 0xC }
+  - { offset: 0x1F4A9, size: 0x8, addend: 0x0, symName: ___MYXXInstallFirstUseTip_block_invoke_3, symObjAddr: 0x5DA0, symBinAddr: 0x18994, symSize: 0xC }
+  - { offset: 0x1F4ED, size: 0x8, addend: 0x0, symName: _MYXXPrepareFaceID, symObjAddr: 0x5DBC, symBinAddr: 0x189A0, symSize: 0x28 }
+  - { offset: 0x1F52B, size: 0x8, addend: 0x0, symName: _MYXXPrepareFaceID.cold.1, symObjAddr: 0x7D64, symBinAddr: 0x1A994, symSize: 0x4 }
+  - { offset: 0x1F566, size: 0x8, addend: 0x0, symName: _MYXXAuthenticate, symObjAddr: 0x5DE4, symBinAddr: 0x189C8, symSize: 0x194 }
+  - { offset: 0x1F642, size: 0x8, addend: 0x0, symName: _MYXXAuthenticate.cold.1, symObjAddr: 0x7D68, symBinAddr: 0x1A998, symSize: 0x4 }
+  - { offset: 0x1F65A, size: 0x8, addend: 0x0, symName: _MYXXAuthenticate.cold.2, symObjAddr: 0x7D6C, symBinAddr: 0x1A99C, symSize: 0x14 }
+  - { offset: 0x1F671, size: 0x8, addend: 0x0, symName: ___MYXXAuthenticate_block_invoke, symObjAddr: 0x5F78, symBinAddr: 0x18B5C, symSize: 0x78 }
+  - { offset: 0x1F6C5, size: 0x8, addend: 0x0, symName: ___MYXXAuthenticate_block_invoke_2, symObjAddr: 0x5FF0, symBinAddr: 0x18BD4, symSize: 0x20 }
+  - { offset: 0x1F8F6, size: 0x8, addend: 0x0, symName: _MYXXAuthenticateViaUnlock, symObjAddr: 0x6010, symBinAddr: 0x18BF4, symSize: 0x720 }
+  - { offset: 0x1FDE1, size: 0x8, addend: 0x0, symName: _mybu_sha_update, symObjAddr: 0x7A60, symBinAddr: 0x1A644, symSize: 0x2CC }
+  - { offset: 0x20039, size: 0x8, addend: 0x0, symName: _MYXXAuthenticateViaUnlock.cold.1, symObjAddr: 0x7D80, symBinAddr: 0x1A9B0, symSize: 0x14 }
+  - { offset: 0x20051, size: 0x8, addend: 0x0, symName: _MYXXAuthenticateViaUnlock.cold.2, symObjAddr: 0x7D94, symBinAddr: 0x1A9C4, symSize: 0x14 }
+  - { offset: 0x20069, size: 0x8, addend: 0x0, symName: ___Block_byref_object_copy_, symObjAddr: 0x6730, symBinAddr: 0x19314, symSize: 0x10 }
+  - { offset: 0x2008C, size: 0x8, addend: 0x0, symName: ___Block_byref_object_dispose_, symObjAddr: 0x6740, symBinAddr: 0x19324, symSize: 0x8 }
+  - { offset: 0x200A9, size: 0x8, addend: 0x0, symName: ___MYXXAuthenticateViaUnlock_block_invoke, symObjAddr: 0x6748, symBinAddr: 0x1932C, symSize: 0x6C }
+  - { offset: 0x200F3, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32r40r, symObjAddr: 0x67B4, symBinAddr: 0x19398, symSize: 0x3C }
+  - { offset: 0x20128, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32r40r, symObjAddr: 0x67B4, symBinAddr: 0x19398, symSize: 0x3C }
+  - { offset: 0x2014E, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32r40r, symObjAddr: 0x67F0, symBinAddr: 0x193D4, symSize: 0x30 }
+  - { offset: 0x2016B, size: 0x8, addend: 0x0, symName: ___MYXXAuthenticateViaUnlock_block_invoke.246, symObjAddr: 0x6820, symBinAddr: 0x19404, symSize: 0x1C4 }
+  - { offset: 0x20419, size: 0x8, addend: 0x0, symName: ___MYXXAuthenticateViaUnlock_block_invoke_2, symObjAddr: 0x69E4, symBinAddr: 0x195C8, symSize: 0x638 }
+  - { offset: 0x209E2, size: 0x8, addend: 0x0, symName: ___MYXXAuthenticateViaUnlock_block_invoke_2.cold.4, symObjAddr: 0x7DE4, symBinAddr: 0x1AA14, symSize: 0x14 }
+  - { offset: 0x209FA, size: 0x8, addend: 0x0, symName: ___MYXXAuthenticateViaUnlock_block_invoke_2.cold.3, symObjAddr: 0x7DD0, symBinAddr: 0x1AA00, symSize: 0x14 }
+  - { offset: 0x20A12, size: 0x8, addend: 0x0, symName: ___MYXXAuthenticateViaUnlock_block_invoke_2.cold.1, symObjAddr: 0x7DA8, symBinAddr: 0x1A9D8, symSize: 0x14 }
+  - { offset: 0x20A2A, size: 0x8, addend: 0x0, symName: ___MYXXAuthenticateViaUnlock_block_invoke_2.cold.2, symObjAddr: 0x7DBC, symBinAddr: 0x1A9EC, symSize: 0x14 }
+  - { offset: 0x20A41, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40b48b56r64r, symObjAddr: 0x701C, symBinAddr: 0x19C00, symSize: 0x64 }
+  - { offset: 0x20A67, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48s56r64r, symObjAddr: 0x7080, symBinAddr: 0x19C64, symSize: 0x48 }
+  - { offset: 0x20A84, size: 0x8, addend: 0x0, symName: ___MYXXAuthenticateViaUnlock_block_invoke.268, symObjAddr: 0x70C8, symBinAddr: 0x19CAC, symSize: 0xD4 }
+  - { offset: 0x20ACF, size: 0x8, addend: 0x0, symName: ___MYXXAuthenticateViaUnlock_block_invoke_2.269, symObjAddr: 0x719C, symBinAddr: 0x19D80, symSize: 0x144 }
+  - { offset: 0x20B8A, size: 0x8, addend: 0x0, symName: ___MYXXAuthenticateViaUnlock_block_invoke_2.269.cold.1, symObjAddr: 0x7DF8, symBinAddr: 0x1AA28, symSize: 0x14 }
+  - { offset: 0x20BA5, size: 0x8, addend: 0x0, symName: ___MYXXAuthenticateViaUnlock_block_invoke_2.269.cold.1, symObjAddr: 0x7DF8, symBinAddr: 0x1AA28, symSize: 0x14 }
+  - { offset: 0x20BBA, size: 0x8, addend: 0x0, symName: ___MYXXAuthenticateViaUnlock_block_invoke_2.269.cold.1, symObjAddr: 0x7DF8, symBinAddr: 0x1AA28, symSize: 0x14 }
+  - { offset: 0x20BCE, size: 0x8, addend: 0x0, symName: ___MYXXAuthenticateViaUnlock_block_invoke_2.269.cold.1, symObjAddr: 0x7DF8, symBinAddr: 0x1AA28, symSize: 0x14 }
+  - { offset: 0x20BE1, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48b56b64r, symObjAddr: 0x72E0, symBinAddr: 0x19EC4, symSize: 0x5C }
+  - { offset: 0x20C07, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48s56s64r, symObjAddr: 0x733C, symBinAddr: 0x19F20, symSize: 0x44 }
+  - { offset: 0x20C24, size: 0x8, addend: 0x0, symName: ___MYBShieldMarkImage_block_invoke, symObjAddr: 0x7380, symBinAddr: 0x19F64, symSize: 0x70 }
+  - { offset: 0x20C89, size: 0x8, addend: 0x0, symName: ___Enqueue_block_invoke, symObjAddr: 0x73F0, symBinAddr: 0x19FD4, symSize: 0x14C }
+  - { offset: 0x20D0F, size: 0x8, addend: 0x0, symName: ___Enqueue_block_invoke_2, symObjAddr: 0x753C, symBinAddr: 0x1A120, symSize: 0x1C }
+  - { offset: 0x20D37, size: 0x8, addend: 0x0, symName: ___Enqueue_block_invoke_3, symObjAddr: 0x7558, symBinAddr: 0x1A13C, symSize: 0x4 }
+  - { offset: 0x20D41, size: 0x8, addend: 0x0, symName: ___Enqueue_block_invoke_3, symObjAddr: 0x7558, symBinAddr: 0x1A13C, symSize: 0x4 }
+  - { offset: 0x20D69, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32b40w, symObjAddr: 0x755C, symBinAddr: 0x1A140, symSize: 0x38 }
+  - { offset: 0x20D73, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32b40w, symObjAddr: 0x755C, symBinAddr: 0x1A140, symSize: 0x38 }
+  - { offset: 0x20D99, size: 0x8, addend: 0x0, symName: ___MYXXEnsureFaceIDDescription_block_invoke, symObjAddr: 0x76B0, symBinAddr: 0x1A294, symSize: 0x138 }
+  - { offset: 0x20F42, size: 0x8, addend: 0x0, symName: ___MYXXEnsureFaceIDDescription_block_invoke_2, symObjAddr: 0x77E8, symBinAddr: 0x1A3CC, symSize: 0xEC }
+  - { offset: 0x20FC0, size: 0x8, addend: 0x0, symName: ___MYXXEnsureFaceIDDescription_block_invoke.324, symObjAddr: 0x78D4, symBinAddr: 0x1A4B8, symSize: 0x108 }
+  - { offset: 0x21174, size: 0x8, addend: 0x0, symName: _OUTLINED_FUNCTION_0, symObjAddr: 0x7E0C, symBinAddr: 0x1A910, symSize: 0x14 }
+  - { offset: 0x2118C, size: 0x8, addend: 0x0, symName: _OUTLINED_FUNCTION_1, symObjAddr: 0x7E20, symBinAddr: 0x1A924, symSize: 0x14 }
+...

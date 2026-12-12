@@ -1,0 +1,64 @@
+---
+triple:          'arm64e-apple-darwin'
+binary-path:     '/Users/runner/work/myxxdev.github.io/myxxdev.github.io/.theos/obj/arm64e/MYBPrivacyCover.dylib'
+relocations:
+  - { offset: 0x1E, size: 0x8, addend: 0x0, symName: '-[MYXXCoverView initWithFrame:]', symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0xB00 }
+  - { offset: 0x37, size: 0x8, addend: 0x0, symName: __ZL7AppName, symObjAddr: 0x21900, symBinAddr: 0x185B0, symSize: 0x0 }
+  - { offset: 0xAE, size: 0x8, addend: 0x0, symName: __ZL7Context, symObjAddr: 0x21908, symBinAddr: 0x185B8, symSize: 0x0 }
+  - { offset: 0xC60, size: 0x8, addend: 0x0, symName: __ZL24_logosLocalCtor_e328229biPPcS0_, symObjAddr: 0xC14, symBinAddr: 0x4C14, symSize: 0x934 }
+  - { offset: 0xC85, size: 0x8, addend: 0x0, symName: __ZZL24_logosLocalCtor_e328229biPPcS0_E5token, symObjAddr: 0x21944, symBinAddr: 0x185F4, symSize: 0x0 }
+  - { offset: 0x190F, size: 0x8, addend: 0x0, symName: __ZL8LockMode, symObjAddr: 0x21910, symBinAddr: 0x185C0, symSize: 0x0 }
+  - { offset: 0x1928, size: 0x8, addend: 0x0, symName: __ZL8MaskMode, symObjAddr: 0x21911, symBinAddr: 0x185C1, symSize: 0x0 }
+  - { offset: 0x1941, size: 0x8, addend: 0x0, symName: __ZL16PasscodeFallback, symObjAddr: 0x21912, symBinAddr: 0x185C2, symSize: 0x0 }
+  - { offset: 0x195A, size: 0x8, addend: 0x0, symName: __ZL5State.0, symObjAddr: 0x21918, symBinAddr: 0x185C8, symSize: 0x0 }
+  - { offset: 0x196C, size: 0x8, addend: 0x0, symName: __ZL5State.1, symObjAddr: 0x2191C, symBinAddr: 0x185CC, symSize: 0x0 }
+  - { offset: 0x197E, size: 0x8, addend: 0x0, symName: __ZL5State.2, symObjAddr: 0x21920, symBinAddr: 0x185D0, symSize: 0x0 }
+  - { offset: 0x1989, size: 0x8, addend: 0x0, symName: __ZL5State.3, symObjAddr: 0x21928, symBinAddr: 0x185D8, symSize: 0x0 }
+  - { offset: 0x19E5, size: 0x8, addend: 0x0, symName: '__ZL49_logos_orig$_ungrouped$UIWindow$makeKeyAndVisible', symObjAddr: 0x21930, symBinAddr: 0x185E0, symSize: 0x0 }
+  - { offset: 0x2711, size: 0x8, addend: 0x0, symName: '__ZL46_logos_orig$_ungrouped$UIWindow$didAddSubview$', symObjAddr: 0x21938, symBinAddr: 0x185E8, symSize: 0x0 }
+  - { offset: 0x2740, size: 0x8, addend: 0x0, symName: __ZL4Left, symObjAddr: 0x21940, symBinAddr: 0x185F0, symSize: 0x0 }
+  - { offset: 0x2760, size: 0x8, addend: 0x0, symName: __ZL8Prompted, symObjAddr: 0x21941, symBinAddr: 0x185F1, symSize: 0x0 }
+  - { offset: 0x3F86, size: 0x8, addend: 0x0, symName: ____ZL20MYBBiometryIsTouchIDv_block_invoke, symObjAddr: 0x351C, symBinAddr: 0x751C, symSize: 0x88 }
+  - { offset: 0x4136, size: 0x8, addend: 0x0, symName: '-[MYXXCoverView initWithFrame:]', symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0xB00 }
+  - { offset: 0x4245, size: 0x8, addend: 0x0, symName: '-[MYXXCoverView initWithFrame:].cold.1', symObjAddr: 0x35A4, symBinAddr: 0x75A4, symSize: 0x28 }
+  - { offset: 0x4286, size: 0x8, addend: 0x0, symName: '-[MYXXCoverView status]', symObjAddr: 0xB00, symBinAddr: 0x4B00, symSize: 0x14 }
+  - { offset: 0x42BA, size: 0x8, addend: 0x0, symName: '-[MYXXCoverView setStatus:]', symObjAddr: 0xB14, symBinAddr: 0x4B14, symSize: 0x4C }
+  - { offset: 0x42F7, size: 0x8, addend: 0x0, symName: '-[MYXXCoverView unlock]', symObjAddr: 0xB60, symBinAddr: 0x4B60, symSize: 0x14 }
+  - { offset: 0x432B, size: 0x8, addend: 0x0, symName: '-[MYXXCoverView setUnlock:]', symObjAddr: 0xB74, symBinAddr: 0x4B74, symSize: 0x4C }
+  - { offset: 0x4368, size: 0x8, addend: 0x0, symName: '-[MYXXCoverView .cxx_destruct]', symObjAddr: 0xBC0, symBinAddr: 0x4BC0, symSize: 0x54 }
+  - { offset: 0x4405, size: 0x8, addend: 0x0, symName: __ZL6Configv, symObjAddr: 0x1548, symBinAddr: 0x5548, symSize: 0xD8 }
+  - { offset: 0x449A, size: 0x8, addend: 0x0, symName: __ZL5ProbeP8NSStringP11objc_object, symObjAddr: 0x174C, symBinAddr: 0x574C, symSize: 0x348 }
+  - { offset: 0x464C, size: 0x8, addend: 0x0, symName: '__ZL51_logos_method$_ungrouped$UIWindow$makeKeyAndVisibleP8UIWindowP13objc_selector', symObjAddr: 0x1620, symBinAddr: 0x5620, symSize: 0x68 }
+  - { offset: 0x46A1, size: 0x8, addend: 0x0, symName: '__ZL48_logos_method$_ungrouped$UIWindow$didAddSubview$P8UIWindowP13objc_selectorP6UIView', symObjAddr: 0x1688, symBinAddr: 0x5688, symSize: 0xC4 }
+  - { offset: 0x46AB, size: 0x8, addend: 0x0, symName: __ZL6Cover_P8UIWindow, symObjAddr: 0x27B0, symBinAddr: 0x67B0, symSize: 0xD8 }
+  - { offset: 0x470B, size: 0x8, addend: 0x0, symName: '__ZL48_logos_method$_ungrouped$UIWindow$didAddSubview$P8UIWindowP13objc_selectorP6UIView', symObjAddr: 0x1688, symBinAddr: 0x5688, symSize: 0xC4 }
+  - { offset: 0x478F, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_e328229biPPcS0__block_invoke, symObjAddr: 0x1A94, symBinAddr: 0x5A94, symSize: 0x24 }
+  - { offset: 0x47CC, size: 0x8, addend: 0x0, symName: __ZL8CoverAllv, symObjAddr: 0x1AB8, symBinAddr: 0x5AB8, symSize: 0x11C }
+  - { offset: 0x4815, size: 0x8, addend: 0x0, symName: __ZL10AppWindowsv, symObjAddr: 0x29E0, symBinAddr: 0x69E0, symSize: 0x280 }
+  - { offset: 0x4880, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_e328229biPPcS0__block_invoke_2, symObjAddr: 0x1BD4, symBinAddr: 0x5BD4, symSize: 0x88 }
+  - { offset: 0x48CE, size: 0x8, addend: 0x0, symName: __ZL8EndVisitv, symObjAddr: 0x1C5C, symBinAddr: 0x5C5C, symSize: 0x94 }
+  - { offset: 0x4926, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_e328229biPPcS0__block_invoke_3, symObjAddr: 0x1CF0, symBinAddr: 0x5CF0, symSize: 0x7C }
+  - { offset: 0x499A, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_e328229biPPcS0__block_invoke_4, symObjAddr: 0x1D6C, symBinAddr: 0x5D6C, symSize: 0xC8 }
+  - { offset: 0x4A09, size: 0x8, addend: 0x0, symName: __ZL10BeginVisitv, symObjAddr: 0x1E34, symBinAddr: 0x5E34, symSize: 0x398 }
+  - { offset: 0x4B21, size: 0x8, addend: 0x0, symName: __ZL10UncoverAllv, symObjAddr: 0x2590, symBinAddr: 0x6590, symSize: 0x144 }
+  - { offset: 0x4B6A, size: 0x8, addend: 0x0, symName: __ZL11StartPromptv, symObjAddr: 0x21CC, symBinAddr: 0x61CC, symSize: 0x3C4 }
+  - { offset: 0x4CF5, size: 0x8, addend: 0x0, symName: __ZL7CoverInP8UIWindow, symObjAddr: 0x2958, symBinAddr: 0x6958, symSize: 0x88 }
+  - { offset: 0x4D31, size: 0x8, addend: 0x0, symName: __ZL3SayP8NSStringb, symObjAddr: 0x2C60, symBinAddr: 0x6C60, symSize: 0x1DC }
+  - { offset: 0x4E33, size: 0x8, addend: 0x0, symName: __ZL11StartPromptv.cold.1, symObjAddr: 0x35CC, symBinAddr: 0x75CC, symSize: 0x14 }
+  - { offset: 0x4E4E, size: 0x8, addend: 0x0, symName: __ZL11StartPromptv.cold.1, symObjAddr: 0x35CC, symBinAddr: 0x75CC, symSize: 0x14 }
+  - { offset: 0x4E62, size: 0x8, addend: 0x0, symName: __ZL11StartPromptv.cold.1, symObjAddr: 0x35CC, symBinAddr: 0x75CC, symSize: 0x14 }
+  - { offset: 0x4E74, size: 0x8, addend: 0x0, symName: __ZL11StartPromptv.cold.2, symObjAddr: 0x35E0, symBinAddr: 0x75E0, symSize: 0x28 }
+  - { offset: 0x4ECA, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_e328229biPPcS0__block_invoke_5, symObjAddr: 0x26D4, symBinAddr: 0x66D4, symSize: 0x2C }
+  - { offset: 0x4F14, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_e328229biPPcS0__block_invoke_6, symObjAddr: 0x2700, symBinAddr: 0x6700, symSize: 0x18 }
+  - { offset: 0x4F46, size: 0x8, addend: 0x0, symName: ____ZL18MYBShieldMarkImagev_block_invoke, symObjAddr: 0x2718, symBinAddr: 0x6718, symSize: 0x98 }
+  - { offset: 0x4F88, size: 0x8, addend: 0x0, symName: __ZL10RealWindowP8UIWindow, symObjAddr: 0x2888, symBinAddr: 0x6888, symSize: 0xD0 }
+  - { offset: 0x4FE3, size: 0x8, addend: 0x0, symName: ____ZL11WireButtonsv_block_invoke, symObjAddr: 0x2E3C, symBinAddr: 0x6E3C, symSize: 0x4 }
+  - { offset: 0x5016, size: 0x8, addend: 0x0, symName: ____ZL11StartPromptv_block_invoke, symObjAddr: 0x2E40, symBinAddr: 0x6E40, symSize: 0xB8 }
+  - { offset: 0x5020, size: 0x8, addend: 0x0, symName: ____ZL11StartPromptv_block_invoke, symObjAddr: 0x2E40, symBinAddr: 0x6E40, symSize: 0xB8 }
+  - { offset: 0x5073, size: 0x8, addend: 0x0, symName: ____ZL11StartPromptv_block_invoke_2, symObjAddr: 0x2EF8, symBinAddr: 0x6EF8, symSize: 0x1DC }
+  - { offset: 0x512D, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s, symObjAddr: 0x30D4, symBinAddr: 0x70D4, symSize: 0x8 }
+  - { offset: 0x5151, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s, symObjAddr: 0x30DC, symBinAddr: 0x70DC, symSize: 0x8 }
+  - { offset: 0x516E, size: 0x8, addend: 0x0, symName: ____ZL27MYXXEnsureFaceIDDescriptionv_block_invoke, symObjAddr: 0x30E4, symBinAddr: 0x70E4, symSize: 0x1AC }
+  - { offset: 0x52F3, size: 0x8, addend: 0x0, symName: ____ZL27MYXXEnsureFaceIDDescriptionv_block_invoke_2, symObjAddr: 0x3290, symBinAddr: 0x7290, symSize: 0x130 }
+  - { offset: 0x5367, size: 0x8, addend: 0x0, symName: ____ZL27MYXXEnsureFaceIDDescriptionv_block_invoke.253, symObjAddr: 0x33C0, symBinAddr: 0x73C0, symSize: 0x15C }
+...

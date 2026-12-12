@@ -1,0 +1,77 @@
+#!/bin/sh
+set -eu
+# Runs after the files of an actual removal are gone. "upgrade", "failed-upgrade", "abort-*" and "disappear" never delete
+# anything. The native configuration was already detached by prerm (the helper), so only MYbloXX's own data is removed here.
+case "${1:-}" in
+ remove|purge)
+  # The private caller baseline is the person's own data: kept on a plain removal (so a reinstall finds it), deleted only by an explicit purge.
+  if [ "$1" = purge ]; then for ROOT in "" /var/jb; do rm -rf "$ROOT/usr/share/mybloxx-one/private" 2>/dev/null || :; done; fi
+  # Owned services: unregister whatever is still loaded (prerm stopped them; this is for a removal that skipped prerm).
+  for label in one.myxxdev.mybloxx.appcontrol one.myxxdev.mybloxx.restore one.myxxdev.mybloxx.updates one.myxxdev.mybloxx.blockd one.myxxdev.mybloxx.netguard one.myxxdev.mybloxx.pacd; do
+   launchctl bootout "system/$label" >/dev/null 2>&1 || :
+  done
+  # What the person chose in the removal alert (written by prerm). Only the two wipe choices exist; anything else changes nothing here.
+  MYB_WIPE=""
+  for BASE in /var/mobile /rootfs/var/mobile; do
+   if [ -f "$BASE/Library/MYbloXXOne/UninstallMode" ]; then
+    MYB_WIPE=$(head -n 1 "$BASE/Library/MYbloXXOne/UninstallMode" 2>/dev/null) || MYB_WIPE=""
+   fi
+  done
+  for MARK in /var/tmp/.mx-mode /tmp/.mx-mode; do
+   if [ -f "$MARK" ]; then MYB_WIPE=$(head -n 1 "$MARK" 2>/dev/null) || :; rm -f "$MARK" 2>/dev/null || :; fi
+  done
+  for BASE in /var/mobile /rootfs/var/mobile; do
+   [ -d "$BASE/Library" ] || continue
+   # MYbloXX's private state, runtime configuration, caches and logs. The Files app folder (backups and exports) is
+   # elsewhere and is never touched. Exact owned names only.
+   # Backups/ holds the helper's own pre-removal safety copy of the supervision record; it is kept so a reinstall can recover.
+   if [ -d "$BASE/Library/MYbloXXOne" ]; then
+    for ITEM in "$BASE"/Library/MYbloXXOne/* "$BASE"/Library/MYbloXXOne/.[!.]*; do
+     [ -e "$ITEM" ] || [ -L "$ITEM" ] || continue
+     [ "$(basename "$ITEM")" = "Backups" ] && continue
+     rm -rf "$ITEM" 2>/dev/null || :
+    done
+    rmdir "$BASE/Library/MYbloXXOne" 2>/dev/null || :
+   fi
+   rm -rf "$BASE/Library/Caches/net.myxxdev.mybloxx" 2>/dev/null || :
+   for PREF in "$BASE"/Library/Preferences/one.myxxdev.mybloxx.*.plist; do
+    [ -e "$PREF" ] && rm -f "$PREF" 2>/dev/null || :
+   done
+   rm -f "$BASE/Media/MYbloXX/ActiveConfiguration.plist" 2>/dev/null || :
+   rmdir "$BASE/Media/MYbloXX" 2>/dev/null || :
+  done
+  # Retired component and anything it left behind.
+  for ROOT in "" /var/jb; do
+   rm -f "$ROOT/Library/MobileSubstrate/DynamicLibraries/YouTopia.dylib" "$ROOT/Library/MobileSubstrate/DynamicLibraries/YouTopia.plist" "$ROOT/Library/MobileSubstrate/DynamicLibraries/YouTopia.disabled" "$ROOT/Library/MobileSubstrate/DynamicLibraries/MYbloXX-WAO.dylib" "$ROOT/Library/MobileSubstrate/DynamicLibraries/MYbloXX-WAO.plist" "$ROOT/Library/MobileSubstrate/DynamicLibraries/MYbloXX-WAO.disabled" 2>/dev/null || :
+  done
+  # Retired per-app ad-blocking modules and the shared one, including a switched-off copy the package manager did not track.
+  for ROOT in "" /var/jb; do
+   for APP in YouTube Instagram TikTok SoundCloud Reddit YouTubeMusic X Messenger; do
+    rm -f "$ROOT/Library/MobileSubstrate/DynamicLibraries/MYBAds$APP.dylib" "$ROOT/Library/MobileSubstrate/DynamicLibraries/MYBAds$APP.plist" "$ROOT/Library/MobileSubstrate/DynamicLibraries/MYBAds$APP.disabled" 2>/dev/null || :
+   done
+   rm -f "$ROOT/Library/MobileSubstrate/DynamicLibraries/MYBInAppAds.disabled" 2>/dev/null || :
+  done
+  # Wipe: what the package manager's own removal could not take (folders the tweak filled while it ran). The rest is done by prerm's
+  # wipe and the background clean-up it started.
+  case "$MYB_WIPE" in
+   wipe-keep|wipe-all)
+    for ROOT in "" /var/jb; do
+     rm -rf "$ROOT/usr/share/mybloxx-one" 2>/dev/null || :
+     rmdir "$ROOT/usr/sbin/MYXXdev/MYbloXXOne" "$ROOT/usr/sbin/MYXXdev" "$ROOT/usr/libexec/MYXXdev" 2>/dev/null || :
+    done
+   ;;
+  esac
+  # Wipe: the package manager's own records of this package (file list and this script) go now, while it is still finishing, so nothing is
+  # left to clean up afterwards. The package record itself is purged by the background clean-up as well.
+  case "$MYB_WIPE" in
+   wipe-keep|wipe-all)
+    for INFO in "${DPKG_ADMINDIR:-/nonexistent}/info" /var/jb/var/lib/dpkg/info /var/lib/dpkg/info /Library/dpkg/info /var/jb/Library/dpkg/info /rootfs/var/jb/var/lib/dpkg/info /private/preboot/*/*/procursus/var/lib/dpkg/info /private/preboot/*/*/*/procursus/var/lib/dpkg/info; do
+     [ -d "$INFO" ] || continue
+     rm -f "$INFO"/one.myxxdev.mybloxx.list "$INFO"/one.myxxdev.mybloxx.postrm "$INFO"/one.myxxdev.mybloxx.md5sums 2>/dev/null || :
+    done
+   ;;
+  esac
+  echo "MYbloXX® One. removed."
+ ;;
+esac
+exit 0

@@ -1,0 +1,18 @@
+---
+triple:          'arm64e-apple-darwin'
+binary-path:     '/Users/runner/work/myxxdev.github.io/myxxdev.github.io/.theos/obj/arm64e/MYXXReserveThermal.dylib'
+relocations:
+  - { offset: 0x1E, size: 0x8, addend: 0x0, symName: _RSVThermalInit, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x134 }
+  - { offset: 0x37, size: 0x8, addend: 0x0, symName: _gProduct, symObjAddr: 0x1FB0, symBinAddr: 0xC010, symSize: 0x0 }
+  - { offset: 0x83, size: 0x8, addend: 0x0, symName: _orig_initProduct, symObjAddr: 0x1FB8, symBinAddr: 0xC018, symSize: 0x0 }
+  - { offset: 0xBA, size: 0x8, addend: 0x0, symName: _RSVThermalSignal, symObjAddr: 0x198, symBinAddr: 0x4198, symSize: 0x9C }
+  - { offset: 0xDB, size: 0x8, addend: 0x0, symName: _RSVThermalSignal.t, symObjAddr: 0x1FC0, symBinAddr: 0xC020, symSize: 0x0 }
+  - { offset: 0x17D, size: 0x8, addend: 0x0, symName: ___RSVThermalInit_block_invoke, symObjAddr: 0x234, symBinAddr: 0x4234, symSize: 0x8 }
+  - { offset: 0x19A, size: 0x8, addend: 0x0, symName: _gThrottled, symObjAddr: 0x1FC4, symBinAddr: 0xC024, symSize: 0x0 }
+  - { offset: 0x270, size: 0x8, addend: 0x0, symName: _RSVThermalInit, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x134 }
+  - { offset: 0x5C9, size: 0x8, addend: 0x0, symName: _hook_initProduct, symObjAddr: 0x134, symBinAddr: 0x4134, symSize: 0x64 }
+  - { offset: 0x72D, size: 0x8, addend: 0x0, symName: ___RSVThermalInit_block_invoke, symObjAddr: 0x234, symBinAddr: 0x4234, symSize: 0x8 }
+  - { offset: 0x764, size: 0x8, addend: 0x0, symName: _RSVApplyThrottle, symObjAddr: 0x23C, symBinAddr: 0x423C, symSize: 0xE0 }
+  - { offset: 0x776, size: 0x8, addend: 0x0, symName: _RSVApplyThrottle, symObjAddr: 0x23C, symBinAddr: 0x423C, symSize: 0xE0 }
+  - { offset: 0x803, size: 0x8, addend: 0x0, symName: ___RSVThermalInit_block_invoke_2, symObjAddr: 0x31C, symBinAddr: 0x431C, symSize: 0x50 }
+...

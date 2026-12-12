@@ -1,0 +1,141 @@
+#!/bin/sh
+set -eu
+case "${1:-}" in
+ deconfigure)
+  # Another package is temporarily taking this one's place (conflict handling). Nothing is deleted and no protection is
+  # detached here: the package is expected to be configured again. Upgrades never reach this script's cleanup either.
+ ;;
+ remove)
+  # Before anything is removed: ask what to do, and put every private item back (Private Album to Photos, private conversations to
+  # Messages). Only an actual removal gets here; upgrades never do. Nothing is deleted by this part, and if nobody can be asked the
+  # safe choice is made: items go back, everything else is kept.
+  MYB_HELPER=""
+  for candidate in / /var/jb; do
+   MYB_PREFIX="$candidate"
+   [ "$MYB_PREFIX" = / ] && MYB_PREFIX=""
+   if [ -x "$MYB_PREFIX/usr/sbin/MYXXdev/MYbloXXOne/MYXXdev" ]; then
+    MYB_HELPER="$MYB_PREFIX/usr/sbin/MYXXdev/MYbloXXOne/MYXXdev"
+    break
+   fi
+  done
+  MYB_MODE=auto
+  if [ -n "$MYB_HELPER" ]; then
+   MYB_MODE=$("$MYB_HELPER" uninstallask 2>/dev/null | tail -n 1) || MYB_MODE=auto
+   MYB_PHOTOS=putback
+   case "$MYB_MODE" in *:export) MYB_PHOTOS=export; MYB_MODE="${MYB_MODE%:export}" ;; esac
+   if [ "$MYB_MODE" = cancel ]; then
+    "$MYB_HELPER" uninstallcover 0 0 >/dev/null 2>&1 || :
+    echo "MYbloXX® One.: removal cancelled. Nothing was changed."
+    exit 1
+   fi
+   # The package manager app to come back to once Photos and Messages have been opened.
+   MYB_PM=-
+   MYB_RUNNING=$(ps -axo comm= 2>/dev/null) || MYB_RUNNING=""
+   case "$MYB_RUNNING" in
+    *Sileo.app/*) MYB_PM=org.coolstar.SileoStore ;;
+    *Zebra.app/*) MYB_PM=xyz.willy.Zebra ;;
+    *Cydia.app/*) MYB_PM=com.saurik.Cydia ;;
+   esac
+   # While items are put back, SpringBoard shows a full-screen "Removing MYbloXX® One." cover. It is hidden again however prerm ends.
+   trap 'MYB_RC=$?; if [ "$MYB_RC" -eq 0 ]; then "$MYB_HELPER" uninstallcover 9 100 >/dev/null 2>&1 || :; else "$MYB_HELPER" uninstallcover 0 0 >/dev/null 2>&1 || :; fi' EXIT
+   MYB_RETURN=$("$MYB_HELPER" uninstallreturn "$MYB_PM" "$MYB_PHOTOS" 2>/dev/null | tail -n 1) || MYB_RETURN=incomplete
+   case "$MYB_RETURN" in
+    done) echo "MYbloXX® One.: your private items are saved: private photos are in Photos or in Files, and private conversations are in Messages." ;;
+    none) ;;
+    *)
+     echo "MYbloXX® One.: some private items could not be put back."
+     MYB_ANSWER=$("$MYB_HELPER" uninstallask incomplete 2>/dev/null | tail -n 1) || MYB_ANSWER=keep
+     if [ "$MYB_ANSWER" = cancel ]; then
+      "$MYB_HELPER" uninstallcover 0 0 >/dev/null 2>&1 || :
+      echo "MYbloXX® One.: removal cancelled. Nothing was changed."
+      exit 1
+     fi
+     MYB_MODE=keep   # items are still hidden in their storage: never wipe in this case
+    ;;
+   esac
+  fi
+  # A wipe is finished in the background after the package manager is done (postrm starts it): the script is copied out of the package now,
+  # while the package is still here.
+  case "$MYB_MODE" in
+   wipe-keep|wipe-all)
+    for MYB_TMP in /var/tmp /tmp; do
+     [ -d "$MYB_TMP" ] || continue
+     if cp "$MYB_PREFIX/usr/share/mybloxx-one/wipe-tail.sh" "$MYB_TMP/.mx-wipe.sh" 2>/dev/null; then break; fi
+    done
+   ;;
+  esac
+  # postrm reads this to know whether to wipe. Only the two wipe choices are written.
+  MYB_STATE=/var/mobile/Library/MYbloXXOne
+  [ -d /rootfs/var/mobile ] && MYB_STATE=/rootfs/var/mobile/Library/MYbloXXOne
+  mkdir -p "$MYB_STATE" 2>/dev/null || :
+  rm -f "$MYB_STATE/UninstallMode" 2>/dev/null || :
+  case "$MYB_MODE" in
+   wipe-keep|wipe-all) printf '%s\n' "$MYB_MODE" > "$MYB_STATE/UninstallMode" 2>/dev/null || :
+    # The wipe below removes the state folder (and this file) before the package manager runs postrm, so postrm reads this copy instead.
+    printf '%s\n' "$MYB_MODE" > /var/tmp/.mx-mode 2>/dev/null || : ;;
+  esac
+  # Started now, while the helper still exists, as its own detached process (it waits for the package manager to finish before it
+  # deletes anything). Under RootHide a background job started by postrm was not reliable.
+  case "$MYB_MODE" in
+   wipe-keep|wipe-all)
+    MYB_SH=$(command -v sh 2>/dev/null) || MYB_SH=""
+    MYB_SCRIPT=""
+    for MYB_TMP in /var/tmp /tmp; do [ -f "$MYB_TMP/.mx-wipe.sh" ] && { MYB_SCRIPT="$MYB_TMP/.mx-wipe.sh"; break; }; done
+    [ -n "$MYB_SH" ] || MYB_SH=/bin/sh
+    export MYB_COVER="$MYB_HELPER" MYB_DPKG="$(command -v dpkg 2>/dev/null || true)"
+    MYB_WRC=99
+    if [ -n "$MYB_SCRIPT" ] && [ -n "$MYB_HELPER" ]; then
+     MYB_WRC=0
+     "$MYB_HELPER" wipelater "$MYB_SH" "$MYB_SCRIPT" "$MYB_MODE" >/dev/null 2>&1 || MYB_WRC=$?
+    fi
+    echo "$(date 2>/dev/null) prerm: sh=$MYB_SH script=${MYB_SCRIPT:-none} helper-rc=$MYB_WRC" >> /var/tmp/.mx-wipe.log 2>/dev/null || :
+    # If the helper could not start it, start it directly (a second start is harmless: it only repeats the same sweeps).
+    if [ "$MYB_WRC" -ne 0 ] && [ -n "$MYB_SCRIPT" ]; then
+     ( nohup "$MYB_SH" "$MYB_SCRIPT" "$MYB_MODE" >/dev/null 2>&1 </dev/null & )
+    fi
+   ;;
+  esac
+  # Actual removal: stop writers and the App Control recovery loop, then detach MYbloXX's own configuration.
+  # Upgrades (argument "upgrade") never enter this branch: settings and activation are retained.
+  for label in one.myxxdev.mybloxx.appcontrol one.myxxdev.mybloxx.restore one.myxxdev.mybloxx.updates one.myxxdev.mybloxx.blockd one.myxxdev.mybloxx.netguard one.myxxdev.mybloxx.pacd; do
+   launchctl bootout "system/$label" >/dev/null 2>&1 || :
+  done
+  if [ -z "$MYB_HELPER" ]; then
+   echo "MYbloXX® One.: removal could not finish. Please try again."
+   exit 1
+  fi
+  # Routine helper output (process ids, component and service detach details) goes to the same install log
+  # postinst uses. A genuine failure, below, is plain text on stdout, never stderr: Sileo colors anything a
+  # script writes to stderr red, and nothing here should ever look like an alarm.
+  STATE_DIR=/var/mobile/Library/MYbloXXOne
+  [ -d /rootfs/var/mobile ] && STATE_DIR=/rootfs/var/mobile/Library/MYbloXXOne
+  LOG="$STATE_DIR/install.log"
+  mkdir -p "$STATE_DIR" 2>/dev/null || :
+  { echo "=== removal $(date 2>/dev/null || true) ==="; } >> "$LOG" 2>/dev/null || LOG=/dev/null
+  MYB_ATTEMPT=0
+  [ "$MYB_MODE" = cancel ] || "$MYB_HELPER" uninstallcover 4 80 >/dev/null 2>&1 || :
+  while :; do
+   MYB_RESULT=0
+   "$MYB_HELPER" uninstall >> "$LOG" 2>&1 || MYB_RESULT=$?
+   [ "$MYB_RESULT" -eq 0 ] && break
+   MYB_ATTEMPT=$((MYB_ATTEMPT + 1))
+   if [ "$MYB_RESULT" -ne 75 ] || [ "$MYB_ATTEMPT" -ge 10 ]; then
+    echo "MYbloXX® One.: removal could not finish. Please try again."
+    exit "$MYB_RESULT"
+   fi
+   sleep 1
+  done
+  # The wipe runs here, inside the package manager's progress screen, while the removal screen shows its bar. It only looks in the
+  # places MYbloXX® One. writes to, so it is quick. The package's own program files are removed afterwards by the package manager.
+  case "$MYB_MODE" in
+   wipe-keep|wipe-all)
+    if [ -f "$MYB_SCRIPT" ]; then
+     echo "MYbloXX® One.: wiping every MYbloXX file..."
+     "$MYB_SH" "$MYB_SCRIPT" "$MYB_MODE" sync >/dev/null 2>&1 || :
+     echo "MYbloXX® One.: wipe done."
+    fi
+   ;;
+  esac
+ ;;
+esac
+exit 0

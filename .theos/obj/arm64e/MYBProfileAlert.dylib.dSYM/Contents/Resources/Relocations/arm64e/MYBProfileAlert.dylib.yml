@@ -1,0 +1,13 @@
+---
+triple:          'arm64e-apple-darwin'
+binary-path:     '/Users/runner/work/myxxdev.github.io/myxxdev.github.io/.theos/obj/arm64e/MYBProfileAlert.dylib'
+relocations:
+  - { offset: 0x1E, size: 0x8, addend: 0x0, symName: __ZL24_logosLocalCtor_c6753a62iPPcS0_, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x150 }
+  - { offset: 0x4A, size: 0x8, addend: 0x0, symName: '__ZL283_logos_orig$Quiet$MCUserNotificationManager$displayUserNotificationWithIdentifier$title$message$defaultButtonText$alternateButtonText$otherButtonText$textfieldPlaceholder$displayOnLockScreen$dismissOnLock$displayInAppWhitelistModes$dismissAfterTimeInterval$assertion$completionBlock$', symObjAddr: 0x52A8, symBinAddr: 0xC108, symSize: 0x0 }
+  - { offset: 0x221, size: 0x8, addend: 0x0, symName: __ZL24_logosLocalCtor_c6753a62iPPcS0_, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x150 }
+  - { offset: 0x53F, size: 0x8, addend: 0x0, symName: '__ZL285_logos_method$Quiet$MCUserNotificationManager$displayUserNotificationWithIdentifier$title$message$defaultButtonText$alternateButtonText$otherButtonText$textfieldPlaceholder$displayOnLockScreen$dismissOnLock$displayInAppWhitelistModes$dismissAfterTimeInterval$assertion$completionBlock$P25MCUserNotificationManagerP13objc_selectorP11objc_objectS4_S4_S4_S4_S4_S4_bbbdS4_S4_', symObjAddr: 0x150, symBinAddr: 0x4150, symSize: 0x73C }
+  - { offset: 0x844, size: 0x8, addend: 0x0, symName: __ZL4NoteP8NSString, symObjAddr: 0x88C, symBinAddr: 0x488C, symSize: 0x1C8 }
+  - { offset: 0xB51, size: 0x8, addend: 0x0, symName: '____ZL285_logos_method$Quiet$MCUserNotificationManager$displayUserNotificationWithIdentifier$title$message$defaultButtonText$alternateButtonText$otherButtonText$textfieldPlaceholder$displayOnLockScreen$dismissOnLock$displayInAppWhitelistModes$dismissAfterTimeInterval$assertion$completionBlock$P25MCUserNotificationManagerP13objc_selectorP11objc_objectS4_S4_S4_S4_S4_S4_bbbdS4_S4__block_invoke', symObjAddr: 0xA54, symBinAddr: 0x4A54, symSize: 0x138 }
+  - { offset: 0xC56, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40s, symObjAddr: 0xB8C, symBinAddr: 0x4B8C, symSize: 0x3C }
+  - { offset: 0xC7C, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s40s, symObjAddr: 0xBC8, symBinAddr: 0x4BC8, symSize: 0x3C }
+...

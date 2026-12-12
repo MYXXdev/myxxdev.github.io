@@ -1,0 +1,34 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/runner/work/myxxdev.github.io/myxxdev.github.io/.theos/obj/arm64/MYBBrowserCleanup.dylib'
+relocations:
+  - { offset: 0x1E, size: 0x8, addend: 0x0, symName: __ZL24_logosLocalCtor_c16daf74iPPcS0_, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x144 }
+  - { offset: 0x37, size: 0x8, addend: 0x0, symName: __ZL5Views, symObjAddr: 0x11DF0, symBinAddr: 0x10288, symSize: 0x0 }
+  - { offset: 0x282, size: 0x8, addend: 0x0, symName: __ZL7Current, symObjAddr: 0x11DF8, symBinAddr: 0x10290, symSize: 0x0 }
+  - { offset: 0x2BC, size: 0x8, addend: 0x0, symName: __ZL9CurrentID, symObjAddr: 0x11E00, symBinAddr: 0x10298, symSize: 0x0 }
+  - { offset: 0x2D5, size: 0x8, addend: 0x0, symName: __ZL6Source, symObjAddr: 0x3B18, symBinAddr: 0x10280, symSize: 0x0 }
+  - { offset: 0x2EE, size: 0x8, addend: 0x0, symName: __ZL10PauseTimer, symObjAddr: 0x11E08, symBinAddr: 0x102A0, symSize: 0x0 }
+  - { offset: 0x39C, size: 0x8, addend: 0x0, symName: __ZL24_logosLocalCtor_c16daf74iPPcS0_, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x144 }
+  - { offset: 0x3C1, size: 0x8, addend: 0x0, symName: __ZZL24_logosLocalCtor_c16daf74iPPcS0_E5token, symObjAddr: 0x11E18, symBinAddr: 0x102B0, symSize: 0x0 }
+  - { offset: 0x45E, size: 0x8, addend: 0x0, symName: __ZL7Applied, symObjAddr: 0x11E20, symBinAddr: 0x102B8, symSize: 0x0 }
+  - { offset: 0x477, size: 0x8, addend: 0x0, symName: '__ZL61_logos_orig$_ungrouped$WKWebView$initWithFrame$configuration$', symObjAddr: 0x11E10, symBinAddr: 0x102A8, symSize: 0x0 }
+  - { offset: 0x2E8F, size: 0x8, addend: 0x0, symName: __ZL10Generation, symObjAddr: 0x11E28, symBinAddr: 0x102C0, symSize: 0x0 }
+  - { offset: 0x3057, size: 0x8, addend: 0x0, symName: '__ZL63_logos_method$_ungrouped$WKWebView$initWithFrame$configuration$P9WKWebViewP13objc_selector6CGRectP22WKWebViewConfiguration', symObjAddr: 0x144, symBinAddr: 0x4144, symSize: 0x5C }
+  - { offset: 0x3115, size: 0x8, addend: 0x0, symName: __ZL6AttachP9WKWebView, symObjAddr: 0x1828, symBinAddr: 0x5828, symSize: 0xD8 }
+  - { offset: 0x315C, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_c16daf74iPPcS0__block_invoke, symObjAddr: 0x1A0, symBinAddr: 0x41A0, symSize: 0x4 }
+  - { offset: 0x3184, size: 0x8, addend: 0x0, symName: __ZL6Reloadv, symObjAddr: 0x1A4, symBinAddr: 0x41A4, symSize: 0x1680 }
+  - { offset: 0x318E, size: 0x8, addend: 0x0, symName: __ZL6Reloadv, symObjAddr: 0x1A4, symBinAddr: 0x41A4, symSize: 0x1680 }
+  - { offset: 0x39D8, size: 0x8, addend: 0x0, symName: __ZL18MYBCleanupValidateP11objc_object, symObjAddr: 0x2048, symBinAddr: 0x6048, symSize: 0x598 }
+  - { offset: 0x3B0D, size: 0x8, addend: 0x0, symName: __ZL11WriteStatusP8NSString, symObjAddr: 0x1904, symBinAddr: 0x5904, symSize: 0x32C }
+  - { offset: 0x3BAE, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_c16daf74iPPcS0__block_invoke_2, symObjAddr: 0x1824, symBinAddr: 0x5824, symSize: 0x4 }
+  - { offset: 0x3BE1, size: 0x8, addend: 0x0, symName: __ZL6AttachP9WKWebView, symObjAddr: 0x1828, symBinAddr: 0x5828, symSize: 0xD8 }
+  - { offset: 0x3BEB, size: 0x8, addend: 0x0, symName: ____ZL6Reloadv_block_invoke, symObjAddr: 0x1900, symBinAddr: 0x5900, symSize: 0x4 }
+  - { offset: 0x3C1E, size: 0x8, addend: 0x0, symName: __ZL11WriteStatusP8NSString, symObjAddr: 0x1904, symBinAddr: 0x5904, symSize: 0x32C }
+  - { offset: 0x3C6C, size: 0x8, addend: 0x0, symName: ____ZL6Reloadv_block_invoke_2, symObjAddr: 0x1C30, symBinAddr: 0x5C30, symSize: 0xD0 }
+  - { offset: 0x3CC3, size: 0x8, addend: 0x0, symName: ____ZL6Reloadv_block_invoke_3, symObjAddr: 0x1D00, symBinAddr: 0x5D00, symSize: 0x2D4 }
+  - { offset: 0x3D4F, size: 0x8, addend: 0x0, symName: ____ZL6Reloadv_block_invoke_4, symObjAddr: 0x1FD4, symBinAddr: 0x5FD4, symSize: 0x4 }
+  - { offset: 0x3D7F, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40s48s, symObjAddr: 0x1FD8, symBinAddr: 0x5FD8, symSize: 0x30 }
+  - { offset: 0x3DA5, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s40s48s, symObjAddr: 0x2008, symBinAddr: 0x6008, symSize: 0x30 }
+  - { offset: 0x3DC2, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s, symObjAddr: 0x2038, symBinAddr: 0x6038, symSize: 0x8 }
+  - { offset: 0x3DE6, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s, symObjAddr: 0x2040, symBinAddr: 0x6040, symSize: 0x8 }
+...

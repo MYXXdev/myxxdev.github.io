@@ -1,0 +1,10 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/runner/work/myxxdev.github.io/myxxdev.github.io/.theos/obj/arm64/myxxreserved'
+relocations:
+  - { offset: 0x1E, size: 0x8, addend: 0x0, symName: _main, symObjAddr: 0x0, symBinAddr: 0x100004000, symSize: 0x294 }
+  - { offset: 0x39, size: 0x8, addend: 0x0, symName: _report, symObjAddr: 0x294, symBinAddr: 0x100004294, symSize: 0xBC }
+  - { offset: 0x5A, size: 0x8, addend: 0x0, symName: _report.detail, symObjAddr: 0x2CF0, symBinAddr: 0x10000C000, symSize: 0x0 }
+  - { offset: 0x28A, size: 0x8, addend: 0x0, symName: _main, symObjAddr: 0x0, symBinAddr: 0x100004000, symSize: 0x294 }
+  - { offset: 0x5DD, size: 0x8, addend: 0x0, symName: _do_power, symObjAddr: 0x350, symBinAddr: 0x100004350, symSize: 0x1E0 }
+...

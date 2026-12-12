@@ -1,0 +1,41 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/runner/work/myxxdev.github.io/myxxdev.github.io/.theos/obj/arm64/MYBMessageFirewall.dylib'
+relocations:
+  - { offset: 0x1E, size: 0x8, addend: 0x0, symName: _Start, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x1044 }
+  - { offset: 0x37, size: 0x8, addend: 0x0, symName: _LiveRulesStamp, symObjAddr: 0xA188, symBinAddr: 0x4C2C8, symSize: 0x0 }
+  - { offset: 0xAA, size: 0x8, addend: 0x0, symName: _LiveLinksStamp, symObjAddr: 0xA190, symBinAddr: 0x4C2D0, symSize: 0x0 }
+  - { offset: 0xBF, size: 0x8, addend: 0x0, symName: _CompiledPatterns, symObjAddr: 0x51328, symBinAddr: 0x4C310, symSize: 0x0 }
+  - { offset: 0xF6, size: 0x8, addend: 0x0, symName: _LiveRules, symObjAddr: 0x51330, symBinAddr: 0x4C318, symSize: 0x0 }
+  - { offset: 0x10B, size: 0x8, addend: 0x0, symName: _LiveLinks, symObjAddr: 0x51338, symBinAddr: 0x4C320, symSize: 0x0 }
+  - { offset: 0x155, size: 0x8, addend: 0x0, symName: _LiveLock, symObjAddr: 0x51310, symBinAddr: 0x4C2F8, symSize: 0x0 }
+  - { offset: 0x16F, size: 0x8, addend: 0x0, symName: _DiagLock, symObjAddr: 0x51318, symBinAddr: 0x4C300, symSize: 0x0 }
+  - { offset: 0x184, size: 0x8, addend: 0x0, symName: _DiagCounts, symObjAddr: 0x51320, symBinAddr: 0x4C308, symSize: 0x0 }
+  - { offset: 0x1BF, size: 0x8, addend: 0x0, symName: _InstallHook, symObjAddr: 0x113C, symBinAddr: 0x513C, symSize: 0x3E0 }
+  - { offset: 0x1E0, size: 0x8, addend: 0x0, symName: _InstallHook.imessageDone, symObjAddr: 0x51340, symBinAddr: 0x4C328, symSize: 0x0 }
+  - { offset: 0x1F5, size: 0x8, addend: 0x0, symName: _InstallHook.smsDone, symObjAddr: 0x51341, symBinAddr: 0x4C329, symSize: 0x0 }
+  - { offset: 0x20A, size: 0x8, addend: 0x0, symName: _InstallHook.storeDone, symObjAddr: 0x51342, symBinAddr: 0x4C32A, symSize: 0x0 }
+  - { offset: 0x55D, size: 0x8, addend: 0x0, symName: _Via, symObjAddr: 0x43680, symBinAddr: 0x4C2D8, symSize: 0x0 }
+  - { offset: 0x57D, size: 0x8, addend: 0x0, symName: _MYBPCRegions, symObjAddr: 0x43178, symBinAddr: 0x48228, symSize: 0x0 }
+  - { offset: 0x9A8, size: 0x8, addend: 0x0, symName: _Start, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x1044 }
+  - { offset: 0xA7E, size: 0x8, addend: 0x0, symName: _DiagNow, symObjAddr: 0x10D8, symBinAddr: 0x50D8, symSize: 0x64 }
+  - { offset: 0xAC4, size: 0x8, addend: 0x0, symName: _DiagPut, symObjAddr: 0x1044, symBinAddr: 0x5044, symSize: 0x94 }
+  - { offset: 0xCBA, size: 0x8, addend: 0x0, symName: _CheckedMethod, symObjAddr: 0x1528, symBinAddr: 0x5528, symSize: 0x50 }
+  - { offset: 0xEBE, size: 0x8, addend: 0x0, symName: ___InstallHook_block_invoke, symObjAddr: 0x151C, symBinAddr: 0x551C, symSize: 0xC }
+  - { offset: 0xEE6, size: 0x8, addend: 0x0, symName: _CheckedMethod, symObjAddr: 0x1528, symBinAddr: 0x5528, symSize: 0x50 }
+  - { offset: 0xF53, size: 0x8, addend: 0x0, symName: ___HookHandleMessage_block_invoke, symObjAddr: 0x1578, symBinAddr: 0x5578, symSize: 0x2C0 }
+  - { offset: 0x10BB, size: 0x8, addend: 0x0, symName: _DiagCount, symObjAddr: 0x1838, symBinAddr: 0x5838, symSize: 0xFC }
+  - { offset: 0x110B, size: 0x8, addend: 0x0, symName: _Get, symObjAddr: 0x1934, symBinAddr: 0x5934, symSize: 0x98 }
+  - { offset: 0x117F, size: 0x8, addend: 0x0, symName: _ShouldBlockValues, symObjAddr: 0x19CC, symBinAddr: 0x59CC, symSize: 0x30B4 }
+  - { offset: 0x2BD1, size: 0x8, addend: 0x0, symName: _DiagLast, symObjAddr: 0x4A80, symBinAddr: 0x8A80, symSize: 0x8C }
+  - { offset: 0x2C2D, size: 0x8, addend: 0x0, symName: _MYBMFTextMatches, symObjAddr: 0x4B0C, symBinAddr: 0x8B0C, symSize: 0x1A4 }
+  - { offset: 0x2C89, size: 0x8, addend: 0x0, symName: _LiveFile, symObjAddr: 0x4CB0, symBinAddr: 0x8CB0, symSize: 0x7C }
+  - { offset: 0x2CDF, size: 0x8, addend: 0x0, symName: _MYBFeedNormalizeURL, symObjAddr: 0x4D2C, symBinAddr: 0x8D2C, symSize: 0x624 }
+  - { offset: 0x2FC4, size: 0x8, addend: 0x0, symName: _ShouldBlockValues.cold.2, symObjAddr: 0x597C, symBinAddr: 0x997C, symSize: 0x24 }
+  - { offset: 0x3005, size: 0x8, addend: 0x0, symName: _ShouldBlockValues.cold.1, symObjAddr: 0x5958, symBinAddr: 0x9958, symSize: 0x24 }
+  - { offset: 0x305B, size: 0x8, addend: 0x0, symName: _MYBFeedCompare64, symObjAddr: 0x5350, symBinAddr: 0x9350, symSize: 0x18 }
+  - { offset: 0x30AF, size: 0x8, addend: 0x0, symName: ___MYBFeedTextHasListedURL_block_invoke, symObjAddr: 0x5368, symBinAddr: 0x9368, symSize: 0x44 }
+  - { offset: 0x30D4, size: 0x8, addend: 0x0, symName: ___MYBBLAppend_block_invoke, symObjAddr: 0x53AC, symBinAddr: 0x93AC, symSize: 0x2C }
+  - { offset: 0x3111, size: 0x8, addend: 0x0, symName: ___HookSMSDictionary_block_invoke, symObjAddr: 0x53D8, symBinAddr: 0x93D8, symSize: 0x3D4 }
+  - { offset: 0x3249, size: 0x8, addend: 0x0, symName: ___HookStoreObserver_block_invoke, symObjAddr: 0x57AC, symBinAddr: 0x97AC, symSize: 0x1AC }
+...

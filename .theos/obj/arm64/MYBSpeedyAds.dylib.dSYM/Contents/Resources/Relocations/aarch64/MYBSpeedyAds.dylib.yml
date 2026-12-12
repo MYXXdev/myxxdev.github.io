@@ -1,0 +1,48 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/runner/work/myxxdev.github.io/myxxdev.github.io/.theos/obj/arm64/MYBSpeedyAds.dylib'
+relocations:
+  - { offset: 0x1E, size: 0x8, addend: 0x0, symName: __ZL24_logosLocalCtor_58ec793biPPcS0_, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x1B4 }
+  - { offset: 0x37, size: 0x8, addend: 0x0, symName: __ZL8webviews, symObjAddr: 0x125A8, symBinAddr: 0xC200, symSize: 0x0 }
+  - { offset: 0x282, size: 0x8, addend: 0x0, symName: __ZL10originalJB, symObjAddr: 0x125B0, symBinAddr: 0xC208, symSize: 0x0 }
+  - { offset: 0x300, size: 0x8, addend: 0x0, symName: '__ZL40_logos_orig$_ungrouped$AVPlayer$setRate$', symObjAddr: 0x125B8, symBinAddr: 0xC210, symSize: 0x0 }
+  - { offset: 0x479, size: 0x8, addend: 0x0, symName: __ZL15scriptInstalled, symObjAddr: 0x125F8, symBinAddr: 0xC250, symSize: 0x0 }
+  - { offset: 0x492, size: 0x8, addend: 0x0, symName: '__ZL61_logos_orig$_ungrouped$WKWebView$initWithFrame$configuration$', symObjAddr: 0x125C0, symBinAddr: 0xC218, symSize: 0x0 }
+  - { offset: 0x2E6E, size: 0x8, addend: 0x0, symName: '__ZL66_logos_orig$AdContext$GADFullScreenAdViewController$viewDidAppear$', symObjAddr: 0x125C8, symBinAddr: 0xC220, symSize: 0x0 }
+  - { offset: 0x2EAD, size: 0x8, addend: 0x0, symName: '__ZL69_logos_orig$AdContext$GADFullScreenAdViewController$viewDidDisappear$', symObjAddr: 0x125D0, symBinAddr: 0xC228, symSize: 0x0 }
+  - { offset: 0x2EC6, size: 0x8, addend: 0x0, symName: '__ZL65_logos_orig$AdContext$MAFullscreenAdViewController$viewDidAppear$', symObjAddr: 0x125D8, symBinAddr: 0xC230, symSize: 0x0 }
+  - { offset: 0x2F05, size: 0x8, addend: 0x0, symName: '__ZL68_logos_orig$AdContext$MAFullscreenAdViewController$viewDidDisappear$', symObjAddr: 0x125E0, symBinAddr: 0xC238, symSize: 0x0 }
+  - { offset: 0x2F38, size: 0x8, addend: 0x0, symName: __ZL6active, symObjAddr: 0x125E8, symBinAddr: 0xC240, symSize: 0x0 }
+  - { offset: 0x2F51, size: 0x8, addend: 0x0, symName: __ZL7adDepth, symObjAddr: 0x125F0, symBinAddr: 0xC248, symSize: 0x0 }
+  - { offset: 0x3031, size: 0x8, addend: 0x0, symName: __ZL24_logosLocalCtor_58ec793biPPcS0_, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x1B4 }
+  - { offset: 0x3277, size: 0x8, addend: 0x0, symName: __ZL9loadPrefsv, symObjAddr: 0x730, symBinAddr: 0x4730, symSize: 0x19C }
+  - { offset: 0x32DB, size: 0x8, addend: 0x0, symName: __ZL14refreshRuntimeP12NSDictionary, symObjAddr: 0x408, symBinAddr: 0x4408, symSize: 0x328 }
+  - { offset: 0x33F6, size: 0x8, addend: 0x0, symName: '__ZL42_logos_method$_ungrouped$AVPlayer$setRate$P8AVPlayerP13objc_selectorf', symObjAddr: 0x1B4, symBinAddr: 0x41B4, symSize: 0x3C }
+  - { offset: 0x343A, size: 0x8, addend: 0x0, symName: '__ZL63_logos_method$_ungrouped$WKWebView$initWithFrame$configuration$P9WKWebViewP13objc_selector6CGRectP22WKWebViewConfiguration', symObjAddr: 0x1F0, symBinAddr: 0x41F0, symSize: 0x14C }
+  - { offset: 0x3453, size: 0x8, addend: 0x0, symName: '__ZL63_logos_method$_ungrouped$WKWebView$initWithFrame$configuration$P9WKWebViewP13objc_selector6CGRectP22WKWebViewConfiguration', symObjAddr: 0x1F0, symBinAddr: 0x41F0, symSize: 0x14C }
+  - { offset: 0x350B, size: 0x8, addend: 0x0, symName: __ZL13updateScriptsP23WKUserContentControllerb, symObjAddr: 0xD98, symBinAddr: 0x4D98, symSize: 0x3A8 }
+  - { offset: 0x35E8, size: 0x8, addend: 0x0, symName: '__ZL68_logos_method$AdContext$GADFullScreenAdViewController$viewDidAppear$P29GADFullScreenAdViewControllerP13objc_selectorb', symObjAddr: 0x33C, symBinAddr: 0x433C, symSize: 0x2C }
+  - { offset: 0x3650, size: 0x8, addend: 0x0, symName: '__ZL71_logos_method$AdContext$GADFullScreenAdViewController$viewDidDisappear$P29GADFullScreenAdViewControllerP13objc_selectorb', symObjAddr: 0x368, symBinAddr: 0x4368, symSize: 0x30 }
+  - { offset: 0x36B8, size: 0x8, addend: 0x0, symName: '__ZL67_logos_method$AdContext$MAFullscreenAdViewController$viewDidAppear$P28MAFullscreenAdViewControllerP13objc_selectorb', symObjAddr: 0x398, symBinAddr: 0x4398, symSize: 0x2C }
+  - { offset: 0x3720, size: 0x8, addend: 0x0, symName: '__ZL70_logos_method$AdContext$MAFullscreenAdViewController$viewDidDisappear$P28MAFullscreenAdViewControllerP13objc_selectorb', symObjAddr: 0x3C4, symBinAddr: 0x43C4, symSize: 0x30 }
+  - { offset: 0x3788, size: 0x8, addend: 0x0, symName: __ZL10imageAddedPK11mach_headerl, symObjAddr: 0x3F4, symBinAddr: 0x43F4, symSize: 0x14 }
+  - { offset: 0x37BB, size: 0x8, addend: 0x0, symName: __ZL14refreshRuntimeP12NSDictionary, symObjAddr: 0x408, symBinAddr: 0x4408, symSize: 0x328 }
+  - { offset: 0x3808, size: 0x8, addend: 0x0, symName: __ZL20installCompatibilityv, symObjAddr: 0x1144, symBinAddr: 0x5144, symSize: 0x1E8 }
+  - { offset: 0x3997, size: 0x8, addend: 0x0, symName: __ZL13updateWebviewP9WKWebView, symObjAddr: 0xC70, symBinAddr: 0x4C70, symSize: 0x128 }
+  - { offset: 0x3A19, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_58ec793biPPcS0__block_invoke, symObjAddr: 0x8CC, symBinAddr: 0x48CC, symSize: 0x150 }
+  - { offset: 0x3A73, size: 0x8, addend: 0x0, symName: __ZL17refreshFromBridgev, symObjAddr: 0xA1C, symBinAddr: 0x4A1C, symSize: 0x120 }
+  - { offset: 0x3BA1, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_58ec793biPPcS0__block_invoke_2, symObjAddr: 0xB3C, symBinAddr: 0x4B3C, symSize: 0x4 }
+  - { offset: 0x3BD4, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_58ec793biPPcS0__block_invoke_3, symObjAddr: 0xB40, symBinAddr: 0x4B40, symSize: 0x4 }
+  - { offset: 0x3BDE, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_58ec793biPPcS0__block_invoke_3, symObjAddr: 0xB40, symBinAddr: 0x4B40, symSize: 0x4 }
+  - { offset: 0x3C11, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_58ec793biPPcS0__block_invoke_4, symObjAddr: 0xB44, symBinAddr: 0x4B44, symSize: 0x12C }
+  - { offset: 0x3C1B, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_58ec793biPPcS0__block_invoke_4, symObjAddr: 0xB44, symBinAddr: 0x4B44, symSize: 0x12C }
+  - { offset: 0x3C89, size: 0x8, addend: 0x0, symName: ____ZL10imageAddedPK11mach_headerl_block_invoke, symObjAddr: 0x1140, symBinAddr: 0x5140, symSize: 0x4 }
+  - { offset: 0x3CB1, size: 0x8, addend: 0x0, symName: __ZL20installCompatibilityv, symObjAddr: 0x1144, symBinAddr: 0x5144, symSize: 0x1E8 }
+  - { offset: 0x3D4F, size: 0x8, addend: 0x0, symName: __ZL7hookKeyP10objc_classP13objc_selector, symObjAddr: 0x1454, symBinAddr: 0x5454, symSize: 0xDC }
+  - { offset: 0x3DC8, size: 0x8, addend: 0x0, symName: __ZL17compatibilityFlagP11objc_objectP13objc_selector, symObjAddr: 0x132C, symBinAddr: 0x532C, symSize: 0x128 }
+  - { offset: 0x41E6, size: 0x8, addend: 0x0, symName: ____ZL17refreshFromBridgev_block_invoke, symObjAddr: 0x1530, symBinAddr: 0x5530, symSize: 0x828 }
+  - { offset: 0x4718, size: 0x8, addend: 0x0, symName: ____ZL17refreshFromBridgev_block_invoke_2, symObjAddr: 0x1D58, symBinAddr: 0x5D58, symSize: 0x8 }
+  - { offset: 0x4740, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s, symObjAddr: 0x1D60, symBinAddr: 0x5D60, symSize: 0x8 }
+  - { offset: 0x474A, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s, symObjAddr: 0x1D60, symBinAddr: 0x5D60, symSize: 0x8 }
+  - { offset: 0x476E, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s, symObjAddr: 0x1D68, symBinAddr: 0x5D68, symSize: 0x8 }
+...

@@ -1,0 +1,237 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/runner/work/myxxdev.github.io/myxxdev.github.io/.theos/obj/arm64/MYBShieldBrowser.dylib'
+relocations:
+  - { offset: 0x37, size: 0x8, addend: 0x0, symName: __ZL5rules, symObjAddr: 0x54298, symBinAddr: 0x2E1C8, symSize: 0x0 }
+  - { offset: 0xAE, size: 0x8, addend: 0x0, symName: __ZL11bridgeState, symObjAddr: 0x542A0, symBinAddr: 0x2E1D0, symSize: 0x0 }
+  - { offset: 0xC7, size: 0x8, addend: 0x0, symName: __ZL12bridgeSecret, symObjAddr: 0x542A8, symBinAddr: 0x2E1D8, symSize: 0x0 }
+  - { offset: 0x102, size: 0x8, addend: 0x0, symName: __ZL14siteExceptions, symObjAddr: 0x542B0, symBinAddr: 0x2E1E0, symSize: 0x0 }
+  - { offset: 0x13D, size: 0x8, addend: 0x0, symName: __ZL11bridgeCache, symObjAddr: 0x542B8, symBinAddr: 0x2E1E8, symSize: 0x0 }
+  - { offset: 0x18D, size: 0x8, addend: 0x0, symName: __ZL10pendingOps, symObjAddr: 0x542D8, symBinAddr: 0x2E208, symSize: 0x0 }
+  - { offset: 0x1BB, size: 0x8, addend: 0x0, symName: __ZL10promptGate, symObjAddr: 0x542E0, symBinAddr: 0x2E210, symSize: 0x0 }
+  - { offset: 0xF6F, size: 0x8, addend: 0x0, symName: __ZL18gMYBWindowHookSeen, symObjAddr: 0x542C0, symBinAddr: 0x2E1F0, symSize: 0x0 }
+  - { offset: 0xF8E, size: 0x8, addend: 0x0, symName: __ZL13gMYBPopupGate, symObjAddr: 0x542C8, symBinAddr: 0x2E1F8, symSize: 0x0 }
+  - { offset: 0x2FBD, size: 0x8, addend: 0x0, symName: __ZL13gMYBNavCancel, symObjAddr: 0x542D0, symBinAddr: 0x2E200, symSize: 0x0 }
+  - { offset: 0x2FF6, size: 0x8, addend: 0x0, symName: __ZL10bridgeTime, symObjAddr: 0x54338, symBinAddr: 0x2E268, symSize: 0x0 }
+  - { offset: 0x3029, size: 0x8, addend: 0x0, symName: __ZL6opsKey, symObjAddr: 0x54340, symBinAddr: 0x2E270, symSize: 0x0 }
+  - { offset: 0x3042, size: 0x8, addend: 0x0, symName: __ZL8epochKey, symObjAddr: 0x54341, symBinAddr: 0x2E271, symSize: 0x0 }
+  - { offset: 0x304F, size: 0x8, addend: 0x0, symName: __ZL13traceCallbackP8NSStringP9WKWebViewP18WKNavigationActionS0_, symObjAddr: 0x8710, symBinAddr: 0xC710, symSize: 0x478 }
+  - { offset: 0x3076, size: 0x8, addend: 0x0, symName: __ZZL13traceCallbackP8NSStringP9WKWebViewP18WKNavigationActionS0_E11windowStart, symObjAddr: 0x54348, symBinAddr: 0x2E278, symSize: 0x0 }
+  - { offset: 0x308C, size: 0x8, addend: 0x0, symName: __ZZL13traceCallbackP8NSStringP9WKWebViewP18WKNavigationActionS0_E5count, symObjAddr: 0x54350, symBinAddr: 0x2E280, symSize: 0x0 }
+  - { offset: 0x319C, size: 0x8, addend: 0x0, symName: __ZL16policyGeneration, symObjAddr: 0x54330, symBinAddr: 0x2E260, symSize: 0x0 }
+  - { offset: 0x337F, size: 0x8, addend: 0x0, symName: __ZL9bannerKey, symObjAddr: 0x54378, symBinAddr: 0x2E2A8, symSize: 0x0 }
+  - { offset: 0x3398, size: 0x8, addend: 0x0, symName: __ZL10gReplaying, symObjAddr: 0x54354, symBinAddr: 0x2E284, symSize: 0x0 }
+  - { offset: 0x33B8, size: 0x8, addend: 0x0, symName: __ZL10uiProxyKey, symObjAddr: 0x54379, symBinAddr: 0x2E2A9, symSize: 0x0 }
+  - { offset: 0x33C5, size: 0x8, addend: 0x0, symName: __ZL5eventP8NSString, symObjAddr: 0x72A8, symBinAddr: 0xB2A8, symSize: 0x130 }
+  - { offset: 0x33EA, size: 0x8, addend: 0x0, symName: __ZZL5eventP8NSStringE5queue, symObjAddr: 0x54380, symBinAddr: 0x2E2B0, symSize: 0x0 }
+  - { offset: 0x33FF, size: 0x8, addend: 0x0, symName: __ZZL5eventP8NSStringE4once, symObjAddr: 0x54388, symBinAddr: 0x2E2B8, symSize: 0x0 }
+  - { offset: 0x346A, size: 0x8, addend: 0x0, symName: ____ZL5eventP8NSString_block_invoke_2, symObjAddr: 0xEBE8, symBinAddr: 0x12BE8, symSize: 0x100 }
+  - { offset: 0x348F, size: 0x8, addend: 0x0, symName: __ZZZL5eventP8NSStringEUb_E4last, symObjAddr: 0x54390, symBinAddr: 0x2E2C0, symSize: 0x0 }
+  - { offset: 0x34A8, size: 0x8, addend: 0x0, symName: __ZZZL5eventP8NSStringEUb_E4time, symObjAddr: 0x54398, symBinAddr: 0x2E2C8, symSize: 0x0 }
+  - { offset: 0x34EF, size: 0x8, addend: 0x0, symName: __ZL11navProxyKey, symObjAddr: 0x543A0, symBinAddr: 0x2E2D0, symSize: 0x0 }
+  - { offset: 0x3509, size: 0x8, addend: 0x0, symName: '__ZL55_logos_orig$_ungrouped$WKWebView$setNavigationDelegate$', symObjAddr: 0x542E8, symBinAddr: 0x2E218, symSize: 0x0 }
+  - { offset: 0x3551, size: 0x8, addend: 0x0, symName: '__ZL47_logos_orig$_ungrouped$WKWebView$setUIDelegate$', symObjAddr: 0x542F0, symBinAddr: 0x2E220, symSize: 0x0 }
+  - { offset: 0x356B, size: 0x8, addend: 0x0, symName: '__ZL45_logos_orig$_ungrouped$WKWebView$loadRequest$', symObjAddr: 0x542F8, symBinAddr: 0x2E228, symSize: 0x0 }
+  - { offset: 0x35C0, size: 0x8, addend: 0x0, symName: '__ZL75_logos_orig$MYBLegacyRequest$WKWebView$_loadRequest$shouldOpenExternalURLs$', symObjAddr: 0x54300, symBinAddr: 0x2E230, symSize: 0x0 }
+  - { offset: 0x35F9, size: 0x8, addend: 0x0, symName: '__ZL81_logos_orig$MYBPolicyRequest$WKWebView$_loadRequest$shouldOpenExternalURLsPolicy$', symObjAddr: 0x54308, symBinAddr: 0x2E238, symSize: 0x0 }
+  - { offset: 0x4B96, size: 0x8, addend: 0x0, symName: '+[MYBShieldAction title:detail:style:handler:]', symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0xDC }
+  - { offset: 0x4C15, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction title]', symObjAddr: 0xDC, symBinAddr: 0x40DC, symSize: 0x8 }
+  - { offset: 0x4C49, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction setTitle:]', symObjAddr: 0xE4, symBinAddr: 0x40E4, symSize: 0x8 }
+  - { offset: 0x4C84, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction detail]', symObjAddr: 0xEC, symBinAddr: 0x40EC, symSize: 0x8 }
+  - { offset: 0x4CB8, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction setDetail:]', symObjAddr: 0xF4, symBinAddr: 0x40F4, symSize: 0x8 }
+  - { offset: 0x4CF3, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction style]', symObjAddr: 0xFC, symBinAddr: 0x40FC, symSize: 0x8 }
+  - { offset: 0x4D27, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction setStyle:]', symObjAddr: 0x104, symBinAddr: 0x4104, symSize: 0x8 }
+  - { offset: 0x4D60, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction handler]', symObjAddr: 0x10C, symBinAddr: 0x410C, symSize: 0x8 }
+  - { offset: 0x4D94, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction setHandler:]', symObjAddr: 0x114, symBinAddr: 0x4114, symSize: 0x8 }
+  - { offset: 0x4DCF, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction result]', symObjAddr: 0x11C, symBinAddr: 0x411C, symSize: 0x8 }
+  - { offset: 0x4E03, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction setResult:]', symObjAddr: 0x124, symBinAddr: 0x4124, symSize: 0x8 }
+  - { offset: 0x4E3E, size: 0x8, addend: 0x0, symName: '-[MYBShieldAction .cxx_destruct]', symObjAddr: 0x12C, symBinAddr: 0x412C, symSize: 0x48 }
+  - { offset: 0x4E6E, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet buttons]', symObjAddr: 0x174, symBinAddr: 0x4174, symSize: 0x30 }
+  - { offset: 0x4EA2, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet card]', symObjAddr: 0x1A4, symBinAddr: 0x41A4, symSize: 0x30 }
+  - { offset: 0x4ED6, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet handlerRuns]', symObjAddr: 0x1D4, symBinAddr: 0x41D4, symSize: 0x10 }
+  - { offset: 0x4F7D, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet viewDidLoad]', symObjAddr: 0x1E4, symBinAddr: 0x41E4, symSize: 0x1A34 }
+  - { offset: 0x5166, size: 0x8, addend: 0x0, symName: __ZL13MYBSheetLabelP8NSStringS0_dP7UIColor, symObjAddr: 0x1C18, symBinAddr: 0x5C18, symSize: 0x160 }
+  - { offset: 0x51DE, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet viewDidLoad].cold.1', symObjAddr: 0xECE8, symBinAddr: 0x12CE8, symSize: 0x24 }
+  - { offset: 0x521F, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet dealloc]', symObjAddr: 0x1D78, symBinAddr: 0x5D78, symSize: 0xA8 }
+  - { offset: 0x525F, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet applyMaterial]', symObjAddr: 0x1E30, symBinAddr: 0x5E30, symSize: 0x2EC }
+  - { offset: 0x52F5, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet styleTile:symbol:]', symObjAddr: 0x211C, symBinAddr: 0x611C, symSize: 0xFC }
+  - { offset: 0x5363, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet rebuild]', symObjAddr: 0x2218, symBinAddr: 0x6218, symSize: 0xBCC }
+  - { offset: 0x5514, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet buttonFor:]', symObjAddr: 0x2DE4, symBinAddr: 0x6DE4, symSize: 0x9FC }
+  - { offset: 0x5654, size: 0x8, addend: 0x0, symName: '___28-[MYBShieldSheet buttonFor:]_block_invoke', symObjAddr: 0x37E0, symBinAddr: 0x77E0, symSize: 0x48 }
+  - { offset: 0x5684, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40w, symObjAddr: 0x3828, symBinAddr: 0x7828, symSize: 0x30 }
+  - { offset: 0x56AA, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s40w, symObjAddr: 0x3858, symBinAddr: 0x7858, symSize: 0x28 }
+  - { offset: 0x56D7, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet choose:]', symObjAddr: 0x3880, symBinAddr: 0x7880, symSize: 0x968 }
+  - { offset: 0x58FD, size: 0x8, addend: 0x0, symName: '___25-[MYBShieldSheet choose:]_block_invoke', symObjAddr: 0x41E8, symBinAddr: 0x81E8, symSize: 0x44 }
+  - { offset: 0x5938, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32b40b, symObjAddr: 0x422C, symBinAddr: 0x822C, symSize: 0x3C }
+  - { offset: 0x595E, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s40s, symObjAddr: 0x4268, symBinAddr: 0x8268, symSize: 0x28 }
+  - { offset: 0x597B, size: 0x8, addend: 0x0, symName: '___25-[MYBShieldSheet choose:]_block_invoke.88', symObjAddr: 0x4290, symBinAddr: 0x8290, symSize: 0x40 }
+  - { offset: 0x59A0, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32w, symObjAddr: 0x42D0, symBinAddr: 0x82D0, symSize: 0xC }
+  - { offset: 0x59C6, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32w, symObjAddr: 0x42DC, symBinAddr: 0x82DC, symSize: 0x8 }
+  - { offset: 0x59E3, size: 0x8, addend: 0x0, symName: '___25-[MYBShieldSheet choose:]_block_invoke.92', symObjAddr: 0x42E4, symBinAddr: 0x82E4, symSize: 0x40 }
+  - { offset: 0x5A23, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet finish]', symObjAddr: 0x4324, symBinAddr: 0x8324, symSize: 0xD8 }
+  - { offset: 0x5A8E, size: 0x8, addend: 0x0, symName: '___24-[MYBShieldSheet finish]_block_invoke', symObjAddr: 0x43FC, symBinAddr: 0x83FC, symSize: 0xAC }
+  - { offset: 0x5AF7, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet backdropTapped:]', symObjAddr: 0x44A8, symBinAddr: 0x84A8, symSize: 0x244 }
+  - { offset: 0x5B6E, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet viewWillAppear:]', symObjAddr: 0x46EC, symBinAddr: 0x86EC, symSize: 0xEC }
+  - { offset: 0x5BF9, size: 0x8, addend: 0x0, symName: '___33-[MYBShieldSheet viewWillAppear:]_block_invoke', symObjAddr: 0x47D8, symBinAddr: 0x87D8, symSize: 0x64 }
+  - { offset: 0x5C1E, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s, symObjAddr: 0x483C, symBinAddr: 0x883C, symSize: 0x8 }
+  - { offset: 0x5C42, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s, symObjAddr: 0x4844, symBinAddr: 0x8844, symSize: 0x8 }
+  - { offset: 0x5C5F, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet viewDidDisappear:]', symObjAddr: 0x484C, symBinAddr: 0x884C, symSize: 0xC8 }
+  - { offset: 0x5CCD, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet viewDidAppear:]', symObjAddr: 0x4914, symBinAddr: 0x8914, symSize: 0x1B4 }
+  - { offset: 0x5D6D, size: 0x8, addend: 0x0, symName: '___32-[MYBShieldSheet viewDidAppear:]_block_invoke', symObjAddr: 0x4AC8, symBinAddr: 0x8AC8, symSize: 0x40 }
+  - { offset: 0x5D92, size: 0x8, addend: 0x0, symName: '+[MYBShieldSheet present:from:completion:]', symObjAddr: 0x4B08, symBinAddr: 0x8B08, symSize: 0x174 }
+  - { offset: 0x5E10, size: 0x8, addend: 0x0, symName: '___42+[MYBShieldSheet present:from:completion:]_block_invoke', symObjAddr: 0x4C7C, symBinAddr: 0x8C7C, symSize: 0x80 }
+  - { offset: 0x5E47, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40s48b, symObjAddr: 0x4CFC, symBinAddr: 0x8CFC, symSize: 0x3C }
+  - { offset: 0x5E6D, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s40s48s, symObjAddr: 0x4D38, symBinAddr: 0x8D38, symSize: 0x30 }
+  - { offset: 0x5E8A, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet heading]', symObjAddr: 0x4D68, symBinAddr: 0x8D68, symSize: 0x10 }
+  - { offset: 0x5EBE, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet setHeading:]', symObjAddr: 0x4D78, symBinAddr: 0x8D78, symSize: 0xC }
+  - { offset: 0x5EF9, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet message]', symObjAddr: 0x4D84, symBinAddr: 0x8D84, symSize: 0x10 }
+  - { offset: 0x5F2D, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet setMessage:]', symObjAddr: 0x4D94, symBinAddr: 0x8D94, symSize: 0xC }
+  - { offset: 0x5F68, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet symbol]', symObjAddr: 0x4DA0, symBinAddr: 0x8DA0, symSize: 0x10 }
+  - { offset: 0x5F9C, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet setSymbol:]', symObjAddr: 0x4DB0, symBinAddr: 0x8DB0, symSize: 0xC }
+  - { offset: 0x5FD7, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet tone]', symObjAddr: 0x4DBC, symBinAddr: 0x8DBC, symSize: 0x10 }
+  - { offset: 0x600B, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet setTone:]', symObjAddr: 0x4DCC, symBinAddr: 0x8DCC, symSize: 0x40 }
+  - { offset: 0x6048, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet autoClose]', symObjAddr: 0x4E0C, symBinAddr: 0x8E0C, symSize: 0x10 }
+  - { offset: 0x607A, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet setAutoClose:]', symObjAddr: 0x4E1C, symBinAddr: 0x8E1C, symSize: 0x10 }
+  - { offset: 0x60B4, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet facts]', symObjAddr: 0x4E2C, symBinAddr: 0x8E2C, symSize: 0x10 }
+  - { offset: 0x60E8, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet setFacts:]', symObjAddr: 0x4E3C, symBinAddr: 0x8E3C, symSize: 0xC }
+  - { offset: 0x6123, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet actions]', symObjAddr: 0x4E48, symBinAddr: 0x8E48, symSize: 0x10 }
+  - { offset: 0x6157, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet setActions:]', symObjAddr: 0x4E58, symBinAddr: 0x8E58, symSize: 0xC }
+  - { offset: 0x6192, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet dismissOnBackdrop]', symObjAddr: 0x4E64, symBinAddr: 0x8E64, symSize: 0x10 }
+  - { offset: 0x61C6, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet setDismissOnBackdrop:]', symObjAddr: 0x4E74, symBinAddr: 0x8E74, symSize: 0x10 }
+  - { offset: 0x61FD, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet onGone]', symObjAddr: 0x4E84, symBinAddr: 0x8E84, symSize: 0x10 }
+  - { offset: 0x6231, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet setOnGone:]', symObjAddr: 0x4E94, symBinAddr: 0x8E94, symSize: 0xC }
+  - { offset: 0x626C, size: 0x8, addend: 0x0, symName: '-[MYBShieldSheet .cxx_destruct]', symObjAddr: 0x4EA0, symBinAddr: 0x8EA0, symSize: 0x144 }
+  - { offset: 0x629C, size: 0x8, addend: 0x0, symName: '-[MYBBannerSlot installView:generation:]', symObjAddr: 0x4FE4, symBinAddr: 0x8FE4, symSize: 0xA8 }
+  - { offset: 0x62FD, size: 0x8, addend: 0x0, symName: '-[MYBBannerSlot clearIfGeneration:]', symObjAddr: 0x508C, symBinAddr: 0x908C, symSize: 0x84 }
+  - { offset: 0x6340, size: 0x8, addend: 0x0, symName: '-[MYBBannerSlot view]', symObjAddr: 0x5110, symBinAddr: 0x9110, symSize: 0x8 }
+  - { offset: 0x6374, size: 0x8, addend: 0x0, symName: '-[MYBBannerSlot setView:]', symObjAddr: 0x5118, symBinAddr: 0x9118, symSize: 0x30 }
+  - { offset: 0x63B1, size: 0x8, addend: 0x0, symName: '-[MYBBannerSlot generation]', symObjAddr: 0x5148, symBinAddr: 0x9148, symSize: 0x8 }
+  - { offset: 0x63E5, size: 0x8, addend: 0x0, symName: '-[MYBBannerSlot setGeneration:]', symObjAddr: 0x5150, symBinAddr: 0x9150, symSize: 0x8 }
+  - { offset: 0x641E, size: 0x8, addend: 0x0, symName: '-[MYBBannerSlot .cxx_destruct]', symObjAddr: 0x5158, symBinAddr: 0x9158, symSize: 0xC }
+  - { offset: 0x644E, size: 0x8, addend: 0x0, symName: '-[MYBPopupOps rememberAllowedURL:type:policy:]', symObjAddr: 0x5164, symBinAddr: 0x9164, symSize: 0x74 }
+  - { offset: 0x64AB, size: 0x8, addend: 0x0, symName: '-[MYBPopupOps consumeURL:type:policy:]', symObjAddr: 0x51D8, symBinAddr: 0x91D8, symSize: 0xB0 }
+  - { offset: 0x651B, size: 0x8, addend: 0x0, symName: '-[MYBPopupOps invalidate]', symObjAddr: 0x5288, symBinAddr: 0x9288, symSize: 0x14 }
+  - { offset: 0x654B, size: 0x8, addend: 0x0, symName: '-[MYBPopupOps hasPending]', symObjAddr: 0x529C, symBinAddr: 0x929C, symSize: 0x8 }
+  - { offset: 0x657F, size: 0x8, addend: 0x0, symName: '-[MYBPopupOps .cxx_destruct]', symObjAddr: 0x52A4, symBinAddr: 0x92A4, symSize: 0xC }
+  - { offset: 0x65AF, size: 0x8, addend: 0x0, symName: '-[MYBPromptGate beginWithAttempt:fingerprint:now:]', symObjAddr: 0x52B0, symBinAddr: 0x92B0, symSize: 0x1A0 }
+  - { offset: 0x6610, size: 0x8, addend: 0x0, symName: '-[MYBPromptGate finish]', symObjAddr: 0x5450, symBinAddr: 0x9450, symSize: 0x60 }
+  - { offset: 0x6640, size: 0x8, addend: 0x0, symName: '-[MYBPromptGate inFlight]', symObjAddr: 0x54B0, symBinAddr: 0x94B0, symSize: 0x8 }
+  - { offset: 0x6674, size: 0x8, addend: 0x0, symName: '-[MYBPromptGate .cxx_destruct]', symObjAddr: 0x54B8, symBinAddr: 0x94B8, symSize: 0x34 }
+  - { offset: 0x66A4, size: 0x8, addend: 0x0, symName: '-[MYBSafariUIDelegate respondsToSelector:]', symObjAddr: 0x54EC, symBinAddr: 0x94EC, symSize: 0x90 }
+  - { offset: 0x66E7, size: 0x8, addend: 0x0, symName: '-[MYBSafariUIDelegate forwardingTargetForSelector:]', symObjAddr: 0x557C, symBinAddr: 0x957C, symSize: 0xB0 }
+  - { offset: 0x6737, size: 0x8, addend: 0x0, symName: '-[MYBSafariUIDelegate webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:]', symObjAddr: 0x562C, symBinAddr: 0x962C, symSize: 0x158 }
+  - { offset: 0x67FA, size: 0x8, addend: 0x0, symName: __ZL12popupAllowedP9WKWebViewP18WKNavigationActioni, symObjAddr: 0x62B4, symBinAddr: 0xA2B4, symSize: 0xC84 }
+  - { offset: 0x6BB5, size: 0x8, addend: 0x0, symName: '-[MYBSafariUIDelegate _webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:completionHandler:]', symObjAddr: 0x5784, symBinAddr: 0x9784, symSize: 0x1FC }
+  - { offset: 0x6CE7, size: 0x8, addend: 0x0, symName: '-[MYBSafariUIDelegate target]', symObjAddr: 0x5980, symBinAddr: 0x9980, symSize: 0x18 }
+  - { offset: 0x6D1B, size: 0x8, addend: 0x0, symName: '-[MYBSafariUIDelegate setTarget:]', symObjAddr: 0x5998, symBinAddr: 0x9998, symSize: 0xC }
+  - { offset: 0x6D58, size: 0x8, addend: 0x0, symName: '-[MYBSafariUIDelegate .cxx_destruct]', symObjAddr: 0x59A4, symBinAddr: 0x99A4, symSize: 0x8 }
+  - { offset: 0x6D88, size: 0x8, addend: 0x0, symName: '-[MYBSafariDelegate respondsToSelector:]', symObjAddr: 0x59AC, symBinAddr: 0x99AC, symSize: 0x90 }
+  - { offset: 0x6DCB, size: 0x8, addend: 0x0, symName: '-[MYBSafariDelegate forwardingTargetForSelector:]', symObjAddr: 0x5A3C, symBinAddr: 0x9A3C, symSize: 0xB0 }
+  - { offset: 0x6E0E, size: 0x8, addend: 0x0, symName: '-[MYBSafariDelegate webView:decidePolicyForNavigationAction:decisionHandler:]', symObjAddr: 0x5AEC, symBinAddr: 0x9AEC, symSize: 0x138 }
+  - { offset: 0x6E9B, size: 0x8, addend: 0x0, symName: __ZL16cancelNavigationP9WKWebViewP18WKNavigationAction, symObjAddr: 0x6F38, symBinAddr: 0xAF38, symSize: 0x364 }
+  - { offset: 0x6FE5, size: 0x8, addend: 0x0, symName: '-[MYBSafariDelegate webView:decidePolicyForNavigationAction:preferences:decisionHandler:]', symObjAddr: 0x5C24, symBinAddr: 0x9C24, symSize: 0x240 }
+  - { offset: 0x7087, size: 0x8, addend: 0x0, symName: '___89-[MYBSafariDelegate webView:decidePolicyForNavigationAction:preferences:decisionHandler:]_block_invoke', symObjAddr: 0x5E64, symBinAddr: 0x9E64, symSize: 0x10 }
+  - { offset: 0x70B8, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40b, symObjAddr: 0x5E74, symBinAddr: 0x9E74, symSize: 0x34 }
+  - { offset: 0x70CA, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40b, symObjAddr: 0x5E74, symBinAddr: 0x9E74, symSize: 0x34 }
+  - { offset: 0x70F0, size: 0x8, addend: 0x0, symName: '-[MYBSafariDelegate target]', symObjAddr: 0x5EA8, symBinAddr: 0x9EA8, symSize: 0x18 }
+  - { offset: 0x7124, size: 0x8, addend: 0x0, symName: '-[MYBSafariDelegate setTarget:]', symObjAddr: 0x5EC0, symBinAddr: 0x9EC0, symSize: 0xC }
+  - { offset: 0x7161, size: 0x8, addend: 0x0, symName: '-[MYBSafariDelegate .cxx_destruct]', symObjAddr: 0x5ECC, symBinAddr: 0x9ECC, symSize: 0x8 }
+  - { offset: 0x7191, size: 0x8, addend: 0x0, symName: '-[MYBPendingOp view]', symObjAddr: 0x5ED4, symBinAddr: 0x9ED4, symSize: 0x18 }
+  - { offset: 0x71C5, size: 0x8, addend: 0x0, symName: '-[MYBPendingOp setView:]', symObjAddr: 0x5EEC, symBinAddr: 0x9EEC, symSize: 0xC }
+  - { offset: 0x7202, size: 0x8, addend: 0x0, symName: '-[MYBPendingOp request]', symObjAddr: 0x5EF8, symBinAddr: 0x9EF8, symSize: 0x8 }
+  - { offset: 0x7236, size: 0x8, addend: 0x0, symName: '-[MYBPendingOp setRequest:]', symObjAddr: 0x5F00, symBinAddr: 0x9F00, symSize: 0x8 }
+  - { offset: 0x7271, size: 0x8, addend: 0x0, symName: '-[MYBPendingOp created]', symObjAddr: 0x5F08, symBinAddr: 0x9F08, symSize: 0x8 }
+  - { offset: 0x72A3, size: 0x8, addend: 0x0, symName: '-[MYBPendingOp setCreated:]', symObjAddr: 0x5F10, symBinAddr: 0x9F10, symSize: 0x8 }
+  - { offset: 0x72DD, size: 0x8, addend: 0x0, symName: '-[MYBPendingOp used]', symObjAddr: 0x5F18, symBinAddr: 0x9F18, symSize: 0x8 }
+  - { offset: 0x7311, size: 0x8, addend: 0x0, symName: '-[MYBPendingOp setUsed:]', symObjAddr: 0x5F20, symBinAddr: 0x9F20, symSize: 0x8 }
+  - { offset: 0x7348, size: 0x8, addend: 0x0, symName: '-[MYBPendingOp .cxx_destruct]', symObjAddr: 0x5F28, symBinAddr: 0x9F28, symSize: 0x2C }
+  - { offset: 0x7378, size: 0x8, addend: 0x0, symName: '-[MYBPendingPopup view]', symObjAddr: 0x5F54, symBinAddr: 0x9F54, symSize: 0x18 }
+  - { offset: 0x73AC, size: 0x8, addend: 0x0, symName: '-[MYBPendingPopup setView:]', symObjAddr: 0x5F6C, symBinAddr: 0x9F6C, symSize: 0xC }
+  - { offset: 0x73E9, size: 0x8, addend: 0x0, symName: '-[MYBPendingPopup action]', symObjAddr: 0x5F78, symBinAddr: 0x9F78, symSize: 0x8 }
+  - { offset: 0x741D, size: 0x8, addend: 0x0, symName: '-[MYBPendingPopup setAction:]', symObjAddr: 0x5F80, symBinAddr: 0x9F80, symSize: 0x30 }
+  - { offset: 0x745A, size: 0x8, addend: 0x0, symName: '-[MYBPendingPopup page]', symObjAddr: 0x5FB0, symBinAddr: 0x9FB0, symSize: 0x8 }
+  - { offset: 0x748E, size: 0x8, addend: 0x0, symName: '-[MYBPendingPopup setPage:]', symObjAddr: 0x5FB8, symBinAddr: 0x9FB8, symSize: 0x8 }
+  - { offset: 0x74C9, size: 0x8, addend: 0x0, symName: '-[MYBPendingPopup epoch]', symObjAddr: 0x5FC0, symBinAddr: 0x9FC0, symSize: 0x8 }
+  - { offset: 0x74FD, size: 0x8, addend: 0x0, symName: '-[MYBPendingPopup setEpoch:]', symObjAddr: 0x5FC8, symBinAddr: 0x9FC8, symSize: 0x8 }
+  - { offset: 0x7536, size: 0x8, addend: 0x0, symName: '-[MYBPendingPopup created]', symObjAddr: 0x5FD0, symBinAddr: 0x9FD0, symSize: 0x8 }
+  - { offset: 0x7568, size: 0x8, addend: 0x0, symName: '-[MYBPendingPopup setCreated:]', symObjAddr: 0x5FD8, symBinAddr: 0x9FD8, symSize: 0x8 }
+  - { offset: 0x75A2, size: 0x8, addend: 0x0, symName: '-[MYBPendingPopup used]', symObjAddr: 0x5FE0, symBinAddr: 0x9FE0, symSize: 0x8 }
+  - { offset: 0x75D6, size: 0x8, addend: 0x0, symName: '-[MYBPendingPopup setUsed:]', symObjAddr: 0x5FE8, symBinAddr: 0x9FE8, symSize: 0x8 }
+  - { offset: 0x760D, size: 0x8, addend: 0x0, symName: '-[MYBPendingPopup .cxx_destruct]', symObjAddr: 0x5FF0, symBinAddr: 0x9FF0, symSize: 0x38 }
+  - { offset: 0x7659, size: 0x8, addend: 0x0, symName: __ZL24_logosLocalCtor_9a626b19iPPcS0_, symObjAddr: 0x6028, symBinAddr: 0xA028, symSize: 0x204 }
+  - { offset: 0x782B, size: 0x8, addend: 0x0, symName: __ZL10hostBundlev, symObjAddr: 0x622C, symBinAddr: 0xA22C, symSize: 0x88 }
+  - { offset: 0x7848, size: 0x8, addend: 0x0, symName: __ZL14MYBBrowserInfoP8NSString, symObjAddr: 0x7B58, symBinAddr: 0xBB58, symSize: 0x1DC }
+  - { offset: 0x7B7A, size: 0x8, addend: 0x0, symName: __ZL18MYBBrowserSupportsP8NSStringS0_, symObjAddr: 0x7D4C, symBinAddr: 0xBD4C, symSize: 0xB4 }
+  - { offset: 0x7BCA, size: 0x8, addend: 0x0, symName: __ZL13refreshBridgev, symObjAddr: 0x7E00, symBinAddr: 0xBE00, symSize: 0x898 }
+  - { offset: 0x7C83, size: 0x8, addend: 0x0, symName: __ZL7peekOpsP9WKWebView, symObjAddr: 0x9300, symBinAddr: 0xD300, symSize: 0x24 }
+  - { offset: 0x7CEE, size: 0x8, addend: 0x0, symName: __ZL13invalidateOpsP9WKWebView, symObjAddr: 0x8698, symBinAddr: 0xC698, symSize: 0x78 }
+  - { offset: 0x7D3F, size: 0x8, addend: 0x0, symName: __ZL8blockURLP5NSURL, symObjAddr: 0x9700, symBinAddr: 0xD700, symSize: 0x824 }
+  - { offset: 0x7E77, size: 0x8, addend: 0x0, symName: __ZL11userGestureP18WKNavigationAction, symObjAddr: 0x961C, symBinAddr: 0xD61C, symSize: 0xC4 }
+  - { offset: 0x7ECA, size: 0x8, addend: 0x0, symName: __ZL13MYBShieldHostP8NSString, symObjAddr: 0x9498, symBinAddr: 0xD498, symSize: 0x184 }
+  - { offset: 0x7F15, size: 0x8, addend: 0x0, symName: __ZL10shieldCallP8NSStringP12NSDictionaryIS0_S0_E, symObjAddr: 0x9F24, symBinAddr: 0xDF24, symSize: 0x3CC }
+  - { offset: 0x7FB6, size: 0x8, addend: 0x0, symName: __ZL10replayableP12NSURLRequest, symObjAddr: 0xA2F0, symBinAddr: 0xE2F0, symSize: 0x1B4 }
+  - { offset: 0x7FE3, size: 0x8, addend: 0x0, symName: __ZL9viewEpochP9WKWebView, symObjAddr: 0x93BC, symBinAddr: 0xD3BC, symSize: 0x58 }
+  - { offset: 0x806E, size: 0x8, addend: 0x0, symName: __ZL11shouldBlockP5NSURL, symObjAddr: 0xA5B8, symBinAddr: 0xE5B8, symSize: 0x348 }
+  - { offset: 0x8115, size: 0x8, addend: 0x0, symName: __ZL14windowHookSeenv, symObjAddr: 0x729C, symBinAddr: 0xB29C, symSize: 0xC }
+  - { offset: 0x812C, size: 0x8, addend: 0x0, symName: __ZL5eventP8NSString, symObjAddr: 0x72A8, symBinAddr: 0xB2A8, symSize: 0x130 }
+  - { offset: 0x8136, size: 0x8, addend: 0x0, symName: __ZL5eventP8NSString.cold.1, symObjAddr: 0xED0C, symBinAddr: 0x12D0C, symSize: 0x14 }
+  - { offset: 0x8151, size: 0x8, addend: 0x0, symName: __ZL5eventP8NSString.cold.1, symObjAddr: 0xED0C, symBinAddr: 0x12D0C, symSize: 0x14 }
+  - { offset: 0x816E, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_9a626b19iPPcS0__block_invoke, symObjAddr: 0x73D8, symBinAddr: 0xB3D8, symSize: 0x24 }
+  - { offset: 0x81B7, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_9a626b19iPPcS0__block_invoke_2, symObjAddr: 0x73FC, symBinAddr: 0xB3FC, symSize: 0x24 }
+  - { offset: 0x820C, size: 0x8, addend: 0x0, symName: '__ZL57_logos_method$_ungrouped$WKWebView$setNavigationDelegate$P9WKWebViewP13objc_selectorPU31objcproto20WKNavigationDelegate11objc_object', symObjAddr: 0x7420, symBinAddr: 0xB420, symSize: 0xF0 }
+  - { offset: 0x82D6, size: 0x8, addend: 0x0, symName: '__ZL49_logos_method$_ungrouped$WKWebView$setUIDelegate$P9WKWebViewP13objc_selectorPU23objcproto12WKUIDelegate11objc_object', symObjAddr: 0x7510, symBinAddr: 0xB510, symSize: 0xF0 }
+  - { offset: 0x83A0, size: 0x8, addend: 0x0, symName: '__ZL47_logos_method$_ungrouped$WKWebView$loadRequest$P9WKWebViewP13objc_selectorP12NSURLRequest', symObjAddr: 0x7600, symBinAddr: 0xB600, symSize: 0x19C }
+  - { offset: 0x8480, size: 0x8, addend: 0x0, symName: __ZL9bumpEpochP9WKWebView, symObjAddr: 0x9324, symBinAddr: 0xD324, symSize: 0x98 }
+  - { offset: 0x84DC, size: 0x8, addend: 0x0, symName: __ZL9noticeURLP5NSURLP12NSURLRequestP9WKWebView, symObjAddr: 0xE118, symBinAddr: 0x12118, symSize: 0x8AC }
+  - { offset: 0x863C, size: 0x8, addend: 0x0, symName: '__ZL77_logos_method$MYBLegacyRequest$WKWebView$_loadRequest$shouldOpenExternalURLs$P9WKWebViewP13objc_selectorP12NSURLRequestb', symObjAddr: 0x779C, symBinAddr: 0xB79C, symSize: 0x19C }
+  - { offset: 0x8723, size: 0x8, addend: 0x0, symName: '__ZL83_logos_method$MYBPolicyRequest$WKWebView$_loadRequest$shouldOpenExternalURLsPolicy$P9WKWebViewP13objc_selectorP12NSURLRequestl', symObjAddr: 0x7938, symBinAddr: 0xB938, symSize: 0x19C }
+  - { offset: 0x880A, size: 0x8, addend: 0x0, symName: ____ZL18MYBShieldMarkImagev_block_invoke, symObjAddr: 0x7AD4, symBinAddr: 0xBAD4, symSize: 0x84 }
+  - { offset: 0x885C, size: 0x8, addend: 0x0, symName: __ZL14MYBBrowserInfoP8NSString.cold.1, symObjAddr: 0xED20, symBinAddr: 0x12D20, symSize: 0x14 }
+  - { offset: 0x8877, size: 0x8, addend: 0x0, symName: __ZL14MYBBrowserInfoP8NSString.cold.1, symObjAddr: 0xED20, symBinAddr: 0x12D20, symSize: 0x14 }
+  - { offset: 0x888B, size: 0x8, addend: 0x0, symName: __ZL14MYBBrowserInfoP8NSString.cold.1, symObjAddr: 0xED20, symBinAddr: 0x12D20, symSize: 0x14 }
+  - { offset: 0x889D, size: 0x8, addend: 0x0, symName: ____ZL15MYBBrowserTablev_block_invoke, symObjAddr: 0x7D34, symBinAddr: 0xBD34, symSize: 0x18 }
+  - { offset: 0x8938, size: 0x8, addend: 0x0, symName: __ZL14MYBLoopbackGETiP8NSString, symObjAddr: 0x8B88, symBinAddr: 0xCB88, symSize: 0x2C }
+  - { offset: 0x898E, size: 0x8, addend: 0x0, symName: ____ZL13traceCallbackP8NSStringP9WKWebViewP18WKNavigationActionS0__block_invoke, symObjAddr: 0x9414, symBinAddr: 0xD414, symSize: 0x84 }
+  - { offset: 0x89F8, size: 0x8, addend: 0x0, symName: __ZL18MYBLoopbackRequestiP8NSStringS0_S0_, symObjAddr: 0x8BB4, symBinAddr: 0xCBB4, symSize: 0x74C }
+  - { offset: 0x8FFD, size: 0x8, addend: 0x0, symName: ____ZL13traceCallbackP8NSStringP9WKWebViewP18WKNavigationActionS0__block_invoke_2, symObjAddr: 0x96E0, symBinAddr: 0xD6E0, symSize: 0x20 }
+  - { offset: 0x9086, size: 0x8, addend: 0x0, symName: __ZL11localNoticeP5NSURL, symObjAddr: 0xA4A4, symBinAddr: 0xE4A4, symSize: 0x114 }
+  - { offset: 0x90C4, size: 0x8, addend: 0x0, symName: __ZL8blockURLP5NSURL.cold.1, symObjAddr: 0xED34, symBinAddr: 0x12D34, symSize: 0x14 }
+  - { offset: 0x90DF, size: 0x8, addend: 0x0, symName: __ZL8blockURLP5NSURL.cold.1, symObjAddr: 0xED34, symBinAddr: 0x12D34, symSize: 0x14 }
+  - { offset: 0x90F3, size: 0x8, addend: 0x0, symName: __ZL8blockURLP5NSURL.cold.1, symObjAddr: 0xED34, symBinAddr: 0x12D34, symSize: 0x14 }
+  - { offset: 0x9105, size: 0x8, addend: 0x0, symName: __ZL13domainMatchesP8NSStringP7NSArray, symObjAddr: 0xA900, symBinAddr: 0xE900, symSize: 0x1D8 }
+  - { offset: 0x9156, size: 0x8, addend: 0x0, symName: ____ZL9pacBlocksP5NSURL_block_invoke, symObjAddr: 0xAAD8, symBinAddr: 0xEAD8, symSize: 0x28 }
+  - { offset: 0x919E, size: 0x8, addend: 0x0, symName: __ZL11timeExpiredPK15OpaqueJSContextPv, symObjAddr: 0xAB00, symBinAddr: 0xEB00, symSize: 0x8 }
+  - { offset: 0x91F1, size: 0x8, addend: 0x0, symName: ____ZL16noticeSavedBlockP9WKWebViewP8NSStringS2__block_invoke, symObjAddr: 0xAB08, symBinAddr: 0xEB08, symSize: 0x150 }
+  - { offset: 0x927A, size: 0x8, addend: 0x0, symName: __ZL10showBannerP9WKWebViewP8NSStringS2_bS2_U13block_pointerFvvE, symObjAddr: 0xAC58, symBinAddr: 0xEC58, symSize: 0x1A08 }
+  - { offset: 0x9578, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40s48s, symObjAddr: 0xC660, symBinAddr: 0x10660, symSize: 0x30 }
+  - { offset: 0x959E, size: 0x8, addend: 0x0, symName: ____ZL10showBannerP9WKWebViewP8NSStringS2_bS2_U13block_pointerFvvE_block_invoke, symObjAddr: 0xC690, symBinAddr: 0x10690, symSize: 0x44 }
+  - { offset: 0x95CC, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40s48b56r, symObjAddr: 0xC6D4, symBinAddr: 0x106D4, symSize: 0x4C }
+  - { offset: 0x95D6, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40s48b56r, symObjAddr: 0xC6D4, symBinAddr: 0x106D4, symSize: 0x4C }
+  - { offset: 0x95FC, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s40s48s56r, symObjAddr: 0xC720, symBinAddr: 0x10720, symSize: 0x3C }
+  - { offset: 0x9619, size: 0x8, addend: 0x0, symName: ____ZL10showBannerP9WKWebViewP8NSStringS2_bS2_U13block_pointerFvvE_block_invoke.704, symObjAddr: 0xC75C, symBinAddr: 0x1075C, symSize: 0x54 }
+  - { offset: 0x963E, size: 0x8, addend: 0x0, symName: ____ZL10showBannerP9WKWebViewP8NSStringS2_bS2_U13block_pointerFvvE_block_invoke_2, symObjAddr: 0xC7B0, symBinAddr: 0x107B0, symSize: 0x158 }
+  - { offset: 0x9687, size: 0x8, addend: 0x0, symName: ____ZL10showBannerP9WKWebViewP8NSStringS2_bS2_U13block_pointerFvvE_block_invoke_3, symObjAddr: 0xC908, symBinAddr: 0x10908, symSize: 0xC }
+  - { offset: 0x96AC, size: 0x8, addend: 0x0, symName: ____ZL10showBannerP9WKWebViewP8NSStringS2_bS2_U13block_pointerFvvE_block_invoke_4, symObjAddr: 0xC914, symBinAddr: 0x10914, symSize: 0x8 }
+  - { offset: 0x96D9, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32r40w48w, symObjAddr: 0xC91C, symBinAddr: 0x1091C, symSize: 0x44 }
+  - { offset: 0x96FF, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32r40w48w, symObjAddr: 0xC960, symBinAddr: 0x10960, symSize: 0x34 }
+  - { offset: 0x971C, size: 0x8, addend: 0x0, symName: ____ZL18noticeBlockedPopupP9WKWebViewP8NSStringS2_S2_P15MYBPendingPopupP11objc_object_block_invoke, symObjAddr: 0xC994, symBinAddr: 0x10994, symSize: 0x26C }
+  - { offset: 0x97AC, size: 0x8, addend: 0x0, symName: __ZL17presentPopupSheetP9WKWebViewP8NSStringS2_S2_P15MYBPendingPopupP11objc_object, symObjAddr: 0xCC00, symBinAddr: 0x10C00, symSize: 0xA84 }
+  - { offset: 0xA0BA, size: 0x8, addend: 0x0, symName: __ZL4gatev, symObjAddr: 0xD814, symBinAddr: 0x11814, symSize: 0x50 }
+  - { offset: 0xA126, size: 0x8, addend: 0x0, symName: ____ZL18noticeBlockedPopupP9WKWebViewP8NSStringS2_S2_P15MYBPendingPopupP11objc_object_block_invoke_2, symObjAddr: 0xD684, symBinAddr: 0x11684, symSize: 0x100 }
+  - { offset: 0xA1D5, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40s48s56s64s72s, symObjAddr: 0xD784, symBinAddr: 0x11784, symSize: 0x48 }
+  - { offset: 0xA1FB, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s40s48s56s64s72s, symObjAddr: 0xD7CC, symBinAddr: 0x117CC, symSize: 0x48 }
+  - { offset: 0xA218, size: 0x8, addend: 0x0, symName: ____ZL17presentPopupSheetP9WKWebViewP8NSStringS2_S2_P15MYBPendingPopupP11objc_object_block_invoke, symObjAddr: 0xD864, symBinAddr: 0x11864, symSize: 0x184 }
+  - { offset: 0xA266, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40s48r56r, symObjAddr: 0xD9E8, symBinAddr: 0x119E8, symSize: 0x4C }
+  - { offset: 0xA28C, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s40s48r56r, symObjAddr: 0xDA34, symBinAddr: 0x11A34, symSize: 0x40 }
+  - { offset: 0xA2A9, size: 0x8, addend: 0x0, symName: ____ZL17presentPopupSheetP9WKWebViewP8NSStringS2_S2_P15MYBPendingPopupP11objc_object_block_invoke.774, symObjAddr: 0xDA74, symBinAddr: 0x11A74, symSize: 0x40 }
+  - { offset: 0xA2D2, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32r, symObjAddr: 0xDAB4, symBinAddr: 0x11AB4, symSize: 0x10 }
+  - { offset: 0xA2F8, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32r, symObjAddr: 0xDAC4, symBinAddr: 0x11AC4, symSize: 0xC }
+  - { offset: 0xA3F2, size: 0x8, addend: 0x0, symName: ____ZL17presentPopupSheetP9WKWebViewP8NSStringS2_S2_P15MYBPendingPopupP11objc_object_block_invoke.785, symObjAddr: 0xDAD0, symBinAddr: 0x11AD0, symSize: 0x4DC }
+  - { offset: 0xA55B, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40r48w, symObjAddr: 0xDFAC, symBinAddr: 0x11FAC, symSize: 0x40 }
+  - { offset: 0xA581, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s40r48w, symObjAddr: 0xDFEC, symBinAddr: 0x11FEC, symSize: 0x34 }
+  - { offset: 0xA59E, size: 0x8, addend: 0x0, symName: ____ZL17presentPopupSheetP9WKWebViewP8NSStringS2_S2_P15MYBPendingPopupP11objc_object_block_invoke.790, symObjAddr: 0xE020, symBinAddr: 0x12020, symSize: 0x54 }
+  - { offset: 0xA5DF, size: 0x8, addend: 0x0, symName: ____ZL16cancelNavigationP9WKWebViewP18WKNavigationAction_block_invoke, symObjAddr: 0xE074, symBinAddr: 0x12074, symSize: 0xA4 }
+  - { offset: 0xA6F9, size: 0x8, addend: 0x0, symName: ____ZL11handleRetryP9WKWebViewP5NSURL_block_invoke, symObjAddr: 0xE9C4, symBinAddr: 0x129C4, symSize: 0x1CC }
+  - { offset: 0xA76E, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40s, symObjAddr: 0xEB90, symBinAddr: 0x12B90, symSize: 0x28 }
+  - { offset: 0xA794, size: 0x8, addend: 0x0, symName: ____ZL5eventP8NSString_block_invoke, symObjAddr: 0xEBB8, symBinAddr: 0x12BB8, symSize: 0x30 }
+...

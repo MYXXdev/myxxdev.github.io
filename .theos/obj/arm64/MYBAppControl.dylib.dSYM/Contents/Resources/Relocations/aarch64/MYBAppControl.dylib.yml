@@ -1,0 +1,97 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/runner/work/myxxdev.github.io/myxxdev.github.io/.theos/obj/arm64/MYBAppControl.dylib'
+relocations:
+  - { offset: 0x1E, size: 0x8, addend: 0x0, symName: '-[MYBAppPrep initWithLimit:]', symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x78 }
+  - { offset: 0x37, size: 0x8, addend: 0x0, symName: __ZL23MYBShieldLastErrorValue, symObjAddr: 0x1B870, symBinAddr: 0x10900, symSize: 0x0 }
+  - { offset: 0xAE, size: 0x8, addend: 0x0, symName: __ZL5prefs, symObjAddr: 0x1B878, symBinAddr: 0x10908, symSize: 0x0 }
+  - { offset: 0xE9, size: 0x8, addend: 0x0, symName: __ZL10foreground, symObjAddr: 0x6070, symBinAddr: 0x108F8, symSize: 0x0 }
+  - { offset: 0x102, size: 0x8, addend: 0x0, symName: __ZL14foregroundName, symObjAddr: 0x1B880, symBinAddr: 0x10910, symSize: 0x0 }
+  - { offset: 0x11B, size: 0x8, addend: 0x0, symName: __ZL7sentApp, symObjAddr: 0x1B888, symBinAddr: 0x10918, symSize: 0x0 }
+  - { offset: 0x134, size: 0x8, addend: 0x0, symName: __ZL8sentName, symObjAddr: 0x1B890, symBinAddr: 0x10920, symSize: 0x0 }
+  - { offset: 0x14D, size: 0x8, addend: 0x0, symName: __ZL10suppressed, symObjAddr: 0x1B898, symBinAddr: 0x10928, symSize: 0x0 }
+  - { offset: 0x166, size: 0x8, addend: 0x0, symName: __ZL4prep, symObjAddr: 0x1B8A0, symBinAddr: 0x10930, symSize: 0x0 }
+  - { offset: 0x29A, size: 0x8, addend: 0x0, symName: __ZL9heartbeat, symObjAddr: 0x1B8A8, symBinAddr: 0x10938, symSize: 0x0 }
+  - { offset: 0x360, size: 0x8, addend: 0x0, symName: __ZL10prepWindow, symObjAddr: 0x1B8B0, symBinAddr: 0x10940, symSize: 0x0 }
+  - { offset: 0x2035, size: 0x8, addend: 0x0, symName: __ZL9prepTitle, symObjAddr: 0x1B8B8, symBinAddr: 0x10948, symSize: 0x0 }
+  - { offset: 0x2657, size: 0x8, addend: 0x0, symName: __ZL10prepDetail, symObjAddr: 0x1B8C0, symBinAddr: 0x10950, symSize: 0x0 }
+  - { offset: 0x2670, size: 0x8, addend: 0x0, symName: __ZL11prepSpinner, symObjAddr: 0x1B8C8, symBinAddr: 0x10958, symSize: 0x0 }
+  - { offset: 0x270E, size: 0x8, addend: 0x0, symName: __ZL10prepCancel, symObjAddr: 0x1B8D0, symBinAddr: 0x10960, symSize: 0x0 }
+  - { offset: 0x3C75, size: 0x8, addend: 0x0, symName: __ZL9prepRetry, symObjAddr: 0x1B8D8, symBinAddr: 0x10968, symSize: 0x0 }
+  - { offset: 0x3C8E, size: 0x8, addend: 0x0, symName: __ZL12prepContinue, symObjAddr: 0x1B8E0, symBinAddr: 0x10970, symSize: 0x0 }
+  - { offset: 0x3CA7, size: 0x8, addend: 0x0, symName: __ZL9prepCheck, symObjAddr: 0x1B8E8, symBinAddr: 0x10978, symSize: 0x0 }
+  - { offset: 0x3CF1, size: 0x8, addend: 0x0, symName: __ZL15toastGeneration, symObjAddr: 0x1B910, symBinAddr: 0x109A0, symSize: 0x0 }
+  - { offset: 0x3D0A, size: 0x8, addend: 0x0, symName: __ZL7pending, symObjAddr: 0x1B8F0, symBinAddr: 0x10980, symSize: 0x0 }
+  - { offset: 0x3D2A, size: 0x8, addend: 0x0, symName: __ZL6sentAt, symObjAddr: 0x1B918, symBinAddr: 0x109A8, symSize: 0x0 }
+  - { offset: 0x3D43, size: 0x8, addend: 0x0, symName: __ZL12pausedActive, symObjAddr: 0x1B920, symBinAddr: 0x109B0, symSize: 0x0 }
+  - { offset: 0x3D7D, size: 0x8, addend: 0x0, symName: '__ZL56_logos_orig$AppEvents$SpringBoard$frontDisplayDidChange$', symObjAddr: 0x1B8F8, symBinAddr: 0x10988, symSize: 0x0 }
+  - { offset: 0x3DCF, size: 0x8, addend: 0x0, symName: __ZL16reloadGeneration, symObjAddr: 0x1B928, symBinAddr: 0x109B8, symSize: 0x0 }
+  - { offset: 0x3DE8, size: 0x8, addend: 0x0, symName: __ZL10generation, symObjAddr: 0x1B930, symBinAddr: 0x109C0, symSize: 0x0 }
+  - { offset: 0x3F47, size: 0x8, addend: 0x0, symName: '-[MYBAppPrep initWithLimit:]', symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x78 }
+  - { offset: 0x3F8A, size: 0x8, addend: 0x0, symName: '-[MYBAppPrep beginForApp:now:]', symObjAddr: 0x78, symBinAddr: 0x4078, symSize: 0xB4 }
+  - { offset: 0x3FDC, size: 0x8, addend: 0x0, symName: '-[MYBAppPrep completeToken:code:foreground:]', symObjAddr: 0x12C, symBinAddr: 0x412C, symSize: 0xA8 }
+  - { offset: 0x403D, size: 0x8, addend: 0x0, symName: '-[MYBAppPrep expiredAt:]', symObjAddr: 0x1D4, symBinAddr: 0x41D4, symSize: 0x2C }
+  - { offset: 0x4080, size: 0x8, addend: 0x0, symName: '-[MYBAppPrep expireAt:]', symObjAddr: 0x200, symBinAddr: 0x4200, symSize: 0x3C }
+  - { offset: 0x40C3, size: 0x8, addend: 0x0, symName: '-[MYBAppPrep cancel]', symObjAddr: 0x23C, symBinAddr: 0x423C, symSize: 0x18 }
+  - { offset: 0x40F1, size: 0x8, addend: 0x0, symName: '-[MYBAppPrep reset]', symObjAddr: 0x254, symBinAddr: 0x4254, symSize: 0x34 }
+  - { offset: 0x4121, size: 0x8, addend: 0x0, symName: '-[MYBAppPrep state]', symObjAddr: 0x288, symBinAddr: 0x4288, symSize: 0x8 }
+  - { offset: 0x4155, size: 0x8, addend: 0x0, symName: '-[MYBAppPrep app]', symObjAddr: 0x290, symBinAddr: 0x4290, symSize: 0x8 }
+  - { offset: 0x4189, size: 0x8, addend: 0x0, symName: '-[MYBAppPrep token]', symObjAddr: 0x298, symBinAddr: 0x4298, symSize: 0x8 }
+  - { offset: 0x41BD, size: 0x8, addend: 0x0, symName: '-[MYBAppPrep failureCode]', symObjAddr: 0x2A0, symBinAddr: 0x42A0, symSize: 0x8 }
+  - { offset: 0x41F1, size: 0x8, addend: 0x0, symName: '-[MYBAppPrep limit]', symObjAddr: 0x2A8, symBinAddr: 0x42A8, symSize: 0x8 }
+  - { offset: 0x4223, size: 0x8, addend: 0x0, symName: '-[MYBAppPrep .cxx_destruct]', symObjAddr: 0x2B0, symBinAddr: 0x42B0, symSize: 0xC }
+  - { offset: 0x4253, size: 0x8, addend: 0x0, symName: '-[MYBPrepWindow pointInside:withEvent:]', symObjAddr: 0x2BC, symBinAddr: 0x42BC, symSize: 0xA0 }
+  - { offset: 0x42A1, size: 0x8, addend: 0x0, symName: '-[MYBPrepWindow passthrough]', symObjAddr: 0x35C, symBinAddr: 0x435C, symSize: 0x10 }
+  - { offset: 0x42D5, size: 0x8, addend: 0x0, symName: '-[MYBPrepWindow setPassthrough:]', symObjAddr: 0x36C, symBinAddr: 0x436C, symSize: 0x10 }
+  - { offset: 0x4318, size: 0x8, addend: 0x0, symName: '+[MYBPrepActions cancelPrep]', symObjAddr: 0x37C, symBinAddr: 0x437C, symSize: 0xF4 }
+  - { offset: 0x438A, size: 0x8, addend: 0x0, symName: __ZL8MYBTraceP8NSString, symObjAddr: 0x470, symBinAddr: 0x4470, symSize: 0xE8 }
+  - { offset: 0x44DF, size: 0x8, addend: 0x0, symName: __ZL8MYBTraceP8NSString.cold.1, symObjAddr: 0x3E30, symBinAddr: 0x7E30, symSize: 0x14 }
+  - { offset: 0x44FA, size: 0x8, addend: 0x0, symName: __ZL8MYBTraceP8NSString.cold.1, symObjAddr: 0x3E30, symBinAddr: 0x7E30, symSize: 0x14 }
+  - { offset: 0x450E, size: 0x8, addend: 0x0, symName: __ZL8MYBTraceP8NSString.cold.1, symObjAddr: 0x3E30, symBinAddr: 0x7E30, symSize: 0x14 }
+  - { offset: 0x4520, size: 0x8, addend: 0x0, symName: '___28+[MYBPrepActions cancelPrep]_block_invoke', symObjAddr: 0x558, symBinAddr: 0x4558, symSize: 0xC }
+  - { offset: 0x4548, size: 0x8, addend: 0x0, symName: __ZL11MYBRunFocusP8NSString, symObjAddr: 0x564, symBinAddr: 0x4564, symSize: 0x1C0 }
+  - { offset: 0x4552, size: 0x8, addend: 0x0, symName: __ZL11MYBRunFocusP8NSString, symObjAddr: 0x564, symBinAddr: 0x4564, symSize: 0x1C0 }
+  - { offset: 0x47AF, size: 0x8, addend: 0x0, symName: '+[MYBPrepActions retryPrep]', symObjAddr: 0x724, symBinAddr: 0x4724, symSize: 0x74 }
+  - { offset: 0x47FF, size: 0x8, addend: 0x0, symName: __ZL9MYBSubmitv, symObjAddr: 0x798, symBinAddr: 0x4798, symSize: 0x508 }
+  - { offset: 0x4809, size: 0x8, addend: 0x0, symName: __ZL9MYBSubmitv, symObjAddr: 0x798, symBinAddr: 0x4798, symSize: 0x508 }
+  - { offset: 0x49DA, size: 0x8, addend: 0x0, symName: __ZL9MYBTargetv, symObjAddr: 0x16AC, symBinAddr: 0x56AC, symSize: 0x54 }
+  - { offset: 0x4A12, size: 0x8, addend: 0x0, symName: __ZL11MYBShowPrepi, symObjAddr: 0x1700, symBinAddr: 0x5700, symSize: 0x10A0 }
+  - { offset: 0x4BC7, size: 0x8, addend: 0x0, symName: '+[MYBPrepActions continuePrep]', symObjAddr: 0xCA0, symBinAddr: 0x4CA0, symSize: 0x48 }
+  - { offset: 0x4C07, size: 0x8, addend: 0x0, symName: __ZL24_logosLocalCtor_f6f3b222iPPcS0_, symObjAddr: 0xCE8, symBinAddr: 0x4CE8, symSize: 0x138 }
+  - { offset: 0x4E3B, size: 0x8, addend: 0x0, symName: '__ZL58_logos_method$AppEvents$SpringBoard$frontDisplayDidChange$P11SpringBoardP13objc_selectorP11objc_object', symObjAddr: 0xE20, symBinAddr: 0x4E20, symSize: 0xDC }
+  - { offset: 0x4EC8, size: 0x8, addend: 0x0, symName: __ZL20MYBForegroundChangedP11objc_object, symObjAddr: 0x10FC, symBinAddr: 0x50FC, symSize: 0x370 }
+  - { offset: 0x500F, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_f6f3b222iPPcS0__block_invoke, symObjAddr: 0xEFC, symBinAddr: 0x4EFC, symSize: 0x8C }
+  - { offset: 0x5097, size: 0x8, addend: 0x0, symName: __ZL9MYBReloadv, symObjAddr: 0xF88, symBinAddr: 0x4F88, symSize: 0x88 }
+  - { offset: 0x517E, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_f6f3b222iPPcS0__block_invoke_2, symObjAddr: 0x1010, symBinAddr: 0x5010, symSize: 0x4 }
+  - { offset: 0x51B1, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_f6f3b222iPPcS0__block_invoke_3, symObjAddr: 0x1014, symBinAddr: 0x5014, symSize: 0x24 }
+  - { offset: 0x51BB, size: 0x8, addend: 0x0, symName: ____ZL24_logosLocalCtor_f6f3b222iPPcS0__block_invoke_3, symObjAddr: 0x1014, symBinAddr: 0x5014, symSize: 0x24 }
+  - { offset: 0x520B, size: 0x8, addend: 0x0, symName: __ZL9MYBLockedv, symObjAddr: 0x1038, symBinAddr: 0x5038, symSize: 0xC4 }
+  - { offset: 0x528C, size: 0x8, addend: 0x0, symName: __ZL21MYBAppControlSelectedP12NSDictionaryP8NSString, symObjAddr: 0x378C, symBinAddr: 0x778C, symSize: 0x15C }
+  - { offset: 0x52E4, size: 0x8, addend: 0x0, symName: ____ZL8MYBTraceP8NSString_block_invoke, symObjAddr: 0x146C, symBinAddr: 0x546C, symSize: 0x1C0 }
+  - { offset: 0x533A, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40s, symObjAddr: 0x162C, symBinAddr: 0x562C, symSize: 0x28 }
+  - { offset: 0x5360, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s40s, symObjAddr: 0x1654, symBinAddr: 0x5654, symSize: 0x28 }
+  - { offset: 0x537D, size: 0x8, addend: 0x0, symName: ____ZL13MYBTraceQueuev_block_invoke, symObjAddr: 0x167C, symBinAddr: 0x567C, symSize: 0x30 }
+  - { offset: 0x5512, size: 0x8, addend: 0x0, symName: __ZL13MYBPrepButtonP8NSStringP13objc_selectorb, symObjAddr: 0x393C, symBinAddr: 0x793C, symSize: 0x234 }
+  - { offset: 0x5588, size: 0x8, addend: 0x0, symName: ____ZL9MYBSubmitv_block_invoke, symObjAddr: 0x27A0, symBinAddr: 0x67A0, symSize: 0xA0 }
+  - { offset: 0x55E2, size: 0x8, addend: 0x0, symName: __ZL15MYBPrepFinished12MYBPrepStateb, symObjAddr: 0x2840, symBinAddr: 0x6840, symSize: 0x134 }
+  - { offset: 0x565F, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s, symObjAddr: 0x2974, symBinAddr: 0x6974, symSize: 0x8 }
+  - { offset: 0x5683, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s, symObjAddr: 0x297C, symBinAddr: 0x697C, symSize: 0x8 }
+  - { offset: 0x56A0, size: 0x8, addend: 0x0, symName: ____ZL9MYBSubmitv_block_invoke.109, symObjAddr: 0x2984, symBinAddr: 0x6984, symSize: 0xEC }
+  - { offset: 0x573A, size: 0x8, addend: 0x0, symName: ____ZL9MYBSubmitv_block_invoke_2, symObjAddr: 0x2A70, symBinAddr: 0x6A70, symSize: 0x44C }
+  - { offset: 0x5973, size: 0x8, addend: 0x0, symName: __ZL18MYBAppSwitchRecordP8NSStringS0_S0_S0_, symObjAddr: 0x2EBC, symBinAddr: 0x6EBC, symSize: 0x850 }
+  - { offset: 0x5FE1, size: 0x8, addend: 0x0, symName: ____ZL9MYBSubmitv_block_invoke_3, symObjAddr: 0x370C, symBinAddr: 0x770C, symSize: 0xC }
+  - { offset: 0x6009, size: 0x8, addend: 0x0, symName: ____ZL9MYBSubmitv_block_invoke_4, symObjAddr: 0x3718, symBinAddr: 0x7718, symSize: 0x4 }
+  - { offset: 0x6013, size: 0x8, addend: 0x0, symName: ____ZL9MYBSubmitv_block_invoke_4, symObjAddr: 0x3718, symBinAddr: 0x7718, symSize: 0x4 }
+  - { offset: 0x603B, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40s48s56s, symObjAddr: 0x371C, symBinAddr: 0x771C, symSize: 0x38 }
+  - { offset: 0x6045, size: 0x8, addend: 0x0, symName: ___copy_helper_block_ea8_32s40s48s56s, symObjAddr: 0x371C, symBinAddr: 0x771C, symSize: 0x38 }
+  - { offset: 0x606B, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_ea8_32s40s48s56s, symObjAddr: 0x3754, symBinAddr: 0x7754, symSize: 0x38 }
+  - { offset: 0x6088, size: 0x8, addend: 0x0, symName: ____ZL11MYBShowPrepi_block_invoke, symObjAddr: 0x38E8, symBinAddr: 0x78E8, symSize: 0x54 }
+  - { offset: 0x60C1, size: 0x8, addend: 0x0, symName: ____ZL13MYBPrepButtonP8NSStringP13objc_selectorb_block_invoke, symObjAddr: 0x3B70, symBinAddr: 0x7B70, symSize: 0x9C }
+  - { offset: 0x610E, size: 0x8, addend: 0x0, symName: '____ZL58_logos_method$AppEvents$SpringBoard$frontDisplayDidChange$P11SpringBoardP13objc_selectorP11objc_object_block_invoke', symObjAddr: 0x3C0C, symBinAddr: 0x7C0C, symSize: 0x8 }
+  - { offset: 0x6136, size: 0x8, addend: 0x0, symName: ____ZL9MYBReloadv_block_invoke, symObjAddr: 0x3C14, symBinAddr: 0x7C14, symSize: 0xFC }
+  - { offset: 0x6140, size: 0x8, addend: 0x0, symName: ____ZL9MYBReloadv_block_invoke, symObjAddr: 0x3C14, symBinAddr: 0x7C14, symSize: 0xFC }
+  - { offset: 0x619B, size: 0x8, addend: 0x0, symName: ____ZL9MYBReloadv_block_invoke_2, symObjAddr: 0x3D10, symBinAddr: 0x7D10, symSize: 0x100 }
+  - { offset: 0x61E3, size: 0x8, addend: 0x0, symName: ____ZL9MYBReloadv_block_invoke_3, symObjAddr: 0x3E10, symBinAddr: 0x7E10, symSize: 0x4 }
+  - { offset: 0x6216, size: 0x8, addend: 0x0, symName: ____ZL20MYBForegroundChangedP11objc_object_block_invoke, symObjAddr: 0x3E14, symBinAddr: 0x7E14, symSize: 0x1C }
+  - { offset: 0x6220, size: 0x8, addend: 0x0, symName: ____ZL20MYBForegroundChangedP11objc_object_block_invoke, symObjAddr: 0x3E14, symBinAddr: 0x7E14, symSize: 0x1C }
+...
