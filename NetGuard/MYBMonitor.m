@@ -62,7 +62,7 @@ static NSString *AddressText(NSData *data,int *port){
  return nil;
 }
 static BOOL LocalOnly(NSString *a){return [a hasPrefix:@"127."]||[a isEqual:@"::1"]||[a isEqual:@"0.0.0.0"]||[a isEqual:@"::"]||[a hasPrefix:@"fe80:"];}
-static void Handle(void *source,CFDictionaryRef raw){
+static void HandleSource(void *source,CFDictionaryRef raw){
  NSDictionary *d=(__bridge NSDictionary *)raw;if(![d isKindOfClass:NSDictionary.class])return;
  if(!gLoggedKeys){
   gLoggedKeys=YES;NSMutableString *keys=[NSMutableString string];
@@ -126,8 +126,8 @@ void MYBMonitorSave(void){
  if([file writeToFile:path atomically:YES]){chmod(path.fileSystemRepresentation,0644);gDirtyM=NO;}
 }
 static void SourceAdded(void *source){
- gSetDesc(source,^(CFDictionaryRef d){Handle(source,d);});
- gSetCounts(source,^(CFDictionaryRef d){Handle(source,d);});
+ gSetDesc(source,^(CFDictionaryRef d){HandleSource(source,d);});
+ gSetCounts(source,^(CFDictionaryRef d){HandleSource(source,d);});
  if(gSetRemoved)gSetRemoved(source,^{
   NSNumber *k=@((unsigned long long)(uintptr_t)source);NSMutableDictionary *st=gSources[k];
   NSMutableDictionary *c=st[@"c"];if(c){c[@"Open"]=@NO;c[@"Last"]=@(NSDate.date.timeIntervalSince1970);gDirtyM=YES;}
