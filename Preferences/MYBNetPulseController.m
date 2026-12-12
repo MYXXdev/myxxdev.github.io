@@ -142,11 +142,12 @@ static void PulsePad(UIView *card,UIView *content,CGFloat pad){
  NSDictionary *minutes=haveFile&&[file[@"Minutes"] isKindOfClass:NSDictionary.class]?file[@"Minutes"]:@{},*hours=haveFile&&[file[@"Hours"] isKindOfClass:NSDictionary.class]?file[@"Hours"]:@{};
  long nowSeconds=(long)time(NULL),nowMinute=nowSeconds/60,nowHour=nowMinute/60;
  NSInteger n=self.rangeIndex==0?60:(self.rangeIndex==1?24:7);
- double wifi[60]={0},cell[60]={0};unsigned long long total[4]={0,0,0,0};
+ struct{double wifi[60],cell[60];unsigned long long total[4];}acc;memset(&acc,0,sizeof acc);
  void (^add)(NSInteger,id)=^(NSInteger slot,id value){
+  __typeof__(acc) *a=&acc;
   if(slot<0||slot>=n||![value isKindOfClass:NSArray.class]||[value count]!=4)return;
   unsigned long long v[4];for(int i=0;i<4;i++)v[i]=[[value objectAtIndex:i] unsignedLongLongValue];
-  wifi[slot]+=(double)(v[0]+v[1]);cell[slot]+=(double)(v[2]+v[3]);for(int i=0;i<4;i++)total[i]+=v[i];
+  a->wifi[slot]+=(double)(v[0]+v[1]);a->cell[slot]+=(double)(v[2]+v[3]);for(int i=0;i<4;i++)a->total[i]+=v[i];
  };
  if(self.rangeIndex==0){for(NSInteger i=0;i<n;i++)add(i,minutes[[NSString stringWithFormat:@"%ld",nowMinute-(n-1-i)]]);}
  else if(self.rangeIndex==1){for(NSInteger i=0;i<n;i++)add(i,hours[[NSString stringWithFormat:@"%ld",nowHour-(n-1-i)]]);}
@@ -155,13 +156,13 @@ static void PulsePad(UIView *card,UIView *content,CGFloat pad){
   for(NSString *key in hours){long day=(key.longLongValue*3600+zone)/86400;long age=today-day;if(age>=0&&age<n)add(n-1-age,hours[key]);}
  }
  NSMutableArray *w=[NSMutableArray arrayWithCapacity:n],*c=[NSMutableArray arrayWithCapacity:n];
- for(NSInteger i=0;i<n;i++){[w addObject:@(wifi[i])];[c addObject:@(cell[i])];}
+ for(NSInteger i=0;i<n;i++){[w addObject:@(acc.wifi[i])];[c addObject:@(acc.cell[i])];}
  self.chart.wifiValues=w;self.chart.cellValues=c;
  self.chart.leftText=self.rangeIndex==0?@"60 min ago":(self.rangeIndex==1?@"24 h ago":@"7 days ago");self.chart.rightText=@"now";
  self.chart.emptyText=haveFile?@"No traffic in this period":@"Collecting data, the first points appear within a minute";
- self.chart.accessibilityLabel=[NSString stringWithFormat:@"Usage graph. Wi-Fi %@ received, %@ sent. Cellular %@ received, %@ sent.",MYBBytesText((double)total[0]),MYBBytesText((double)total[1]),MYBBytesText((double)total[2]),MYBBytesText((double)total[3])];
- self.wifiTotal.text=[NSString stringWithFormat:@"Wi-Fi  ↓ %@  ↑ %@",MYBBytesText((double)total[0]),MYBBytesText((double)total[1])];
- self.cellTotal.text=[NSString stringWithFormat:@"Cellular  ↓ %@  ↑ %@",MYBBytesText((double)total[2]),MYBBytesText((double)total[3])];
+ self.chart.accessibilityLabel=[NSString stringWithFormat:@"Usage graph. Wi-Fi %@ received, %@ sent. Cellular %@ received, %@ sent.",MYBBytesText((double)acc.total[0]),MYBBytesText((double)acc.total[1]),MYBBytesText((double)acc.total[2]),MYBBytesText((double)acc.total[3])];
+ self.wifiTotal.text=[NSString stringWithFormat:@"Wi-Fi  ↓ %@  ↑ %@",MYBBytesText((double)acc.total[0]),MYBBytesText((double)acc.total[1])];
+ self.cellTotal.text=[NSString stringWithFormat:@"Cellular  ↓ %@  ↑ %@",MYBBytesText((double)acc.total[2]),MYBBytesText((double)acc.total[3])];
  [self.chart setNeedsDisplay];
 }
 - (void)tick{
