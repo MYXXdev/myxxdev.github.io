@@ -142,7 +142,7 @@ static void PulsePad(UIView *card,UIView *content,CGFloat pad){
  NSDictionary *minutes=haveFile&&[file[@"Minutes"] isKindOfClass:NSDictionary.class]?file[@"Minutes"]:@{},*hours=haveFile&&[file[@"Hours"] isKindOfClass:NSDictionary.class]?file[@"Hours"]:@{};
  long nowSeconds=(long)time(NULL),nowMinute=nowSeconds/60,nowHour=nowMinute/60;
  NSInteger n=self.rangeIndex==0?60:(self.rangeIndex==1?24:7);
- struct{double wifi[60],cell[60];unsigned long long total[4];}acc;memset(&acc,0,sizeof acc);
+ __block struct{double wifi[60],cell[60];unsigned long long total[4];}acc;memset(&acc,0,sizeof acc);
  void (^add)(NSInteger,id)=^(NSInteger slot,id value){
   __typeof__(acc) *a=&acc;
   if(slot<0||slot>=n||![value isKindOfClass:NSArray.class]||[value count]!=4)return;
