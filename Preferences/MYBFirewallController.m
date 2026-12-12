@@ -416,7 +416,7 @@ BOOL MYBShowRecentPicker(UIViewController *host,NSArray *hidden,void (^picked)(N
 - (void)rebuildMenu{
  self.title=@"Known Scam Patterns";
  NSArray *rows=[NSArray arrayWithObjects:
-  [NSDictionary dictionaryWithObjectsAndKeys:@"Scam Messages",@"title",@"Phishing, fake bank/Apple/USPS alerts, gift-card and crypto scams",@"detail",@"exclamationmark.shield.fill",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneRose],@"tone",MYB_MF_KEY_PATTERNS_JUNK,@"switch",nil],
+  [NSDictionary dictionaryWithObjectsAndKeys:@"Scam Messages",@"title",@"Phishing, fake bank and delivery alerts, gift-card and crypto scams",@"detail",@"exclamationmark.shield.fill",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneRose],@"tone",MYB_MF_KEY_PATTERNS_JUNK,@"switch",nil],
   [NSDictionary dictionaryWithObjectsAndKeys:@"Order & Shipping Confirmations",@"title",@"Off by default, so a real order or statement text is never deleted",@"detail",@"shippingbox.fill",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneBlue],@"tone",MYB_MF_KEY_PATTERNS_TRANSACTION,@"switch",nil],
   [NSDictionary dictionaryWithObjectsAndKeys:@"Promotional Texts",@"title",@"Opt-in marketing with “reply STOP” language",@"detail",@"tag.fill",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneViolet],@"tone",MYB_MF_KEY_PATTERNS_PROMOTION,@"switch",nil],nil];
  self.menuSections=[NSArray arrayWithObject:[NSDictionary dictionaryWithObjectsAndKeys:@"",@"title",rows,@"rows",
@@ -740,12 +740,12 @@ static NSString *MYBBLWhoText(NSDictionary *entry,BOOL call){
   [NSDictionary dictionaryWithObjectsAndKeys:@"Block International Numbers",@"title",@"Any number whose country code is not your own",@"detail",@"globe",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneBlue],@"tone",MYB_FW_KEY_INTL_BLOCK,@"switch",nil],nil];
  if(intlOn)[ruleRows addObject:[NSDictionary dictionaryWithObjectsAndKeys:@"International Action",@"title",MYBFWActionName([settings objectForKey:MYB_FW_KEY_INTL_ACTION]),@"value",@"globe.badge.chevron.backward",@"icon",@"chooseIntl",@"action",nil]];
  [ruleRows addObject:[NSDictionary dictionaryWithObjectsAndKeys:@"Number Ranges",@"title",ranges?[NSString stringWithFormat:@"%lu added",(unsigned long)ranges]:@"None yet",@"detail",@"number.square",@"icon",@"MYBFWRangesController",@"page",@"openPage",@"action",nil]];
- [ruleRows addObject:[NSDictionary dictionaryWithObjectsAndKeys:@"Notify Me",@"title",@"A banner when a call is blocked, or a notification if locked. Private Calls stay silent",@"detail",@"bell.badge.fill",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneAmber],@"tone",MYB_FW_KEY_NOTIFY_ON,@"switch",nil]];
+ [ruleRows addObject:[NSDictionary dictionaryWithObjectsAndKeys:@"Notify Me",@"title",@"Alerts you when a call is blocked. Private Calls stay silent",@"detail",@"bell.badge.fill",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneAmber],@"tone",MYB_FW_KEY_NOTIFY_ON,@"switch",nil]];
  BOOL junkCallersOn=[[settings objectForKey:MYB_FW_KEY_JUNKCALLERS_ON] boolValue];
- [ruleRows addObject:[NSDictionary dictionaryWithObjectsAndKeys:@"Known Scammers",@"title",@"Over a million confirmed spam callers, kept current by Automatic Updates",@"detail",@"phone.down.fill",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneRose],@"tone",MYB_FW_KEY_JUNKCALLERS_ON,@"switch",nil]];
+ [ruleRows addObject:[NSDictionary dictionaryWithObjectsAndKeys:@"Known Scammers",@"title",@"Over a million known spam callers, kept up to date automatically",@"detail",@"phone.down.fill",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneRose],@"tone",MYB_FW_KEY_JUNKCALLERS_ON,@"switch",nil]];
  if(junkCallersOn)[ruleRows addObject:[NSDictionary dictionaryWithObjectsAndKeys:@"Known Scammers Action",@"title",MYBFWActionName([settings objectForKey:MYB_FW_KEY_JUNKCALLERS_ACTION]),@"value",@"phone.down.circle",@"icon",@"chooseJunkCallers",@"action",nil]];
  if(junkCallersOn){
-  [ruleRows addObject:[NSDictionary dictionaryWithObjectsAndKeys:@"Community Reports",@"title",@"Numbers flagged by people and sources over time, including older reports. Some may have changed hands",@"detail",@"person.3.fill",@"icon",[NSNumber numberWithInteger:MYBToneAmber],@"tone",MYB_FW_KEY_JUNKREPORTED_ON,@"switch",nil]];
+  [ruleRows addObject:[NSDictionary dictionaryWithObjectsAndKeys:@"Community Reports",@"title",@"Numbers other people reported. Older reports may have changed hands",@"detail",@"person.3.fill",@"icon",[NSNumber numberWithInteger:MYBToneAmber],@"tone",MYB_FW_KEY_JUNKREPORTED_ON,@"switch",nil]];
   [ruleRows addObject:[NSDictionary dictionaryWithObjectsAndKeys:@"Check a Number",@"title",@"See whether a number is on the list",@"detail",@"magnifyingglass",@"icon",@"checkJunkNumber",@"action",nil]];
  }
 
@@ -757,8 +757,8 @@ static NSString *MYBBLWhoText(NSDictionary *entry,BOOL call){
   [NSDictionary dictionaryWithObjectsAndKeys:@"Allowed Senders",@"title",MYBMFEffective(MYBMessageFirewallFile(),MYB_MF_KEY_ALLOWED).count?[NSString stringWithFormat:@"%lu added",(unsigned long)MYBMFEffective(MYBMessageFirewallFile(),MYB_MF_KEY_ALLOWED).count]:@"None yet",@"detail",@"person.crop.circle.badge.checkmark",@"icon",@"MYBMFAllowedController",@"page",@"openPage",@"action",nil],
   [NSDictionary dictionaryWithObjectsAndKeys:@"Keyword Auto-Delete",@"title",keywords?[NSString stringWithFormat:@"%lu added",(unsigned long)keywords]:@"None yet",@"detail",@"text.badge.xmark",@"icon",@"MYBMFKeywordsController",@"page",@"openPage",@"action",nil],
   [NSDictionary dictionaryWithObjectsAndKeys:@"Known Scam Patterns",@"title",patternsJunkOn?@"Scam detector on":@"Off",@"detail",@"exclamationmark.shield.fill",@"icon",@"MYBMFPatternsController",@"page",@"openPage",@"action",nil],
-  [NSDictionary dictionaryWithObjectsAndKeys:@"Keep Message Text in Log",@"title",@"Off: the log still shows who and why, but never what the text said",@"detail",@"text.quote",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneBlue],@"tone",MYB_MF_KEY_LOGBODIES,@"switch",nil],
-  [NSDictionary dictionaryWithObjectsAndKeys:@"Notify Me",@"title",@"A brief on-screen alert when a text is blocked. Private Texts stay silent, on purpose",@"detail",@"bell.badge.fill",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneAmber],@"tone",MYB_MF_KEY_NOTIFY_ON,@"switch",nil],nil];
+  [NSDictionary dictionaryWithObjectsAndKeys:@"Keep Message Text in Log",@"title",@"Off: the log shows who and why, never the text",@"detail",@"text.quote",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneBlue],@"tone",MYB_MF_KEY_LOGBODIES,@"switch",nil],
+  [NSDictionary dictionaryWithObjectsAndKeys:@"Notify Me",@"title",@"Alerts you when a text is blocked. Private Texts stay silent",@"detail",@"bell.badge.fill",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneAmber],@"tone",MYB_MF_KEY_NOTIFY_ON,@"switch",nil],nil];
 
  self.menuSections=[NSArray arrayWithObjects:
   [NSDictionary dictionaryWithObjectsAndKeys:@"CALLS",@"title",topRows,@"rows",

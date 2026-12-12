@@ -369,7 +369,7 @@ static NSString *BypassFile(void){return MYBMobileFile(@"/var/mobile/Library/Pre
   @{@"title":@"PREVIEWS",@"rows":@[
    @{@"title":@"App Switcher Previews",@"detail":masked?[NSString stringWithFormat:@"%lu chosen",(unsigned long)masked]:@"None chosen",@"icon":@"rectangle.on.rectangle.slash",@"accent":@YES,@"tone":@(MYBToneBlue),@"action":@"previewApps"},
    @{@"title":@"Photos and Messages",@"detail":@"Private Album and Private Conversations are already covered when you leave them",@"icon":@"checkmark.circle",@"tone":@(MYBToneSlate)}],
-   @"footer":@"A chosen app shows a MYbloXX® One. cover instead of its content in the app switcher. This does not stop screenshots or screen recording, and it only works while MYbloXX® One. and the jailbreak are running."}];
+   @"footer":@"A chosen app shows a MYbloXX® One. cover instead of its content in the app switcher. This does not stop screenshots or screen recording, and it only works while MYbloXX® One. is running."}];
  [self.tableView reloadData];
 }
 - (void)viewWillAppear:(BOOL)animated{[super viewWillAppear:animated];[self rebuildMenu];}

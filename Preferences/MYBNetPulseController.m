@@ -200,7 +200,7 @@ static void PulsePad(UIView *card,UIView *content,CGFloat pad){
  if([state isEqual:@"enforcing"])return @{@"detail":[NSString stringWithFormat:@"Blocking %ld app%@ on Wi-Fi and cellular (%ld rules).",(long)apps,apps==1?@"":@"s",(long)rules],@"tone":@(MYBToneGreen),@"icon":@"checkmark.shield.fill"};
  if([state isEqual:@"idle"])return @{@"detail":@"Ready. No app is set to Off.",@"tone":@(MYBToneGreen),@"icon":@"checkmark.shield.fill"};
  if([state isEqual:@"paused"])return @{@"detail":[NSString stringWithFormat:@"Paused. %ld app%@ set to Off can reach the internet until you resume.",(long)offCount,offCount==1?@"":@"s"],@"tone":@(MYBToneAmber),@"icon":@"pause.circle.fill"};
- if([state isEqual:@"off-switch"])return @{@"detail":@"The emergency switch file is present, so nothing is blocked. Delete NetGuard.off to resume.",@"tone":@(MYBToneAmber),@"icon":@"exclamationmark.shield.fill"};
+ if([state isEqual:@"off-switch"])return @{@"detail":@"Net Guard was switched off by hand, so nothing is blocked. Delete NetGuard.off in the MYbloXXOne folder to turn it back on.",@"tone":@(MYBToneAmber),@"icon":@"exclamationmark.shield.fill"};
  if([state isEqual:@"partial"])return @{@"detail":[NSString stringWithFormat:@"%ld rule%@ applied, %ld refused by iOS. Send NetGuard.log from the MYbloXXOne folder to the developer.",(long)rules,rules==1?@"":@"s",(long)refused],@"tone":@(MYBToneAmber),@"icon":@"exclamationmark.shield.fill"};
  if([state isEqual:@"breaker"])return @{@"detail":@"Net Guard restarted too often and is resting for ten minutes. Nothing is blocked meanwhile.",@"tone":@(MYBToneRose),@"icon":@"exclamationmark.shield.fill"};
  if([state isEqual:@"too-many"])return @{@"detail":@"Too many rules were needed. Nothing is blocked. Set fewer apps to Off.",@"tone":@(MYBToneRose),@"icon":@"exclamationmark.shield.fill"};
@@ -212,7 +212,7 @@ static NSString *MYBConnPath(void){return MYBMobileFile(@"/var/mobile/Library/Pr
  NSDictionary *line=[self guardLine];NSInteger servers=(NSInteger)MYBServersRead().count;
  self.menuSections=@[
   @{@"title":@"NET GUARD",@"rows":@[
-   @{@"title":@"Disable Internet",@"detail":line[@"detail"],@"icon":line[@"icon"],@"accent":@YES,@"tone":line[@"tone"]},
+   @{@"title":@"Net Guard",@"detail":line[@"detail"],@"icon":line[@"icon"],@"accent":@YES,@"tone":line[@"tone"]},
    @{@"title":@"Pause Blocking",@"detail":@"Lets every app online again until you switch this off. Your App Controls choices are kept.",@"icon":@"pause.circle.fill",@"accent":@YES,@"tone":@(MYBToneAmber),@"switch":@"paused"}],
    @"footer":@"Net Guard asks iOS itself to drop every connection made for an app set to Off, and every address you block, on Wi-Fi and cellular. Choose per app in App Controls. Pause Blocking undoes all of it at once."},
   @{@"title":@"USAGE",@"rows":@[

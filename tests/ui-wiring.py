@@ -21,7 +21,7 @@ ad=modern[modern.index('- (NSArray *)adBlockExpandedRows{'):]
 for name in ['Blocking Mode','Custom Rules','In-App Ad Blocking','Protection Activity']:
     need(('@"title":@"%s"'%name) in ad,'the AdTrax bar holds '+name)
 need(ad.index('@"title":@"Blocking Mode"')<ad.index('@"title":@"Custom Rules"'),'Blocking Mode expands inline and Custom Rules follows it directly')
-for name in ['Disable Internet','Pause Blocking','App Usage','Connections','DNS Servers','Blocked Servers','This Network','Proxy Override','Keep Personal Hotspot Active']:
+for name in ['Net Guard','Pause Blocking','App Usage','Connections','DNS Servers','Blocked Servers','This Network','Proxy Override','Keep Personal Hotspot Active']:
     need(('@"title":@"%s"'%name) in netui,'Network screen row: '+name)
 for name in ['noXXX PIN','Supervision & Legacy Mode','Advanced Diagnostics']:
     need(('@"title":@"%s"'%name) in more.split('@interface MYBAdvancedSettingsController')[1],'Advanced Settings row: '+name)

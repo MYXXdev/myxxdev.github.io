@@ -336,10 +336,10 @@ static NSArray<NSDictionary *> *MYBDNSProviders(void){
  else if([state isEqual:@"error"]){line=[@"iOS refused. " stringByAppendingString:detail?:@""];icon=@"xmark.shield.fill";tone=MYBToneRose;}
  NSMutableArray *rows=[NSMutableArray array];
  for(NSDictionary *p in MYBDNSProviders())[rows addObject:@{@"title":p[@"name"],@"detail":p[@"detail"],@"icon":@"lock.shield.fill",@"accent":@YES,@"tone":@(MYBToneBlue),@"provider":p[@"short"],@"action":@"choose"}];
- [rows addObject:@{@"title":@"Your Own Server",@"detail":@"A DNS-over-HTTPS address you provide",@"icon":@"slider.horizontal.3",@"accent":@YES,@"tone":@(MYBToneViolet),@"provider":@"custom",@"action":@"choose"}];
+ [rows addObject:@{@"title":@"Your Own Server",@"detail":@"Your own secure DNS address",@"icon":@"slider.horizontal.3",@"accent":@YES,@"tone":@(MYBToneViolet),@"provider":@"custom",@"action":@"choose"}];
  self.menuSections=@[
   @{@"title":@"STATUS",@"rows":@[@{@"title":@"Encrypted DNS",@"detail":line,@"icon":icon,@"accent":@YES,@"tone":@(tone)}]},
-  @{@"title":@"CHOOSE A SERVER",@"rows":rows,@"footer":@"This asks iOS for the same setting a DNS profile creates, without installing a profile. Apps that use their own encrypted DNS ignore it. The existing DNS Profiles still work as before."},
+  @{@"title":@"CHOOSE A SERVER",@"rows":rows,@"footer":@"Works on every network and installs no profile. Apps that use their own encrypted DNS ignore it."},
   @{@"title":@"TURN OFF",@"rows":@[@{@"title":@"Use the Network’s DNS",@"detail":@"Removes the setting MYbloXX® One. made",@"icon":@"arrow.uturn.backward.circle.fill",@"accent":@YES,@"tone":@(MYBToneSlate),@"provider":@"off",@"action":@"choose"}]}];
  [self.tableView reloadData];
 }
