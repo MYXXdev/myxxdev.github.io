@@ -1,7 +1,6 @@
 #pragma once
 // Advanced > Connectivity and Extra Privacy Protection: one small preference file each, every switch OFF unless it was turned on.
-//   connectivity.plist   PerAppNetworkMenu   shows the stock per-app "Off / WLAN / WLAN & Cellular Data" controls in Settings
-//                        KeepHotspotActive   while Personal Hotspot has a connected device, holds a network-activity power assertion
+//   connectivity.plist   KeepHotspotActive   while Personal Hotspot has a connected device, holds a network-activity power assertion
 //   privacy.plist        RecentlyDeletedPrivacy  five taps on the Recently Deleted title in Photos
 //                        PrivateAlbum            five taps on Albums opens the Private Album
 //                        PrivateConversations    five taps on the Messages title opens the private list (Messages only)
@@ -10,7 +9,6 @@
 // restriction the system stored: the switches only decide whether the hooks act.
 #import <Foundation/Foundation.h>
 #import "MYBWebsiteRules.h"
-#define MYB_CONN_KEY_NETWORK_MENU @"PerAppNetworkMenu"
 #define MYB_CONN_KEY_HOTSPOT @"KeepHotspotActive"
 #define MYB_PRIV_KEY_DELETED @"RecentlyDeletedPrivacy"
 #define MYB_PRIV_KEY_ALBUM @"PrivateAlbum"
@@ -34,7 +32,6 @@ static inline NSString *MYBPrivPrefsFile(void){return MYBRuleFile(@"var/mobile/L
 // Call Firewall: its own file, never shared with Private Calls' privacy.plist.
 static inline NSString *MYBFirewallPrefsFile(void){return MYBRuleFile(@"var/mobile/Library/Preferences/one.myxxdev.mybloxx.firewall.plist");}
 // Written by the tweaks, read by Settings. Separate files per process so two processes never write the same one.
-static inline NSString *MYBNetAccessStatusFile(void){return MYBRuleFile(@"var/mobile/Library/Preferences/one.myxxdev.mybloxx.netaccess.status.plist");}
 static inline NSString *MYBHotspotStatusFile(void){return MYBRuleFile(@"var/mobile/Library/MYbloXXOne/HotspotStatus.plist");}
 static inline NSString *MYBHotspotLogFile(void){return MYBRuleFile(@"var/mobile/Library/MYbloXXOne/HotspotSessions.log");}
 static inline BOOL MYBConnFlag(NSDictionary *prefs,NSString *key){id value=[prefs objectForKey:key];return [value isKindOfClass:NSNumber.class]&&[value boolValue];}

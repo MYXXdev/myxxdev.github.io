@@ -7,7 +7,7 @@ case "${1:-}" in
   # The private caller baseline is the person's own data: kept on a plain removal (so a reinstall finds it), deleted only by an explicit purge.
   if [ "$1" = purge ]; then for ROOT in "" /var/jb; do rm -rf "$ROOT/usr/share/mybloxx-one/private" 2>/dev/null || :; done; fi
   # Owned services: unregister whatever is still loaded (prerm stopped them; this is for a removal that skipped prerm).
-  for label in one.myxxdev.mybloxx.appcontrol one.myxxdev.mybloxx.restore one.myxxdev.mybloxx.updates one.myxxdev.mybloxx.blockd one.myxxdev.mybloxx.pacd; do
+  for label in one.myxxdev.mybloxx.appcontrol one.myxxdev.mybloxx.restore one.myxxdev.mybloxx.updates one.myxxdev.mybloxx.blockd one.myxxdev.mybloxx.netguard one.myxxdev.mybloxx.pacd; do
    launchctl bootout "system/$label" >/dev/null 2>&1 || :
   done
   # What the person chose in the removal alert (written by prerm). Only the two wipe choices exist; anything else changes nothing here.

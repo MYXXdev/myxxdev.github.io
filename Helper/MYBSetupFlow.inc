@@ -70,7 +70,7 @@ static int MYBSetupApplyFlags(unsigned long long mask){
  {NSMutableDictionary *ads=[NSMutableDictionary dictionary];for(NSDictionary *e in MYBAdsCatalogue())ads[MYBAdsKey(e[@"module"])]=B(1);ok=MYBSetupWriteFlags(@"inappads.plist",ads)&&ok;}
  ok=MYBSetupWriteFlags(@"firewall.plist",@{MYB_FW_KEY_SWITCH:B(2),MYB_FW_KEY_JUNKCALLERS_ON:B(3),MYB_FW_KEY_JUNKREPORTED_ON:B(4),MYB_FW_KEY_NOTIFY_ON:B(5)})&&ok;
  ok=MYBSetupWriteFlags(@"msgfirewall.plist",@{MYB_MF_KEY_SWITCH:B(6),MYB_MF_KEY_NOTIFY_ON:B(7)})&&ok;
- ok=MYBSetupWriteFlags(@"connectivity.plist",@{MYB_CONN_KEY_NETWORK_MENU:B(8),MYB_CONN_KEY_HOTSPOT:B(9)})&&ok;
+ ok=MYBSetupWriteFlags(@"connectivity.plist",@{MYB_CONN_KEY_HOTSPOT:B(9)})&&ok;
  #undef B
  notify_post(MYB_FW_NOTIFY);notify_post(MYB_MF_NOTIFY);notify_post(MYB_CONN_NOTIFY);
  {int filter=MYBWriteAdsFilter();if(filter)logLine([NSString stringWithFormat:@"SETUP: loader filters could not be written (%d)",filter]);}

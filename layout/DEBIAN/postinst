@@ -238,6 +238,13 @@ if [ -f "$APP_CONTROL_DAEMON" ]; then
  launchctl bootout system/one.myxxdev.mybloxx.appcontrol >/dev/null 2>&1 || :
  launchctl bootstrap system "$APP_CONTROL_DAEMON" >/dev/null 2>&1 || :
 fi
+NET_GUARD="$PREFIX/usr/libexec/mybloxx-one-netguard"
+NET_GUARD_JOB="$PREFIX/Library/LaunchDaemons/one.myxxdev.mybloxx.netguard.plist"
+if [ -f "$NET_GUARD" ] && [ -f "$NET_GUARD_JOB" ]; then
+ chmod 0755 "$NET_GUARD" || :
+ launchctl bootout system/one.myxxdev.mybloxx.netguard >/dev/null 2>&1 || :
+ launchctl bootstrap system "$NET_GUARD_JOB" >/dev/null 2>&1 || :
+fi
 # Background services: a job is reported only if launchd now lists it. A short retry covers a job that is still loading.
 service_loaded() {
   for _try in 1 2 3; do
@@ -246,7 +253,7 @@ service_loaded() {
   done
   return 1
 }
-for ENTRY in "$PAC_DAEMON:one.myxxdev.mybloxx.pacd" "$DAEMON:one.myxxdev.mybloxx.restore" "$UPDATE_DAEMON:one.myxxdev.mybloxx.updates" "$BLOCK_JOB:one.myxxdev.mybloxx.blockd" "$APP_CONTROL_DAEMON:one.myxxdev.mybloxx.appcontrol"; do
+for ENTRY in "$PAC_DAEMON:one.myxxdev.mybloxx.pacd" "$DAEMON:one.myxxdev.mybloxx.restore" "$UPDATE_DAEMON:one.myxxdev.mybloxx.updates" "$BLOCK_JOB:one.myxxdev.mybloxx.blockd" "$APP_CONTROL_DAEMON:one.myxxdev.mybloxx.appcontrol" "$NET_GUARD_JOB:one.myxxdev.mybloxx.netguard"; do
   JOB_FILE="${ENTRY%%:*}"; JOB_LABEL="${ENTRY##*:}"
   if [ -f "$JOB_FILE" ] && ! service_loaded "$JOB_LABEL"; then
     warn "background service $JOB_LABEL could not be confirmed as loaded." "Background service ${JOB_LABEL##*.} is not running; Repair MYbloXX® One. or re-jailbreak may start it."

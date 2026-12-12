@@ -5,7 +5,7 @@
 #import "../Shared/MYBPrivateCallsStore.h"
 #import "MYBTips.h"
 #import <notify.h>
-// Network Settings: everything that changes how this iPhone connects. Per-App Network Access and Personal Hotspot are switches right here, then the DNS for the whole phone and your own proxy.
+// Network Settings: everything that changes how this iPhone connects. Network Pulse (live speed, usage graph, Net Guard) and App Network Choices open from here, Personal Hotspot is a switch, then the DNS for the whole phone and your own proxy.
 @interface MYBNetworkSettingsController : MYBMenuBase @end
 @implementation MYBNetworkSettingsController
 - (NSString *)heroTitle{return @"Network Settings";}
@@ -14,11 +14,11 @@ static NSString *MYBConnPath(void){return MYBMobileFile(@"/var/mobile/Library/Pr
 - (BOOL)flag:(NSString *)key{return MYBConnFlagInFile(MYBConnPath(),key);}
 - (void)rebuildMenu{
  self.title=@"Network Settings";
- NSMutableArray *rows=[NSMutableArray arrayWithObject:@{@"title":@"Per-App Network Access",@"detail":@"Choose Off, Wi-Fi or Wi-Fi & Cellular Data for each app, right here",@"icon":@"antenna.radiowaves.left.and.right",@"accent":@YES,@"tone":@(MYBToneBlue),@"switch":MYB_CONN_KEY_NETWORK_MENU}];
- if([self flag:MYB_CONN_KEY_NETWORK_MENU])[rows addObject:@{@"title":@"App Network Choices",@"detail":@"Off, Wi-Fi or Wi-Fi & Cellular Data for each app",@"icon":@"list.bullet.rectangle",@"tone":@(MYBToneBlue),@"page":@"MYBAppNetworkController"}];
+ NSMutableArray *rows=[NSMutableArray arrayWithObject:@{@"title":@"Network Pulse",@"detail":@"Live speed, Wi-Fi and cellular usage graph, Net Guard status",@"icon":@"waveform.path.ecg",@"accent":@YES,@"tone":@(MYBToneBlue),@"page":@"MYBNetPulseController",@"action":@"openPage"}];
+ [rows addObject:@{@"title":@"App Network Choices",@"detail":@"Off, Wi-Fi only or Wi-Fi & Data for each app",@"icon":@"list.bullet.rectangle",@"accent":@YES,@"tone":@(MYBToneBlue),@"page":@"MYBAppNetworkController",@"action":@"openPage"}];
  [rows addObject:@{@"title":@"Keep Personal Hotspot Active",@"detail":@"Keeps the hotspot awake while a device is connected and the iPhone is locked",@"icon":@"personalhotspot",@"accent":@YES,@"tone":@(MYBToneGreen),@"switch":MYB_CONN_KEY_HOTSPOT}];
  self.menuSections=@[
-  @{@"title":@"APPS AND HOTSPOT",@"rows":rows,@"footer":@"These use the iPhone’s own network controls, so the same three choices also show in iPhone Settings > Cellular (close and reopen Settings after turning it on). Turning Per-App Network Access off hides the list but keeps any choice you already made. Keep Personal Hotspot Active never turns the hotspot on or off."},
+  @{@"title":@"APPS AND HOTSPOT",@"rows":rows,@"footer":@"Off drops every connection of that app on Wi-Fi and cellular. Wi-Fi only and Wi-Fi & Data use the iPhone’s own cellular switch for the app. Keep Personal Hotspot Active never turns the hotspot on or off."},
   @{@"title":@"NETWORK",@"rows":@[
    @{@"title":@"DNS Profiles",@"detail":@"Choose the DNS for the whole iPhone",@"icon":@"globe",@"page":@"MYBDNSController",@"action":@"openPage"},
    @{@"title":@"Proxy Override",@"detail":@"Send web traffic through your own proxy",@"icon":@"network",@"page":@"MYBProxyOverrideController",@"action":@"openPage"}],
@@ -37,13 +37,6 @@ static NSString *MYBConnPath(void){return MYBMobileFile(@"/var/mobile/Library/Pr
 }
 - (void)toggleChanged:(MYBPrismSwitch *)toggle{
  NSString *key=toggle.key;if(!key.length)return;
- if([key isEqual:MYB_CONN_KEY_NETWORK_MENU]&&!toggle.on){
-  // Hiding the menu does not remove restrictions iOS already stored. Say so, and offer the way to review them first.
-  MYBShieldChoice(self,@"Hide Per-App Network Access?",@"Apps you set to Off or Wi-Fi only keep that restriction after the list is hidden, and you will not be able to see or change it here. Review them first if you are not sure.",nil,@"antenna.radiowaves.left.and.right",MYBToneBlue,@[
-   @{@"title":@"Review Apps",@"style":@"primary",@"handler":^{[self rebuildMenu];[self.navigationController pushViewController:[NSClassFromString(@"MYBAppNetworkController") new] animated:YES];}},
-   @{@"title":@"Turn Off Anyway",@"style":@"destructive",@"handler":^{[self commit:key on:NO];}},
-   @{@"title":@"Cancel",@"style":@"cancel",@"handler":^{[self rebuildMenu];}}]);return;
- }
  [self commit:key on:toggle.on];
 }
 - (void)commit:(NSString *)key on:(BOOL)on{

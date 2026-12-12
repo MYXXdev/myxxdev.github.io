@@ -14,7 +14,7 @@
 #import "MYBRecentPicker.h"
 #import <notify.h>
 // Advanced: features most people never need, kept off the main page. Every switch is OFF until it is turned on here.
-// Connectivity: Per-App Network Access and Keep Personal Hotspot Active. Extra Privacy Protection (Photos) has its own row on the main page.
+// Connectivity: Keep Personal Hotspot Active. Extra Privacy Protection (Photos) has its own row on the main page.
 static NSString *MYBPrivFile(void){return MYBMobileFile(@"/var/mobile/Library/Preferences/one.myxxdev.mybloxx.privacy.plist");}
 static NSArray *MYBPCEffectiveNow(void);
 // Saves one switch and tells the tweak. NO means nothing changed and the caller must show the previous state.

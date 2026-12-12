@@ -21,7 +21,7 @@ ad=modern[modern.index('- (NSArray *)adBlockExpandedRows{'):]
 for name in ['Blocking Mode','Custom Rules','In-App Ad Blocking','Protection Activity']:
     need(('@"title":@"%s"'%name) in ad,'the AdTrax bar holds '+name)
 need(ad.index('@"title":@"Blocking Mode"')<ad.index('@"title":@"Custom Rules"'),'Blocking Mode expands inline and Custom Rules follows it directly')
-for name in ['Per-App Network Access','Keep Personal Hotspot Active','DNS Profiles','Proxy Override']:
+for name in ['Network Pulse','Keep Personal Hotspot Active','DNS Profiles','Proxy Override']:
     need(('@"title":@"%s"'%name) in more.split('@interface MYBAdvancedSettingsController')[0],'Network Settings row: '+name)
 for name in ['noXXX PIN','Supervision & Legacy Mode']:
     need(('@"title":@"%s"'%name) in more.split('@interface MYBAdvancedSettingsController')[1],'Advanced Settings row: '+name)

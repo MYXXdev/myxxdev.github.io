@@ -88,8 +88,8 @@ NSArray<NSDictionary *> *MYBSelectableApps(void){
 }
 @end
 
-// ---- App Network Choices (Network Settings > Per-App Network Access) ---------------------------------------------------------------------
-// The same choice as iPhone Settings > Cellular > each app: Off, Wi-Fi, or Wi-Fi & Cellular Data. It is read and written through iOS's own telephony service
+// ---- App Network Choices (Network Settings > App Network Choices) ---------------------------------------------------------------------
+// The same choice as iPhone Settings > Cellular > each app: Off, Wi-Fi only, or Wi-Fi & Data. Wi-Fi only and Wi-Fi & Data are read and written through iOS's own telephony service
 // (CoreTelephonyClient getLocalPolicies / setLocalPolicies), exactly the calls the stock Cellular screen makes, so the iPhone does the restricting. Every change
 // is read back from iOS; a choice is only shown as changed once iOS reports it.
 static NSString *MYBNetDiag=@"";   // what the last lookup saw, shown on screen when the list is empty so a failure is never a mystery
@@ -136,7 +136,7 @@ static NSDictionary<NSString *,NSDictionary *> *MYBNetworkPoliciesOne(NSSet<NSSt
 }
 // iOS answers "Policy not found" for the whole request if any one app in it has no policy, so (like the stock Cellular screen) ask for one app at a time and keep the ones that answer.
 // iOS takes "Disable Internet" exactly as the stock screen sends it (cellular and Wi-Fi both Denied) but keeps only the cellular half, so the apps that are
-// Off are kept in one list (Shared/MYBNetOff.h) that the stock Cellular screen, this panel and the in-app library (MYBNetOff) all use.
+// Off are kept in one list (Shared/MYBNetOff.h) that this panel writes and Net Guard (the background service) enforces for the whole phone.
 static NSSet<NSString *> *MYBOffApps(void){return [NSSet setWithArray:MYBNetOffRead()];}
 static void MYBSetOff(NSString *bid,BOOL off){if(MYBNetOffSet(bid,off))notify_post(MYB_NETOFF_NOTIFY);}
 static NSDictionary<NSString *,NSDictionary *> *MYBNetworkPolicies(NSSet<NSString *> *ids){
@@ -303,8 +303,7 @@ static void MYBApplyNetworkChoice(NSString *bid,NSInteger choice,void(^done0)(BO
   typeof(self) me=weak;if(!me)return;
   if(ok){
    me.choices[bid]=@(choice);[me.tableView reloadData];
-   [me silentHelper:@[@"adsfilter"] completion:^(int rc){if(rc)MYBMessage(me,@"Saved, Not Applied Inside the App",[NSString stringWithFormat:@"Cellular is blocked, but MYbloXX® One. could not update which apps stay off Wi-Fi (error %d). Use Repair MYbloXX® One. and try again.",rc]);}];
-   if(choice==0)MYBMessage(me,@"Cellular Is Off Now",[NSString stringWithFormat:@"%@ can’t use cellular data now. Close it and open it once more so it also stays off Wi-Fi.",name]);
+   if(choice==0)MYBMessage(me,@"Cellular Is Off Now",[NSString stringWithFormat:@"%@ is switched off. If it can still reach the internet, close it and open it again.",name]);
    return;
   }
   [me reloadApps];

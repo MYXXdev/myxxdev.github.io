@@ -113,7 +113,7 @@ static void MYBDefaultsOutcome(NSString *origin,NSString *outcome,NSArray *excep
 //   firewall.plist     Call Screening on, with the known junk caller list in use
 //   msgfirewall.plist  Message Filter on (the junk-scam rules inside it are on by default)
 //   privacy.plist      Private Conversations, Private Album, Recently Deleted Privacy, each with its Face ID / passcode lock
-//   connectivity.plist Per-App Network Access and Keep Personal Hotspot Active
+//   connectivity.plist Keep Personal Hotspot Active
 static int MYBSeedFlags(NSString *name,NSArray<NSString *> *keys){
  NSString *file=MYBDataPath([@"/var/mobile/Library/Preferences/one.myxxdev.mybloxx." stringByAppendingString:name]);
  NSMutableDictionary *cur=[[NSDictionary dictionaryWithContentsOfFile:file] mutableCopy]?:[NSMutableDictionary dictionary];BOOL changed=NO;
@@ -133,9 +133,9 @@ static int MYBSeedFeatureDefaults(void){
  if((one=MYBSeedFlags(@"firewall.plist",@[MYB_FW_KEY_SWITCH,MYB_FW_KEY_JUNKCALLERS_ON])))rc=one;
  if((one=MYBSeedFlags(@"msgfirewall.plist",@[MYB_MF_KEY_SWITCH])))rc=one;
  if((one=MYBSeedPrivateDefaults()))rc=one;
- if((one=MYBSeedFlags(@"connectivity.plist",@[MYB_CONN_KEY_NETWORK_MENU,MYB_CONN_KEY_HOTSPOT])))rc=one;
+ if((one=MYBSeedFlags(@"connectivity.plist",@[MYB_CONN_KEY_HOTSPOT])))rc=one;
  notify_post(MYB_FW_NOTIFY);notify_post(MYB_MF_NOTIFY);notify_post(MYB_CONN_NOTIFY);
- logLine(rc?[NSString stringWithFormat:@"DEFAULTS: some feature defaults could not be written (%d)",rc]:@"DEFAULTS: Call Screening, Message Filter, private items with their locks, Per-App Network Access and Keep Hotspot Active are on");
+ logLine(rc?[NSString stringWithFormat:@"DEFAULTS: some feature defaults could not be written (%d)",rc]:@"DEFAULTS: Call Screening, Message Filter, private items with their locks and Keep Hotspot Active are on");
  return rc;
 }
 // Applies the shipped-on supervision AFTER the baseline is in place. Failure never affects protection: it is logged with its code and reported as an exception.

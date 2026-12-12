@@ -97,7 +97,7 @@ case "${1:-}" in
   esac
   # Actual removal: stop writers and the App Control recovery loop, then detach MYbloXX's own configuration.
   # Upgrades (argument "upgrade") never enter this branch: settings and activation are retained.
-  for label in one.myxxdev.mybloxx.appcontrol one.myxxdev.mybloxx.restore one.myxxdev.mybloxx.updates one.myxxdev.mybloxx.blockd one.myxxdev.mybloxx.pacd; do
+  for label in one.myxxdev.mybloxx.appcontrol one.myxxdev.mybloxx.restore one.myxxdev.mybloxx.updates one.myxxdev.mybloxx.blockd one.myxxdev.mybloxx.netguard one.myxxdev.mybloxx.pacd; do
    launchctl bootout "system/$label" >/dev/null 2>&1 || :
   done
   if [ -z "$MYB_HELPER" ]; then

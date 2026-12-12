@@ -5,7 +5,7 @@ MYbloXX® One. working archive (`dataplus/` and `wao/`), so the package can be a
 
 | Folder | Ships as | What it does | Author |
 |---|---|---|---|
-| `DataPlus/` | `MYbloXX.dylib` (filter: com.apple.UIKit) | Hooks `CUTTelephonyManager` so cellular fast dormancy stays disabled, and `UIDevice`, `NSURLSessionConfiguration`, `NSURLSessionTask` and `_NSHTTPConnectionInfo` to keep connections from idling | MYXXdev™ |
+| `DataPlus/` (original, kept for reference; the shipped build is `Companions/MYBDataPlus`, the same code without the China-region `UIDevice` hook) | `MYbloXX.dylib` (filter: com.apple.UIKit) | Hooks `CUTTelephonyManager` so cellular fast dormancy stays disabled, and `UIDevice`, `NSURLSessionConfiguration`, `NSURLSessionTask` and `_NSHTTPConnectionInfo` to keep connections from idling | MYXXdev™ |
 | `WiFiAlwaysOn/` | `MYbloXX-WAO.dylib` (filter: com.apple.springboard) | Hooks `SBControlCenterSystemAgent` and `SBWiFiManager` so SpringBoard reports Wi-Fi as powered | MYXXdev™ |
 
 ## Authorship and licence
