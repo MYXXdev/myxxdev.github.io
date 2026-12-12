@@ -2,6 +2,7 @@
 #import "MYBDesign.h"
 #import "../Shared/MYBNetOff.h"
 #import "../Shared/MYBNetCounters.h"
+#import "../Shared/MYBNetMonitor.h"
 #import <notify.h>
 #import <QuartzCore/QuartzCore.h>
 
@@ -210,6 +211,11 @@ static void PulsePad(UIView *card,UIView *content,CGFloat pad){
    @{@"title":@"Disable Internet",@"detail":line[@"detail"],@"icon":line[@"icon"],@"accent":@YES,@"tone":line[@"tone"]},
    @{@"title":@"Pause Blocking",@"detail":@"Lets every app online again until you switch this off. Your choices are kept.",@"icon":@"pause.circle.fill",@"accent":@YES,@"tone":@(MYBToneAmber),@"switch":@"paused"}],
    @"footer":@"Net Guard asks iOS itself to drop every connection made for an app set to Off, on Wi-Fi and cellular. If anything ever goes wrong, Pause Blocking undoes all of it at once."},
+  @{@"title":@"TOOLS",@"rows":@[
+   @{@"title":@"Apps",@"detail":@"Which apps used how much, on Wi-Fi and on cellular",@"icon":@"chart.bar.xaxis",@"accent":@YES,@"tone":@(MYBToneViolet),@"page":@"MYBNetAppsController",@"action":@"openPage"},
+   @{@"title":@"Connections",@"detail":@"What each app connected to, open now and recent",@"icon":@"point.3.connected.trianglepath.dotted",@"accent":@YES,@"tone":@(MYBToneBlue),@"page":@"MYBNetConnectionsController",@"action":@"openPage"},
+   @{@"title":@"This Network",@"detail":@"Devices on the Wi-Fi you are joined to",@"icon":@"wifi.router.fill",@"accent":@YES,@"tone":@(MYBToneGreen),@"page":@"MYBNetLanController",@"action":@"openPage"},
+   @{@"title":@"Blocked Servers",@"detail":MYBServersRead().count?[NSString stringWithFormat:@"%lu blocked for every app",(unsigned long)MYBServersRead().count]:@"Stop every app from reaching an address or website",@"icon":@"server.rack",@"accent":@YES,@"tone":@(MYBToneRose),@"page":@"MYBNetServersController",@"action":@"openPage"}]},
   @{@"title":@"APPS",@"rows":@[
    @{@"title":@"App Network Choices",@"detail":offCount?[NSString stringWithFormat:@"%ld app%@ set to Off",(long)offCount,offCount==1?@"":@"s"]:@"Off, Wi-Fi only or Wi-Fi & Data for each app",@"icon":@"list.bullet.rectangle",@"accent":@YES,@"tone":@(MYBToneBlue),@"page":@"MYBAppNetworkController",@"action":@"openPage"}],
    @"footer":@"The graph counts only how many bytes went over Wi-Fi and cellular. It does not know which app or website they belong to, and nothing leaves this iPhone."}];

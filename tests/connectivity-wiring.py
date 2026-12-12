@@ -11,6 +11,9 @@ need('sf_isChina' not in tw and 'SettingsGate' not in tw and 'com.apple.Preferen
 need('sf_isChina' not in R('Companions/MYBDataPlus/Tweak.xm') and 'CUTTelephonyManager' in R('Companions/MYBDataPlus/Tweak.xm'),'Data+ is rebuilt from source without the China-region hook')
 need(not (root/'Companions/MYBNetOff').exists() and 'MYBNetOff' not in R('Makefile'),'the in-app Off library is gone')
 need('MYBNetPulseController' in R('Preferences/Makefile') and 'MYBNetCounters.h' in R('NetGuard/main.m') and 'MYBNetPausedRead' in R('NetGuard/main.m'),'Network Pulse and the traffic sampler are wired')
+need('MYBNetToolsControllers.m' in R('Preferences/Makefile') and 'MYBMonitor.m' in R('NetGuard/Makefile') and 'MYBLan.m' in R('NetGuard/Makefile') and 'MYBMonitorStart' in R('NetGuard/main.m'),'monitor, connections, network scan and blocked servers are wired')
+for cls in ('MYBNetAppsController','MYBNetConnectionsController','MYBNetLanController','MYBNetServersController'):
+    need('@interface '+cls in R('Preferences/MYBNetToolsControllers.m') and cls in R('Preferences/MYBNetPulseController.m'),cls+' exists and is opened from Network Pulse')
 need('MobileGestalt' not in tw.replace('MobileGestalt, the device region','').replace('//',''),'no MobileGestalt override')
 need('isEqual:@"com.apple.springboard"' in tw and 'startHotspotWatcher' in tw,'hotspot watcher only in SpringBoard')
 need('NetworkClientActive' in tw and 'TimeoutSeconds' in tw,'self-expiring assertion')

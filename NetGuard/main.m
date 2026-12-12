@@ -15,6 +15,13 @@
 #import <CommonCrypto/CommonDigest.h>
 #import "../Shared/MYBNetOff.h"
 #import "../Shared/MYBNetCounters.h"
+#import "../Shared/MYBNetMonitor.h"
+#import "MYBMonitor.h"
+#import "MYBLan.h"
+#import <netdb.h>
+#import <sys/socket.h>
+#import <netinet/in.h>
+#import <arpa/inet.h>
 
 static dispatch_queue_t gQ;
 static id gSession;
@@ -31,8 +38,9 @@ static void Log(NSString *format,...){
  if(all.length>49152)[all replaceBytesInRange:NSMakeRange(0,all.length-32768) withBytes:NULL length:0];
  [all writeToFile:path atomically:YES];
 }
+static NSUInteger gServerRules,gServerRefused;
 static void WriteStatus(NSString *state,NSUInteger apps,NSUInteger rules,NSUInteger refused){
- NSDictionary *d=@{@"State":state,@"Apps":@(apps),@"Rules":@(rules),@"Refused":@(refused),@"Time":@(NSDate.date.timeIntervalSince1970)};
+ NSDictionary *d=@{@"State":state,@"Apps":@(apps),@"Rules":@(rules),@"Refused":@(refused),@"ServerRules":@(gServerRules),@"ServerRefused":@(gServerRefused),@"Time":@(NSDate.date.timeIntervalSince1970)};
  [d writeToFile:DataFile(@"NetGuard.status.plist") atomically:YES];
 }
 
@@ -121,6 +129,73 @@ static NSUInteger RemoveAllRules(void){
  if([gSession respondsToSelector:apply])((BOOL(*)(id,SEL))objc_msgSend)(gSession,apply);
  gLastPlan=nil;return 1;
 }
+
+// ---- blocked servers ---------------------------------------------------------------------------------------------------------------------
+// The list of servers the person blocked (an address, a range or a host name) becomes drop rules for every app. A host name is looked up and every address
+// it has is blocked, and looked up again every fifteen minutes; where the system also offers a rule by name, that rule is added too.
+static NSMutableDictionary<NSString *,NSDictionary *> *gResolved; // host -> {t:time, a:[addresses]}
+static NSArray<NSString *> *ResolveHost(NSString *host){
+ if(!gResolved)gResolved=[NSMutableDictionary dictionary];
+ NSDictionary *hit=gResolved[host];double now=NSDate.date.timeIntervalSince1970;
+ if(hit&&now-[hit[@"t"] doubleValue]<900)return hit[@"a"];
+ __block NSMutableArray *out=[NSMutableArray array];dispatch_semaphore_t done=dispatch_semaphore_create(0);
+ dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{
+  struct addrinfo hints;memset(&hints,0,sizeof hints);hints.ai_socktype=SOCK_STREAM;struct addrinfo *res=NULL;
+  if(getaddrinfo(host.UTF8String,NULL,&hints,&res)==0){
+   for(struct addrinfo *p=res;p;p=p->ai_next){
+    char buf[INET6_ADDRSTRLEN]={0};
+    if(p->ai_family==AF_INET)inet_ntop(AF_INET,&((struct sockaddr_in *)p->ai_addr)->sin_addr,buf,sizeof buf);
+    else if(p->ai_family==AF_INET6)inet_ntop(AF_INET6,&((struct sockaddr_in6 *)p->ai_addr)->sin6_addr,buf,sizeof buf);
+    if(buf[0]&&![out containsObject:@(buf)])[out addObject:@(buf)];
+   }
+   freeaddrinfo(res);
+  }
+  dispatch_semaphore_signal(done);
+ });
+ if(dispatch_semaphore_wait(done,dispatch_time(DISPATCH_TIME_NOW,5*NSEC_PER_SEC))!=0){Log(@"looking up %@ took too long: using the last answer",host);return hit?hit[@"a"]:@[];}
+ if(!out.count&&hit)return hit[@"a"];
+ gResolved[host]=@{@"t":@(now),@"a":[out copy]};return out;
+}
+// The kind of value the system's address rule takes: 0 = not offered, 1 = text address + prefix, 2 = socket address + prefix.
+static int AddressRuleKind(Class conditionClass,SEL sel){
+ Method m=class_getClassMethod(conditionClass,sel);if(!m)return 0;
+ char *a2=method_copyArgumentType(m,2),*a3=method_copyArgumentType(m,3);int kind=0;
+ if(a2&&a3&&a2[0]=='@'&&strchr("CSIQLcsiq",a3[0]))kind=1;
+ else if(a2&&a3&&a2[0]=='^'&&strchr("CSIQLcsiq",a3[0]))kind=2;
+ free(a2);free(a3);return kind;
+}
+// Returns the conditions (one array per rule) for the blocked servers.
+static NSArray *ServerRules(Class conditionClass,NSUInteger *failed){
+ NSArray *servers=MYBServersRead();if(!servers.count)return @[];
+ SEL addrSel=NSSelectorFromString(@"remoteAddress:prefix:"),domainSel=NSSelectorFromString(@"domain:");
+ int kind=AddressRuleKind(conditionClass,addrSel);
+ if(!kind){DumpOnce(conditionClass,@"NEPolicyCondition");Log(@"blocked servers: this iOS has no rule by remote address (%lu servers not applied)",(unsigned long)servers.count);*failed+=servers.count;return @[];}
+ BOOL haveDomain=[conditionClass respondsToSelector:domainSel];
+ NSMutableArray *rules=[NSMutableArray array];NSMutableOrderedSet *addresses=[NSMutableOrderedSet orderedSet];
+ for(NSString *entry in servers){
+  int k=0,prefix=0;NSString *clean=MYBServerClean(entry,&k,&prefix);if(!clean){(*failed)++;continue;}
+  if(k==1){
+   for(NSString *a in ResolveHost(clean))[addresses addObject:a];
+   if(haveDomain){id c=((id(*)(id,SEL,id))objc_msgSend)(conditionClass,domainSel,clean);if(c)[rules addObject:@[c]];}
+  }else [addresses addObject:clean];
+ }
+ for(NSString *entry in addresses){
+  int k=0,prefix=0;NSString *clean=MYBServerClean(entry,&k,&prefix);if(!clean){(*failed)++;continue;}
+  NSString *address=[clean containsString:@"/"]?[clean substringToIndex:[clean rangeOfString:@"/"].location]:clean;
+  id c=nil;
+  @try{
+   if(kind==1)c=((id(*)(id,SEL,id,NSUInteger))objc_msgSend)(conditionClass,addrSel,address,(NSUInteger)prefix);
+   else{
+    struct sockaddr_storage ss;memset(&ss,0,sizeof ss);
+    if(k==4){struct sockaddr_in *s=(struct sockaddr_in *)&ss;s->sin_len=sizeof *s;s->sin_family=AF_INET;inet_pton(AF_INET,address.UTF8String,&s->sin_addr);}
+    else{struct sockaddr_in6 *s=(struct sockaddr_in6 *)&ss;s->sin6_len=sizeof *s;s->sin6_family=AF_INET6;inet_pton(AF_INET6,address.UTF8String,&s->sin6_addr);}
+    c=((id(*)(id,SEL,void *,NSUInteger))objc_msgSend)(conditionClass,addrSel,&ss,(NSUInteger)prefix);
+   }
+  }@catch(NSException *e){Log(@"blocked servers: rule for %@ raised %@",entry,e.name);}
+  if(c)[rules addObject:@[c]];else (*failed)++;
+ }
+ return rules;
+}
 static void Rebuild(void){
  NSString *flag=DataFile(@"NetGuard.off");
  if([NSFileManager.defaultManager fileExistsAtPath:flag]){
@@ -144,12 +219,23 @@ static void Rebuild(void){
   [offApps addObject:bundle];[uuids unionOrderedSet:mine];
  }
  if(uuids.count>400){Log(@"too many rules (%lu): none applied",(unsigned long)uuids.count);WriteStatus(@"too-many",offApps.count,0,uuids.count);return;}
- NSArray *sorted=[uuids.array sortedArrayUsingSelector:@selector(compare:)];NSString *plan=[sorted componentsJoinedByString:@","];
+ NSArray *sorted=[uuids.array sortedArrayUsingSelector:@selector(compare:)];
+ NSUInteger serverFailed=0;NSArray *serverRules=ServerRules(conditionClass,&serverFailed);
+ NSMutableString *plan=[[sorted componentsJoinedByString:@","] mutableCopy];[plan appendFormat:@"|%lu|%lu|",(unsigned long)serverRules.count,(unsigned long)serverFailed];
+ for(NSString *host in gResolved.allKeys)[plan appendFormat:@"%@=%@;",host,[gResolved[host][@"a"] componentsJoinedByString:@","]];
+ for(NSString *entry in MYBServersRead())[plan appendFormat:@"%@,",entry];
  unsigned char digest[CC_SHA256_DIGEST_LENGTH];CC_SHA256(plan.UTF8String,(CC_LONG)strlen(plan.UTF8String),digest);
  NSMutableString *hash=[NSMutableString string];for(int i=0;i<CC_SHA256_DIGEST_LENGTH;i++)[hash appendFormat:@"%02x",digest[i]];
  if([hash isEqual:gLastPlan])return;
  RemoveAllRules();
- NSUInteger added=0,failed=0;
+ NSUInteger added=0,failed=0,serverAdded=0;
+ for(NSArray *conditions in serverRules){
+  id result=((id(*)(id,SEL))objc_msgSend)(resultClass,dropSel);
+  id policy=result?((id(*)(id,SEL,uint32_t,id,id))objc_msgSend)([policyClass alloc],initSel,10,result,conditions):nil;
+  uint32_t policyID=policy?((uint32_t(*)(id,SEL,id))objc_msgSend)(gSession,addSel,policy):0;
+  if(policyID)serverAdded++;else serverFailed++;
+ }
+ gServerRules=serverAdded;gServerRefused=serverFailed;
  for(NSString *text in sorted){
   NSUUID *uuid=[[NSUUID alloc] initWithUUIDString:text];if(!uuid){failed++;continue;}
   id condition=((id(*)(id,SEL,id))objc_msgSend)(conditionClass,condSel,uuid);
@@ -160,11 +246,11 @@ static void Rebuild(void){
   uint32_t policyID=((uint32_t(*)(id,SEL,id))objc_msgSend)(gSession,addSel,policy);
   if(policyID)added++;else failed++;
  }
- BOOL applied=sorted.count==0?YES:([gSession respondsToSelector:applySel]?((BOOL(*)(id,SEL))objc_msgSend)(gSession,applySel):NO);
- Log(@"apps off: %@ | rules added %lu refused %lu | applied %d",[offApps componentsJoinedByString:@","],(unsigned long)added,(unsigned long)failed,applied);
- if(!applied||failed){DumpOnce(sessionClass,@"NEPolicySession");DumpOnce(policyClass,@"NEPolicy");}
- gLastPlan=(applied&&!failed)?hash:nil; // an incomplete plan is tried again at the next change
- WriteStatus(!applied?@"apply-failed":(failed?@"partial":(sorted.count?@"enforcing":@"idle")),offApps.count,added,failed);
+ BOOL applied=(sorted.count+serverAdded)==0?YES:([gSession respondsToSelector:applySel]?((BOOL(*)(id,SEL))objc_msgSend)(gSession,applySel):NO);
+ Log(@"apps off: %@ | rules added %lu refused %lu | server rules added %lu refused %lu | applied %d",[offApps componentsJoinedByString:@","],(unsigned long)added,(unsigned long)failed,(unsigned long)serverAdded,(unsigned long)serverFailed,applied);
+ if(!applied||failed||serverFailed){DumpOnce(sessionClass,@"NEPolicySession");DumpOnce(policyClass,@"NEPolicy");}
+ gLastPlan=(applied&&!failed&&!serverFailed)?hash:nil; // an incomplete plan is tried again at the next change
+ WriteStatus(!applied?@"apply-failed":((failed||serverFailed)?@"partial":((sorted.count||serverAdded)?@"enforcing":@"idle")),offApps.count,added,failed);
 }
 
 
@@ -226,15 +312,19 @@ int main(int argc,char **argv){
   Log(@"started");
   int token=0;
   notify_register_dispatch(MYB_NETOFF_NOTIFY,&token,gQ,^(int t){(void)t;Rebuild();});
+  int tServers=0,tLan=0;
+  notify_register_dispatch(MYB_SERVERS_NOTIFY,&tServers,gQ,^(int t){(void)t;Rebuild();});
+  notify_register_dispatch(MYB_LAN_SCAN_NOTIFY,&tLan,gQ,^(int t){(void)t;@autoreleasepool{MYBLanScan(^(NSString *line){Log(@"%@",line);});}});
   int t2=0,t3=0;
   notify_register_dispatch("com.apple.mobile.application_installed",&t2,gQ,^(int t){(void)t;Rebuild();});
   notify_register_dispatch("com.apple.LaunchServices.ApplicationsChanged",&t3,gQ,^(int t){(void)t;Rebuild();});
   Schedule();
   LoadHistory();SampleTraffic();
+  MYBMonitorStart(gQ,^(NSString *line){Log(@"%@",line);});
   dispatch_source_t sampler=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,0,gQ);
   dispatch_source_set_timer(sampler,dispatch_time(DISPATCH_TIME_NOW,30*NSEC_PER_SEC),30*NSEC_PER_SEC,10*NSEC_PER_SEC);
   static int ticks;
-  dispatch_source_set_event_handler(sampler,^{@autoreleasepool{SampleTraffic();if(++ticks%2==0)SaveHistory();}});
+  dispatch_source_set_event_handler(sampler,^{@autoreleasepool{SampleTraffic();if(++ticks%2==0){SaveHistory();MYBMonitorSave();}}});
   dispatch_resume(sampler);
   // A quiet check twice a minute covers a list or switch file that changed without a notification.
   static time_t listTime,flagTime;listTime=FileTime(MYBNetOffFile());flagTime=FileTime(DataFile(@"NetGuard.off"));
@@ -245,6 +335,10 @@ int main(int argc,char **argv){
    if(a!=listTime||b!=flagTime){listTime=a;flagTime=b;Rebuild();}
   }});
   dispatch_resume(timer);
+  dispatch_source_t hostTimer=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,0,gQ);
+  dispatch_source_set_timer(hostTimer,dispatch_time(DISPATCH_TIME_NOW,900*NSEC_PER_SEC),900*NSEC_PER_SEC,60*NSEC_PER_SEC);
+  dispatch_source_set_event_handler(hostTimer,^{@autoreleasepool{Rebuild();}});
+  dispatch_resume(hostTimer);
   dispatch_main();
  }
 }
