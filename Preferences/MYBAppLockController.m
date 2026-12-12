@@ -5,6 +5,7 @@
 #import <notify.h>
 #import <dlfcn.h>
 #import "../Shared/MYBConnectivity.h"
+#import "../Shared/MYBNetOff.h"
 #import "../Shared/MYBBiometry.h"
 #import "../Shared/MYBAppLockState.h"
 // App Lock & Previews (and the app picker it shares with Notification Privacy). Every switch starts OFF and no app is selected until the person chooses one.

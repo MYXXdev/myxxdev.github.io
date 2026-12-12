@@ -22,6 +22,10 @@
 #import "CallPill.h"
 #import "../../Shared/MYBNetOff.h"
 #import <spawn.h>
+#import <objc/message.h>
+#import <errno.h>
+#import <unistd.h>
+#import <signal.h>
 #import <sys/wait.h>
 extern char **environ;
 #import "../../Shared/MYBMessageFirewallList.h"
