@@ -18,6 +18,8 @@
 #import "../Shared/MYBNetMonitor.h"
 #import "MYBMonitor.h"
 #import "MYBLan.h"
+#import "MYBDNS.h"
+#import "../Shared/MYBDNSServer.h"
 #import <netdb.h>
 #import <sys/socket.h>
 #import <netinet/in.h>
@@ -310,9 +312,14 @@ int main(int argc,char **argv){
   }
   dlopen("/System/Library/Frameworks/NetworkExtension.framework/NetworkExtension",RTLD_NOW);
   Log(@"started");
+  { // The folder holds the lists and requests Settings writes, so it belongs to the mobile user.
+   NSString *dir=DataFile(@"x").stringByDeletingLastPathComponent;[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:NULL];
+   chown(dir.fileSystemRepresentation,501,501);chmod(dir.fileSystemRepresentation,0755);
+  }
   int token=0;
   notify_register_dispatch(MYB_NETOFF_NOTIFY,&token,gQ,^(int t){(void)t;Rebuild();});
-  int tServers=0,tLan=0;
+  int tServers=0,tLan=0,tDNS=0;
+  notify_register_dispatch(MYB_DNS_SERVER_NOTIFY,&tDNS,gQ,^(int t){(void)t;@autoreleasepool{MYBDNSServerApply(^(NSString *line){Log(@"%@",line);});}});
   notify_register_dispatch(MYB_SERVERS_NOTIFY,&tServers,gQ,^(int t){(void)t;Rebuild();});
   notify_register_dispatch(MYB_LAN_SCAN_NOTIFY,&tLan,gQ,^(int t){(void)t;@autoreleasepool{MYBLanScan(^(NSString *line){Log(@"%@",line);});}});
   int t2=0,t3=0;
@@ -321,6 +328,10 @@ int main(int argc,char **argv){
   Schedule();
   LoadHistory();SampleTraffic();
   MYBMonitorStart(gQ,^(NSString *line){Log(@"%@",line);});
+  dispatch_source_t dnsTimer=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,0,gQ);
+  dispatch_source_set_timer(dnsTimer,dispatch_time(DISPATCH_TIME_NOW,8*NSEC_PER_SEC),10*NSEC_PER_SEC,3*NSEC_PER_SEC);
+  dispatch_source_set_event_handler(dnsTimer,^{@autoreleasepool{MYBDNSPoll(^(NSString *line){Log(@"%@",line);});}});
+  dispatch_resume(dnsTimer);
   dispatch_source_t sampler=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,0,gQ);
   dispatch_source_set_timer(sampler,dispatch_time(DISPATCH_TIME_NOW,30*NSEC_PER_SEC),30*NSEC_PER_SEC,10*NSEC_PER_SEC);
   static int ticks;

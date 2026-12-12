@@ -7,6 +7,7 @@
 #import "../Shared/MYBWebsiteRules.h"
 #import "../Shared/MYBRuleStore.h"
 #import "../Shared/MYBDiagSession.h"
+#import "../Shared/MYBDNSWatch.h"
 // Activity: what MYbloXX® One. blocked in the last 24 hours (and, while "Watch everything" is on, what it allowed), broken down by app.
 // Apps first: tap an app to see its domains, tap a domain to allow or block it. Everything stays on this iPhone and clears itself.
 // Allowed domains go straight out and never pass through MYbloXX® One., so they are only listed while Watch everything is on.
@@ -29,6 +30,11 @@ static NSString *ActTimes(NSInteger n){return [NSString stringWithFormat:@"%ld %
 // @"allowed-rule" | @"blocked-rule" | @"allowed" | @"blocked": the person’s own rules win, otherwise what was seen most.
 static NSString *ActStatus(NSString *host,NSInteger blocked,NSInteger allowed,NSArray *allowRules,NSArray *blockRules){
  if(ActHostIn(host,allowRules))return @"allowed-rule";if(ActHostIn(host,blockRules))return @"blocked-rule";return allowed>blocked?@"allowed":@"blocked";
+}
+// True while the DNS watch (Network Pulse > Record Allowed Lookups) is on and has been heard from: allowed names then arrive on their own.
+static BOOL ActDNSWatching(void){
+ if(!MYBDNSWatchOn())return NO;NSDictionary *d=[NSDictionary dictionaryWithContentsOfFile:MYBDNSStatusFile()];NSString *state=[d isKindOfClass:NSDictionary.class]?d[@"State"]:nil;
+ return [state isEqual:@"watching"]||[state isEqual:@"quiet"];
 }
 static BOOL ActIsAllowedStatus(NSString *s){return [s hasPrefix:@"allowed"];}
 static NSString *ActStatusText(NSString *s){return [s isEqual:@"allowed-rule"]?@"Allowed by you":[s isEqual:@"blocked-rule"]?@"Blocked by you":ActIsAllowedStatus(s)?@"Allowed":@"Blocked";}
@@ -169,7 +175,7 @@ static NSString *ActStatusText(NSString *s){return [s isEqual:@"allowed-rule"]?@
   NSInteger b=[c[@"b"] integerValue],a=[c[@"a"] integerValue];if((mode==1&&!b)||(mode==2&&!a))continue;
   [rows addObject:[self domainRow:h blocked:b allowed:a app:nil]];
  }
- if(!rows.count)rows=[@[@{@"title":q.length?@"No match":(mode==2?@"Nothing allowed yet":@"All quiet"),@"detail":q.length?@"No domain here matches that.":(mode==2?@"Allowed domains appear here while Watch everything is on.":@"Nothing from this app in the last 24 hours.")}] mutableCopy];
+ if(!rows.count)rows=[@[@{@"title":q.length?@"No match":(mode==2?@"Nothing allowed yet":@"All quiet"),@"detail":q.length?@"No domain here matches that.":(mode==2?@"Allowed domains appear here while lookups are being watched.":@"Nothing from this app in the last 24 hours.")}] mutableCopy];
  self.menuSections=@[@{@"title":mode==1?@"BLOCKED DOMAINS":(mode==2?@"ALLOWED DOMAINS":@"DOMAINS"),@"rows":rows,@"footer":@"Allowing or blocking applies to the whole phone, not only this app."}];
  [self.tableView reloadData];
 }
@@ -198,8 +204,8 @@ static NSString *ActStatusText(NSString *s){return [s isEqual:@"allowed-rule"]?@
   [rows addObject:[self domainRow:h blocked:self.allowed?0:b allowed:self.allowed?a:0 app:[self topApp:h]]];
  }
  NSMutableArray *sections=[NSMutableArray array];
- if(self.allowed&&!MYBWatchActive())[sections addObject:@{@"title":@"",@"rows":@[@{@"title":@"Watch everything",@"detail":@"Start 10 minutes of watching to fill this list",@"icon":@"eye.fill",@"accent":@YES,@"tone":@(MYBToneTeal),@"action":@"watch"}],@"footer":@"Allowed domains go straight out, so MYbloXX® One. only sees them while Watch everything is on."}];
- if(!rows.count)rows=[@[@{@"title":q.length?@"No match":@"All quiet",@"detail":q.length?@"Nothing in the last 24 hours matches that.":(self.allowed?(MYBWatchActive()?@"Watch everything is on and no allowed domains have been seen yet.":@"Allowed traffic is not being observed right now, so this list is empty. Turn on Watch everything to see it."):@"Nothing has been blocked yet.")}] mutableCopy];
+ if(self.allowed&&!MYBWatchActive()&&!ActDNSWatching())[sections addObject:@{@"title":@"",@"rows":@[@{@"title":@"Watch everything",@"detail":@"Start 10 minutes of watching to fill this list",@"icon":@"eye.fill",@"accent":@YES,@"tone":@(MYBToneTeal),@"action":@"watch"}],@"footer":@"Allowed domains go straight out, so MYbloXX® One. only sees them while Watch everything is on."}];
+ if(!rows.count)rows=[@[@{@"title":q.length?@"No match":@"All quiet",@"detail":q.length?@"Nothing in the last 24 hours matches that.":(self.allowed?((MYBWatchActive()||ActDNSWatching())?@"Allowed lookups are being watched and none have been seen yet.":@"Allowed traffic is not being observed right now, so this list is empty. Turn on Record Allowed Lookups in Network Pulse, or use Watch everything."):@"Nothing has been blocked yet.")}] mutableCopy];
  [sections addObject:@{@"title":self.allowed?@"ALLOWED · LAST 24 HOURS":@"BLOCKED · LAST 24 HOURS",@"rows":rows,@"footer":rows.count>1||[rows.firstObject[@"action"] length]?@"Tap a domain to change it.":@""}];
  self.menuSections=sections;[self.tableView reloadData];
 }

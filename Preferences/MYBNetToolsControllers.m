@@ -3,6 +3,7 @@
 #import "../Shared/MYBNetOff.h"
 #import "../Shared/MYBNetCounters.h"
 #import "../Shared/MYBNetMonitor.h"
+#import "../Shared/MYBDNSServer.h"
 #import <notify.h>
 #import <objc/message.h>
 
@@ -106,7 +107,22 @@ static void MYBToolsBlockServer(UIViewController *owner,NSString *address,void(^
  }
  NSString *note=MYBToolsMonitorNote();
  if(!rows.count)[rows addObject:@{@"title":note?@"Counter not ready":@"No traffic yet",@"detail":note?:@"Nothing was recorded in this period. Usage appears here as apps use the network.",@"icon":@"chart.bar.xaxis"}];
- self.menuSections=@[@{@"title":@"MOST DATA FIRST",@"rows":rows,@"footer":@"Counted by the system while apps use Wi-Fi and cellular, per app and period. System services show under their own names. Tap an app to set it to Off. The counter starts when Net Guard starts, so older use is not shown."}];
+ // Used while the screen was locked: the same period, from the hourly totals that carry the lock state.
+ NSMutableDictionary *lockedSum=[NSMutableDictionary dictionary];NSDictionary *lockedHours=file[@"LockedHours"];long lockedSpan=self.rangeIndex==0?1:(self.rangeIndex==1?24:168);
+ if([lockedHours isKindOfClass:NSDictionary.class])for(NSString *key in lockedHours){
+  long age=now/3600-key.longLongValue;if(age<0||age>=lockedSpan)continue;NSDictionary *bucket=lockedHours[key];if(![bucket isKindOfClass:NSDictionary.class])continue;
+  for(NSString *proc in bucket){NSArray *v=bucket[proc];if([v isKindOfClass:NSArray.class]&&v.count==6)lockedSum[proc]=@([lockedSum[proc] unsignedLongLongValue]+[v[0] unsignedLongLongValue]);}
+ }
+ NSArray *lockedOrder=[lockedSum keysSortedByValueUsingComparator:^NSComparisonResult(NSNumber *a,NSNumber *b){return [b compare:a];}];
+ NSMutableArray *lockedRows=[NSMutableArray array];
+ for(NSString *proc in lockedOrder){
+  if(lockedRows.count>=8)break;if(![lockedSum[proc] unsignedLongLongValue])continue;
+  NSDictionary *app=map[proc];
+  [lockedRows addObject:@{@"title":app[@"name"]?:proc,@"detail":@"Wi-Fi and cellular while the screen was locked",@"value":MYBBytesText([lockedSum[proc] doubleValue]),@"icon":@"moon.zzz.fill",@"accent":@YES,@"tone":@(MYBToneViolet)}];
+ }
+ NSMutableArray *sections=[NSMutableArray arrayWithObject:@{@"title":@"MOST DATA FIRST",@"rows":rows,@"footer":@"Counted by the system while apps use Wi-Fi and cellular, per app and period. System services show under their own names. Tap an app to set it to Off. The counter starts when Net Guard starts, so older use is not shown."}];
+ if(lockedRows.count)[sections addObject:@{@"title":@"USED WHILE LOCKED",@"rows":lockedRows,@"footer":@"Data an app moved while the screen was locked, for the period above. Apps near the top here are working in the background."}];
+ self.menuSections=sections;
  [self.tableView reloadData];
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)p{
@@ -287,5 +303,85 @@ static void MYBToolsBlockServer(UIViewController *owner,NSString *address,void(^
  NSMutableArray *list=[MYBServersRead() mutableCopy];if((NSUInteger)p.row>=list.count)return;
  [list removeObjectAtIndex:(NSUInteger)p.row];
  if(MYBServersWrite(list)){notify_post(MYB_SERVERS_NOTIFY);[self rebuildMenu];__weak typeof(self) weak=self;dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(2*NSEC_PER_SEC)),dispatch_get_main_queue(),^{[weak rebuildMenu];});}
+}
+@end
+
+// ---- DNS Servers ------------------------------------------------------------------------------------------------------------------------
+@interface MYBNetDNSController : MYBMenuBase
+@property(nonatomic,strong) NSTimer *poll;
+@property(nonatomic,assign) double requestedAt;
+@end
+@implementation MYBNetDNSController
+static NSArray<NSDictionary *> *MYBDNSProviders(void){
+ return @[
+  @{@"name":@"Cloudflare 1.1.1.1",@"short":@"Cloudflare",@"detail":@"Fast, privacy-focused",@"url":@"https://cloudflare-dns.com/dns-query",@"addresses":@[@"1.1.1.1",@"1.0.0.1",@"2606:4700:4700::1111",@"2606:4700:4700::1001"]},
+  @{@"name":@"Google Public DNS",@"short":@"Google",@"detail":@"Widely available",@"url":@"https://dns.google/dns-query",@"addresses":@[@"8.8.8.8",@"8.8.4.4",@"2001:4860:4860::8888",@"2001:4860:4860::8844"]},
+  @{@"name":@"Quad9 (secured)",@"short":@"Quad9",@"detail":@"Blocks known malicious sites",@"url":@"https://dns.quad9.net/dns-query",@"addresses":@[@"9.9.9.9",@"149.112.112.112",@"2620:fe::fe",@"2620:fe::9"]}];
+}
+- (NSString *)heroTitle{return @"DNS Servers";}
+- (NSString *)heroDetail{return @"Encrypted DNS for every network, in one tap.";}
+- (void)viewWillAppear:(BOOL)animated{[super viewWillAppear:animated];[self rebuildMenu];}
+- (void)viewWillDisappear:(BOOL)animated{[super viewWillDisappear:animated];[self.poll invalidate];self.poll=nil;}
+- (void)dealloc{[self.poll invalidate];}
+- (NSDictionary *)status{NSDictionary *d=[NSDictionary dictionaryWithContentsOfFile:MYBDNSServerStatusFile()];return [d isKindOfClass:NSDictionary.class]?d:nil;}
+- (void)rebuildMenu{
+ self.title=@"DNS Servers";
+ NSDictionary *st=[self status];NSString *state=st[@"State"],*who=st[@"Provider"],*detail=st[@"Detail"];
+ NSString *line=@"Not set. The network’s own DNS is used.";NSString *icon=@"circle.dashed";MYBTone tone=MYBToneSlate;
+ if([state isEqual:@"working"]){line=@"Asking iOS…";icon=@"hourglass";tone=MYBToneAmber;}
+ else if([state isEqual:@"enabled"]){line=[NSString stringWithFormat:@"On: %@ answers every lookup, on Wi-Fi and cellular.",who];icon=@"checkmark.shield.fill";tone=MYBToneGreen;}
+ else if([state isEqual:@"saved"]){line=[NSString stringWithFormat:@"Saved: %@. iOS asks you to switch it on once. Open Settings > General > VPN & Device Management > DNS and choose it.",who];icon=@"exclamationmark.shield.fill";tone=MYBToneAmber;}
+ else if([state isEqual:@"off"]){line=@"Turned off. The network’s own DNS is used.";}
+ else if([state isEqual:@"unsupported"]){line=[@"Not available on this iPhone. " stringByAppendingString:detail?:@""];icon=@"xmark.shield.fill";tone=MYBToneRose;}
+ else if([state isEqual:@"error"]){line=[@"iOS refused. " stringByAppendingString:detail?:@""];icon=@"xmark.shield.fill";tone=MYBToneRose;}
+ NSMutableArray *rows=[NSMutableArray array];
+ for(NSDictionary *p in MYBDNSProviders())[rows addObject:@{@"title":p[@"name"],@"detail":p[@"detail"],@"icon":@"lock.shield.fill",@"accent":@YES,@"tone":@(MYBToneBlue),@"provider":p[@"short"],@"action":@"choose"}];
+ [rows addObject:@{@"title":@"Your Own Server",@"detail":@"A DNS-over-HTTPS address you provide",@"icon":@"slider.horizontal.3",@"accent":@YES,@"tone":@(MYBToneViolet),@"provider":@"custom",@"action":@"choose"}];
+ self.menuSections=@[
+  @{@"title":@"STATUS",@"rows":@[@{@"title":@"Encrypted DNS",@"detail":line,@"icon":icon,@"accent":@YES,@"tone":@(tone)}]},
+  @{@"title":@"CHOOSE A SERVER",@"rows":rows,@"footer":@"This asks iOS for the same setting a DNS profile creates, without installing a profile. Apps that use their own encrypted DNS ignore it. The existing DNS Profiles still work as before."},
+  @{@"title":@"TURN OFF",@"rows":@[@{@"title":@"Use the Network’s DNS",@"detail":@"Removes the setting MYbloXX® One. made",@"icon":@"arrow.uturn.backward.circle.fill",@"accent":@YES,@"tone":@(MYBToneSlate),@"provider":@"off",@"action":@"choose"}]}];
+ [self.tableView reloadData];
+}
+- (void)send:(NSDictionary *)request{
+ if(![request writeToFile:MYBDNSServerRequestFile() atomically:YES]){MYBMessage(self,@"Couldn’t send",@"The request could not be saved. Respring and try again.");return;}
+ [[NSFileManager defaultManager] setAttributes:@{NSFilePosixPermissions:@0666} ofItemAtPath:MYBDNSServerRequestFile() error:NULL];
+ self.requestedAt=NSDate.date.timeIntervalSince1970;notify_post(MYB_DNS_SERVER_NOTIFY);
+ [@{@"State":@"working",@"Provider":request[@"Provider"]?:@"",@"Detail":@"",@"Time":@(self.requestedAt)} writeToFile:MYBDNSServerStatusFile() atomically:YES];[self rebuildMenu];
+ __weak typeof(self) weak=self;[self.poll invalidate];
+ self.poll=[NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^(NSTimer *timer){
+  typeof(self) me=weak;if(!me){[timer invalidate];return;}
+  NSDictionary *st=[me status];BOOL done=st&&![st[@"State"] isEqual:@"working"]&&[st[@"Time"] doubleValue]>=me.requestedAt;
+  if(done||NSDate.date.timeIntervalSince1970-me.requestedAt>30){[timer invalidate];me.poll=nil;
+   if(!done)[@{@"State":@"error",@"Provider":request[@"Provider"]?:@"",@"Detail":@"Net Guard did not answer. Respring and try again.",@"Time":@(NSDate.date.timeIntervalSince1970)} writeToFile:MYBDNSServerStatusFile() atomically:YES];}
+  [me rebuildMenu];
+ }];
+}
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)p{
+ [tableView deselectRowAtIndexPath:p animated:YES];
+ NSDictionary *row=self.menuSections[p.section][@"rows"][p.row];NSString *key=row[@"provider"];if(!key.length)return;
+ if([key isEqual:@"off"]){[self send:@{@"Action":@"off",@"Provider":@"Network DNS"}];return;}
+ if([key isEqual:@"custom"]){[self askCustom];return;}
+ for(NSDictionary *prov in MYBDNSProviders())if([prov[@"short"] isEqual:key]){[self send:@{@"Action":@"on",@"Provider":prov[@"short"],@"URL":prov[@"url"],@"Addresses":prov[@"addresses"]}];return;}
+}
+- (void)askCustom{
+ UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Your Own Server" message:@"The https address of the server, and its IP addresses separated by commas." preferredStyle:UIAlertControllerStyleAlert];
+ [alert addTextFieldWithConfigurationHandler:^(UITextField *f){f.placeholder=@"https://dns.example.com/dns-query";f.keyboardType=UIKeyboardTypeURL;f.autocapitalizationType=UITextAutocapitalizationTypeNone;f.autocorrectionType=UITextAutocorrectionTypeNo;}];
+ [alert addTextFieldWithConfigurationHandler:^(UITextField *f){f.placeholder=@"203.0.113.5, 203.0.113.6";f.autocapitalizationType=UITextAutocapitalizationTypeNone;f.autocorrectionType=UITextAutocorrectionTypeNo;}];
+ __weak typeof(self) weak=self;__weak UIAlertController *weakAlert=alert;
+ [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+ [alert addAction:[UIAlertAction actionWithTitle:@"Use" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a){
+  (void)a;typeof(self) me=weak;if(!me)return;
+  NSString *url=[weakAlert.textFields[0].text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+  NSMutableArray *addresses=[NSMutableArray array];
+  for(NSString *piece in [weakAlert.textFields[1].text componentsSeparatedByString:@","]){
+   NSString *t=[piece stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];int kind=0,prefix=0;
+   NSString *clean=MYBServerClean(t,&kind,&prefix);if(clean&&kind!=1&&![clean containsString:@"/"])[addresses addObject:clean];
+  }
+  NSURL *u=[NSURL URLWithString:url];
+  if(![u.scheme isEqual:@"https"]||!u.host.length||!addresses.count){MYBMessage(me,@"That isn’t usable",@"Use an https address and at least one IP address, for example 203.0.113.5.");return;}
+  [me send:@{@"Action":@"on",@"Provider":u.host,@"URL":url,@"Addresses":addresses}];
+ }]];
+ [self presentViewController:alert animated:YES completion:nil];
 }
 @end

@@ -3,6 +3,7 @@
 #import "../Shared/MYBNetOff.h"
 #import "../Shared/MYBNetCounters.h"
 #import "../Shared/MYBNetMonitor.h"
+#import "../Shared/MYBDNSWatch.h"
 #import <notify.h>
 #import <QuartzCore/QuartzCore.h>
 
@@ -209,12 +210,14 @@ static void PulsePad(UIView *card,UIView *content,CGFloat pad){
  self.menuSections=@[
   @{@"title":@"NET GUARD",@"rows":@[
    @{@"title":@"Disable Internet",@"detail":line[@"detail"],@"icon":line[@"icon"],@"accent":@YES,@"tone":line[@"tone"]},
+   @{@"title":@"Record Allowed Lookups",@"detail":[self dnsWatchLine],@"icon":@"eye.fill",@"accent":@YES,@"tone":@(MYBToneTeal),@"switch":@"dnswatch"},
    @{@"title":@"Pause Blocking",@"detail":@"Lets every app online again until you switch this off. Your choices are kept.",@"icon":@"pause.circle.fill",@"accent":@YES,@"tone":@(MYBToneAmber),@"switch":@"paused"}],
    @"footer":@"Net Guard asks iOS itself to drop every connection made for an app set to Off, on Wi-Fi and cellular. If anything ever goes wrong, Pause Blocking undoes all of it at once."},
   @{@"title":@"TOOLS",@"rows":@[
    @{@"title":@"Apps",@"detail":@"Which apps used how much, on Wi-Fi and on cellular",@"icon":@"chart.bar.xaxis",@"accent":@YES,@"tone":@(MYBToneViolet),@"page":@"MYBNetAppsController",@"action":@"openPage"},
    @{@"title":@"Connections",@"detail":@"What each app connected to, open now and recent",@"icon":@"point.3.connected.trianglepath.dotted",@"accent":@YES,@"tone":@(MYBToneBlue),@"page":@"MYBNetConnectionsController",@"action":@"openPage"},
    @{@"title":@"This Network",@"detail":@"Devices on the Wi-Fi you are joined to",@"icon":@"wifi.router.fill",@"accent":@YES,@"tone":@(MYBToneGreen),@"page":@"MYBNetLanController",@"action":@"openPage"},
+   @{@"title":@"DNS Servers",@"detail":@"Encrypted DNS for every network, no profile needed",@"icon":@"lock.shield.fill",@"accent":@YES,@"tone":@(MYBToneAmber),@"page":@"MYBNetDNSController",@"action":@"openPage"},
    @{@"title":@"Blocked Servers",@"detail":MYBServersRead().count?[NSString stringWithFormat:@"%lu blocked for every app",(unsigned long)MYBServersRead().count]:@"Stop every app from reaching an address or website",@"icon":@"server.rack",@"accent":@YES,@"tone":@(MYBToneRose),@"page":@"MYBNetServersController",@"action":@"openPage"}]},
   @{@"title":@"APPS",@"rows":@[
    @{@"title":@"App Network Choices",@"detail":offCount?[NSString stringWithFormat:@"%ld app%@ set to Off",(long)offCount,offCount==1?@"":@"s"]:@"Off, Wi-Fi only or Wi-Fi & Data for each app",@"icon":@"list.bullet.rectangle",@"accent":@YES,@"tone":@(MYBToneBlue),@"page":@"MYBAppNetworkController",@"action":@"openPage"}],
@@ -225,10 +228,26 @@ static void PulsePad(UIView *card,UIView *content,CGFloat pad){
  NSDictionary *row=self.menuSections[p.section][@"rows"][p.row];NSString *key=row[@"switch"];
  MYBPrismCell *cell=[self cardForEntry:row table:t];
  if(key.length){
-  MYBPrismSwitch *toggle=[MYBPrismSwitch new];toggle.key=key;toggle.onTintColor=MYBAccent();toggle.on=MYBNetPausedRead();
-  [toggle addTarget:self action:@selector(pauseChanged:) forControlEvents:UIControlEventValueChanged];cell.mybAccessoryView=toggle;cell.selectionStyle=UITableViewCellSelectionStyleNone;[cell refreshContent];
+  MYBPrismSwitch *toggle=[MYBPrismSwitch new];toggle.key=key;toggle.onTintColor=MYBAccent();toggle.on=[key isEqual:@"dnswatch"]?MYBDNSWatchOn():MYBNetPausedRead();
+  [toggle addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];cell.mybAccessoryView=toggle;cell.selectionStyle=UITableViewCellSelectionStyleNone;[cell refreshContent];
  }
  return cell;
+}
+- (NSString *)dnsWatchLine{
+ NSDictionary *d=[NSDictionary dictionaryWithContentsOfFile:MYBDNSStatusFile()];NSString *state=[d isKindOfClass:NSDictionary.class]?d[@"State"]:nil;
+ if(!MYBDNSWatchOn())return @"Off. Activity lists blocked sites only.";
+ if([state isEqual:@"watching"])return [NSString stringWithFormat:@"On. %ld lookups noted since Net Guard started.",(long)[d[@"Lookups"] integerValue]];
+ if([state isEqual:@"quiet"])return @"On. Waiting for the first lookup.";
+ if([state isEqual:@"unknown-layout"])return @"The lookup service sends messages this iOS version does not match. Send NetGuard.log to the developer.";
+ if([state isEqual:@"no-hook"])return @"Not running yet. Restart the iPhone’s lookup service by respringing or rebooting once.";
+ return @"On. Shows every site an app looked up as allowed in Activity.";
+}
+- (void)switchChanged:(MYBPrismSwitch *)toggle{
+ if([toggle.key isEqual:@"dnswatch"]){
+  if(!MYBDNSWatchSet(toggle.on))MYBMessage(self,@"Couldn’t change it",@"Your previous setting is kept.");
+  [self rebuildMenu];return;
+ }
+ [self pauseChanged:toggle];
 }
 - (void)pauseChanged:(MYBPrismSwitch *)toggle{
  if(MYBNetPausedSet(toggle.on))notify_post(MYB_NETOFF_NOTIFY);

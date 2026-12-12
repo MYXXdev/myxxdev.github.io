@@ -12,6 +12,7 @@ need('sf_isChina' not in R('Companions/MYBDataPlus/Tweak.xm') and 'CUTTelephonyM
 need(not (root/'Companions/MYBNetOff').exists() and 'MYBNetOff' not in R('Makefile'),'the in-app Off library is gone')
 need('MYBNetPulseController' in R('Preferences/Makefile') and 'MYBNetCounters.h' in R('NetGuard/main.m') and 'MYBNetPausedRead' in R('NetGuard/main.m'),'Network Pulse and the traffic sampler are wired')
 need('MYBNetToolsControllers.m' in R('Preferences/Makefile') and 'MYBMonitor.m' in R('NetGuard/Makefile') and 'MYBLan.m' in R('NetGuard/Makefile') and 'MYBMonitorStart' in R('NetGuard/main.m'),'monitor, connections, network scan and blocked servers are wired')
+need('MYBDNSHook' in R('Makefile') and 'MYBDNS.m' in R('NetGuard/Makefile') and 'Executables' in R('Companions/MYBDNSHook/MYBDNSHook.plist') and 'MYBNetDNSController' in R('Preferences/MYBNetToolsControllers.m'),'DNS watch companion, reader and DNS Servers are wired')
 for cls in ('MYBNetAppsController','MYBNetConnectionsController','MYBNetLanController','MYBNetServersController'):
     need('@interface '+cls in R('Preferences/MYBNetToolsControllers.m') and cls in R('Preferences/MYBNetPulseController.m'),cls+' exists and is opened from Network Pulse')
 need('MobileGestalt' not in tw.replace('MobileGestalt, the device region','').replace('//',''),'no MobileGestalt override')

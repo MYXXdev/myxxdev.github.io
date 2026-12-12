@@ -5,6 +5,7 @@
 #import <net/if.h>
 #import <sys/stat.h>
 #import <ifaddrs.h>
+#import <notify.h>
 #import "../Shared/MYBNetCounters.h"
 #import "../Shared/MYBNetMonitor.h"
 
@@ -28,7 +29,8 @@ static NStatQueryFn gQueryDesc,gQueryCounts;
 static NStatBlockFn gSetDesc,gSetCounts;
 static NStatRemovedFn gSetRemoved;
 static NSMutableDictionary<NSNumber *,NSMutableDictionary *> *gSources; // source pointer -> state
-static NSMutableDictionary<NSString *,NSMutableDictionary *> *gFives,*gHoursMap; // bucket -> process -> [6]
+static NSMutableDictionary<NSString *,NSMutableDictionary *> *gFives,*gHoursMap,*gLockedHours; // bucket -> process -> [6] (locked: process -> bytes)
+static int gLockToken=-1;static BOOL gLocked;
 static NSMutableArray<NSMutableDictionary *> *gConn;
 static BOOL gBaseline=YES,gLoggedKeys,gDirtyM;
 static NSString *gState=@"starting",*gReason=@"";
@@ -40,6 +42,7 @@ static void LoadMonitorFile(void){
  id f=d[@"Fives"],h=d[@"Hours"],c=d[@"Connections"];
  gFives=[f isKindOfClass:NSDictionary.class]?[f mutableCopy]:[NSMutableDictionary dictionary];
  gHoursMap=[h isKindOfClass:NSDictionary.class]?[h mutableCopy]:[NSMutableDictionary dictionary];
+ id lk=d[@"LockedHours"];gLockedHours=[lk isKindOfClass:NSDictionary.class]?[lk mutableCopy]:[NSMutableDictionary dictionary];
  gConn=[NSMutableArray array];
  if([c isKindOfClass:NSArray.class])for(id e in c)if([e isKindOfClass:NSDictionary.class]){NSMutableDictionary *m=[e mutableCopy];m[@"Open"]=@NO;[gConn addObject:m];}
 }
@@ -105,6 +108,7 @@ static void HandleSource(void *source,CFDictionaryRef raw){
    int base=[ik isEqual:@"wifi"]?0:([ik isEqual:@"cell"]?2:4);long now=(long)NSDate.date.timeIntervalSince1970;
    if(dRx){AddUsage(gFives,now/300,who,base,dRx);AddUsage(gHoursMap,now/3600,who,base,dRx);}
    if(dTx){AddUsage(gFives,now/300,who,base+1,dTx);AddUsage(gHoursMap,now/3600,who,base+1,dTx);}
+   if(gLocked&&![ik isEqual:@"other"])AddUsage(gLockedHours,now/3600,who,0,dRx+dTx); // used while the screen was locked
    NSMutableDictionary *c=st[@"c"];if(c){c[@"Rx"]=@([c[@"Rx"] unsignedLongLongValue]+dRx);c[@"Tx"]=@([c[@"Tx"] unsignedLongLongValue]+dTx);c[@"Last"]=@(NSDate.date.timeIntervalSince1970);if(st[@"i"])c[@"I"]=st[@"i"];}
    gDirtyM=YES;
   }
@@ -120,9 +124,10 @@ void MYBMonitorSave(void){
  long now=(long)NSDate.date.timeIntervalSince1970;
  for(NSString *k in gFives.allKeys)if(now/300-k.longLongValue>36)[gFives removeObjectForKey:k];
  for(NSString *k in gHoursMap.allKeys)if(now/3600-k.longLongValue>7*24)[gHoursMap removeObjectForKey:k];
+ for(NSString *k in gLockedHours.allKeys)if(now/3600-k.longLongValue>7*24)[gLockedHours removeObjectForKey:k];
  NSString *path=MYBNetAppsFile();
  [NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:NULL];
- NSDictionary *file=@{@"Fives":gFives,@"Hours":gHoursMap,@"Connections":gConn};
+ NSDictionary *file=@{@"Fives":gFives,@"Hours":gHoursMap,@"LockedHours":gLockedHours,@"Connections":gConn};
  if([file writeToFile:path atomically:YES]){chmod(path.fileSystemRepresentation,0644);gDirtyM=NO;}
 }
 static void SourceAdded(void *source){
@@ -135,6 +140,7 @@ static void SourceAdded(void *source){
  });
 }
 static void Poll(void){
+ if(gLockToken>=0){uint64_t st=0;if(notify_get_state(gLockToken,&st)==0)gLocked=st!=0;}
  if(gQueryDesc)gQueryDesc(gManager,^{});
  if(gQueryCounts)gQueryCounts(gManager,^{});
  if(gBaseline&&NSDate.date.timeIntervalSince1970-gStartTime>25)gBaseline=NO;
@@ -159,6 +165,7 @@ void MYBMonitorStart(dispatch_queue_t queue,void(^log)(NSString *line)){
  if(setFlags)setFlags(gManager,0);
  if(addTCP)addTCP(gManager);
  if(addUDP)addUDP(gManager);
+ notify_register_check("com.apple.springboard.lockstate",&gLockToken);
  gState=@"starting";WriteMonitorStatus();
  dispatch_source_t timer=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,0,queue);
  dispatch_source_set_timer(timer,dispatch_time(DISPATCH_TIME_NOW,3*NSEC_PER_SEC),10*NSEC_PER_SEC,3*NSEC_PER_SEC);
