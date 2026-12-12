@@ -12,12 +12,19 @@
 extern int proc_pidpath(int pid,void *buffer,uint32_t buffersize);
 #define PROC_PIDPATHINFO_MAXSIZE 4096
 #import <pthread.h>
+#import <dlfcn.h>
 #define MYB_DNS_LOG "/private/var/tmp/mybloxx-dns.log"
 #define MYB_DNS_OFF "/private/var/tmp/mybloxx-dns.off"
 #define MYB_DNS_HELLO "/private/var/tmp/mybloxx-dns.hello"
 #define MYB_DNS_SHAPES "/private/var/tmp/mybloxx-dns.shapes"
 #define MYB_DNS_STARTS "/private/var/tmp/mybloxx-dns.starts"
 
+// The iOS headers hide this call, but the library has it.
+static pid_t PeerPID(xpc_connection_t c){
+ static pid_t (*fn)(xpc_connection_t);static dispatch_once_t once;
+ dispatch_once(&once,^{fn=(pid_t(*)(xpc_connection_t))dlsym(RTLD_DEFAULT,"xpc_connection_get_pid");});
+ return fn?fn(c):0;
+}
 static pthread_mutex_t gLock=PTHREAD_MUTEX_INITIALIZER;
 static time_t gOffChecked;static BOOL gOff;
 static struct{char key[320];time_t at;}gRecent[64];
@@ -68,7 +75,7 @@ static void Observe(xpc_connection_t connection,xpc_object_t event){
  const char *host=xpc_dictionary_get_string(params,"hostname");
  if(!host||!ValidName(host))return;
  size_t n=strlen(host);if(n>=6&&!strcasecmp(host+n-6,".local"))return;
- pid_t pid=xpc_connection_get_pid(connection);if(pid<=0||pid==getpid())return;
+ pid_t pid=PeerPID(connection);if(pid<=0||pid==getpid())return;
  if(Repeated(pid,host))return;
  char path[PROC_PIDPATHINFO_MAXSIZE]={0};if(proc_pidpath(pid,path,sizeof path)<=0)path[0]=0;
  char line[1024];int length=snprintf(line,sizeof line,"%ld\t%d\t%s\t%s\n",(long)time(NULL),(int)pid,host,path);
