@@ -53,7 +53,7 @@ static NSString *MYBWhen(NSDate *date,NSString *none){return [date isKindOfClass
  NSString *rulesLine=[rulesStamp isEqual:@"unknown"]?@"Built-in rules in use":[@"Dated " stringByAppendingString:rulesStamp];
  self.menuSections=@[
   @{@"title":@"UPDATES",@"rows":@[
-    @{@"title":@"Automatic Updates",@"detail":@"Check once a day while jailbroken",@"icon":@"arrow.triangle.2.circlepath",@"tone":@(MYBToneTeal),@"switch":@"automatic"},
+    @{@"title":@"Automatic Updates",@"detail":@"Checks once a day",@"icon":@"arrow.triangle.2.circlepath",@"tone":@(MYBToneTeal),@"switch":@"automatic"},
     @{@"title":@"Protection Rules",@"detail":rulesLine,@"icon":@"shield.lefthalf.filled",@"tone":@(MYBToneViolet)},
     @{@"title":@"Known Spam Callers",@"detail":[self updatedText:@"callers"],@"icon":@"phone.down.fill",@"tone":@(MYBToneRose)},
     @{@"title":@"Spam Texts",@"detail":[self updatedText:@"sms"],@"icon":@"message.badge.filled.fill",@"tone":@(MYBToneAmber)},

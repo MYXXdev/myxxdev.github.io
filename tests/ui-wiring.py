@@ -59,7 +59,7 @@ rules=R('Preferences/MYBPopupControlController.m');redir=R('Preferences/MYBRedir
 need('Redirect' not in rules.replace('redirects','') or 'MYBRedirectSetAsk' not in rules,'Pop-Up Control has no redirect switch')
 need('MYBRedirectSetAskAppStore' in redir and 'MYBRedirectSetAskOtherApps' in redir and 'RedirectEnabled' not in redir and 'RedirectOtherApps' not in redir,'App Redirect Protection has two independent switches that go through the policy helper (older keys are never written here)')
 need('@"title":@"Other App Redirects"' not in allsrc,'the two older switch names are not rows any more')
-need('MYBPopupListController' in rules and 'Allowed Popup Sites' in rules and 'Always Blocked Popup Sites' in rules and 'Recent Popups' in rules,'popup lists live in Pop-Up Control')
+need('MYBPopupListController' in rules and 'Allowed Pop-Up Sites' in rules and 'Always Blocked Pop-Up Sites' in rules and 'Recent Pop-Ups' in rules,'popup lists live in Pop-Up Control')
 need('MYBTileListBase' in redir and 'listIndex' in redir and 'Blocked Attempts' in redir and 'RECENT' in redir and 'ALLOWED' in redir,'redirect lists live in App Redirect Protection')
 need('MYBShieldClearActivityTypes' in rules and 'MYBShieldClearActivityTypes' in redir and 'MYBShieldClearActivity(' not in rules+redir,'clearing history is scoped to its own type and never clears permissions')
 if bad:print('\n'.join('FAIL: '+b for b in bad));sys.exit(1)

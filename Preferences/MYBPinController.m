@@ -16,8 +16,8 @@
  [rows addObject:@{@"title":on?@"Change PIN":@"Set PIN",@"detail":on?@"PIN protection is on":@"PIN protection is off",@"icon":@"lock.fill",@"tone":@(MYBToneTeal),@"action":on?@"changePIN":@"setPIN"}];
  if(on)[rows addObject:@{@"title":@"Remove PIN",@"detail":@"Needs the current PIN",@"icon":@"lock.open",@"tone":@(MYBToneBlue),@"action":@"removePIN"}];
  self.menuSections=@[
-  @{@"title":@"",@"rows":rows,@"footer":@"With a PIN, leaving noXXX, turning protection off, allowing a site that noXXX blocks, adding such an Allow rule, using a Proxy Override, or restoring a backup or the defaults all ask for the PIN first. Adding more options to noXXX never does."},
-  @{@"title":@"GOOD TO KNOW",@"rows":@[@{@"title":@"A forgotten PIN cannot be recovered",@"detail":@"There is no reset code. Removing MYbloXX® One. clears it.",@"icon":@"exclamationmark.circle",@"tone":@(MYBToneBlue)}],@"footer":@"Wrong PINs are slowed down, even after a restart. This keeps casual and accidental changes out; it cannot stop someone who has full control of the device. The PIN is never saved in a backup."}];
+  @{@"title":@"",@"rows":rows,@"footer":@"With a PIN, anything that would weaken protection asks for it first: turning protection off, allowing a blocked site, using a Proxy Override, restoring a backup or the defaults."},
+  @{@"title":@"GOOD TO KNOW",@"rows":@[@{@"title":@"A forgotten PIN cannot be recovered",@"detail":@"There is no reset code. Removing MYbloXX® One. clears it.",@"icon":@"exclamationmark.circle",@"tone":@(MYBToneBlue)}],@"footer":@"Wrong PINs are slowed down. This stops accidental and casual changes. The PIN is never saved in a backup."}];
  [self.tableView reloadData];
 }
 - (void)finish:(int)rc output:(NSString *)out success:(NSString *)ok{

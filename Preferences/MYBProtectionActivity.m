@@ -112,7 +112,7 @@ NSString *MYBActivitySummaryLine(void){
   if(apps.count){NSMutableArray *v=[NSMutableArray array],*l=[NSMutableArray array];for(NSString *a in [apps subarrayWithRange:NSMakeRange(0,MIN(6,apps.count))]){[v addObject:byApp[a]];[l addObject:[a length]>8?[[a substringToIndex:7] stringByAppendingString:@"..."]:a];}
    [chartRows addObject:@{@"chart":@YES,@"values":v,@"labels":l,@"summary":[NSString stringWithFormat:@"Websites stopped by app: %@",[apps componentsJoinedByString:@", "]]}];}
   else empty=@"No websites have been stopped in the last 24 hours. The website log keeps one day, so older days are not shown.";
-  [listRows addObject:@{@"title":@"Website Activity",@"detail":@"Every site the blocker has seen, by app. Switch watching on or off here.",@"icon":@"list.bullet.below.rectangle",@"tone":@(MYBToneViolet),@"page":@"MYBActivityController",@"action":@"openPage"}];
+  [listRows addObject:@{@"title":@"Website Activity",@"detail":@"Every site, blocked or allowed, by app",@"icon":@"list.bullet.below.rectangle",@"tone":@(MYBToneViolet),@"page":@"MYBActivityController",@"action":@"openPage"}];
   for(NSDictionary *h in hosts){NSString *host=h[@"host"]?:@"";if(![self matches:host])continue;
    [listRows addObject:@{@"title":host,@"detail":[NSString stringWithFormat:@"%@ · stopped %@ time%@ · %@",[[h[@"apps"] allKeys] firstObject]?:@"Unknown app",h[@"b"],[h[@"b"] integerValue]==1?@"":@"s",[self when:[h[@"last"] doubleValue]]],@"icon":@"xmark.circle.fill",@"tone":@(MYBToneRose)}];if(listRows.count>=25)break;}
  }else{

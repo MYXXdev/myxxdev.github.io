@@ -26,7 +26,7 @@
   @{@"title":@"Telegram",@"detail":@"MYXXdevSupport",@"icon":@"paperplane.fill",@"url":@"https://t.me/MYXXdevSupport",@"action":@"openLink"},
   @{@"title":@"Support MYXXdev™",@"detail":@"Help support the development of MYbloXX® One.",@"icon":@"heart.fill",@"url":@"https://myxxfm.com/donate",@"action":@"openLink"},
   @{@"title":@"AdBlock Test",@"detail":@"See how many ads get blocked",@"icon":@"checkmark.seal",@"action":@"openAdTest"},
-  @{@"title":@"Popup Test",@"detail":@"Opens in Safari",@"icon":@"macwindow.on.rectangle",@"action":@"openPopupTest"}]];
+  @{@"title":@"Pop-Up Test",@"detail":@"Opens in Safari",@"icon":@"macwindow.on.rectangle",@"action":@"openPopupTest"}]];
  NSUInteger i=0;for(NSDictionary *t in MYBHelpTopics()){[rows addObject:@{@"title":t[@"title"],@"detail":t[@"detail"],@"icon":t[@"icon"],@"topic":@(i)}];i++;}
  [rows addObject:@{@"title":@"Replay Welcome Tour",@"detail":@"Show the short tour again",@"icon":@"play.circle",@"action":@"replayTour"}];
  return rows;
@@ -79,7 +79,7 @@
   BOOL up=[html containsString:@"Popup Test"]&&[html containsString:@"</html>"];
   dispatch_async(dispatch_get_main_queue(),^{
    if(up){[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"http://127.0.0.1:8788/mybloxx-window-test"] options:@{} completionHandler:nil];return;}
-   MYBConfirmWithButton(self,@"Popup Test Isn’t Ready",@"The local service on this iPhone didn’t answer with the test page. This usually means it stopped after a restart. Repair MYbloXX® One. starts it again.",@"Repair Now",^{[self runHelper:@[@"repair"] completion:^(__unused int rc){[self rebuildMenu];}];});});});
+   MYBConfirmWithButton(self,@"Pop-Up Test Isn’t Ready",@"The local service on this iPhone didn’t answer with the test page. This usually means it stopped after a restart. Repair MYbloXX® One. starts it again.",@"Repair Now",^{[self runHelper:@[@"repair"] completion:^(__unused int rc){[self rebuildMenu];}];});});});
 }
 - (void)resetConnection{[self confirm:@"Reset iOS Connection Cache?" message:@"This will refresh your Wi-Fi and cellular connections. Any active connection may briefly disconnect." action:^{[self runHelper:@[@"connectionreset"] completion:^(__unused int rc){[self rebuildMenu];}];}];}
 - (void)repair{[self confirm:@"Repair MYbloXX® One.?" message:@"This rebuilds the protection from your saved settings and refreshes iOS networking. Your rules and exceptions are retained." action:^{[self runHelper:@[@"repair"] completion:^(__unused int rc){[self rebuildMenu];}];}];}

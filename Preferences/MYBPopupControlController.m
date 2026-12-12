@@ -21,7 +21,7 @@ static NSArray *MYBPopupGrants(BOOL blocked){
 @property(nonatomic,strong) NSArray<NSDictionary *> *items;
 @end
 @implementation MYBPopupListController
-- (NSString *)heroTitle{return [self.listKind isEqual:@"allowed"]?@"Allowed Popup Sites":[self.listKind isEqual:@"blocked"]?@"Always Blocked Popup Sites":@"Recent Popups";}
+- (NSString *)heroTitle{return [self.listKind isEqual:@"allowed"]?@"Allowed Pop-Up Sites":[self.listKind isEqual:@"blocked"]?@"Always Blocked Pop-Up Sites":@"Recent Pop-Ups";}
 - (NSString *)heroDetail{
  return [self.listKind isEqual:@"allowed"]?@"Websites you let open new windows, and when each permission ends."
   :[self.listKind isEqual:@"blocked"]?@"Websites you chose Always Block for. Only saved rules are listed here."
@@ -45,10 +45,10 @@ static NSArray *MYBPopupGrants(BOOL blocked){
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)p{
  BOOL recent=[self.listKind isEqual:@"recent"];
  if(!self.items.count){
-  return MYBTileInfoCell(t,recent?@"No recent popups":[self.listKind isEqual:@"blocked"]?@"No Always Block rules":@"No allowed popup sites",recent?@"Blocked popups appear here.":[self.listKind isEqual:@"blocked"]?@"Choose Always Block on a popup question to add one.":@"Popups ask each time.",@"checkmark.shield",MYBToneSlate,NO);
+  return MYBTileInfoCell(t,recent?@"No recent pop-ups":[self.listKind isEqual:@"blocked"]?@"No Always Block rules":@"No allowed pop-up sites",recent?@"Blocked pop-ups appear here.":[self.listKind isEqual:@"blocked"]?@"Choose Always Block on a pop-up question to add one.":@"Pop-ups ask each time.",@"checkmark.shield",MYBToneSlate,NO);
  }
  if(p.row==(NSInteger)self.items.count){
-  return MYBTileInfoCell(t,recent?@"Clear Recent Popups":[self.listKind isEqual:@"blocked"]?@"Remove All Always Block Rules":@"Revoke All Allowed Sites",recent?@"Removes this history only. Saved permissions and rules stay.":@"Removes these saved rules. Popup history stays.",@"trash",MYBToneRose,YES);
+  return MYBTileInfoCell(t,recent?@"Clear Recent Pop-Ups":[self.listKind isEqual:@"blocked"]?@"Remove All Always Block Rules":@"Revoke All Allowed Sites",recent?@"Removes this history only. Saved permissions and rules stay.":@"Removes these saved rules. Pop-up history stays.",@"trash",MYBToneRose,YES);
  }
  NSDictionary *i=self.items[p.row];
  if(recent){
@@ -64,9 +64,9 @@ static NSArray *MYBPopupGrants(BOOL blocked){
  [t deselectRowAtIndexPath:p animated:YES];if(!self.items.count)return;
  BOOL recent=[self.listKind isEqual:@"recent"],block=[self.listKind isEqual:@"blocked"];
  if(p.row==(NSInteger)self.items.count){
-  if(recent){MYBConfirmDestructive(self,@"Clear recent popups?",@"This removes the history list only. Saved permissions and Always Block rules stay as they are.",@"Clear History",^{MYBShieldClearActivityTypes(MYBShieldActivityFile(),@[@"popup"]);[self rebuildMenu];});return;}
+  if(recent){MYBConfirmDestructive(self,@"Clear recent pop-ups?",@"This removes the history list only. Saved permissions and Always Block rules stay as they are.",@"Clear History",^{MYBShieldClearActivityTypes(MYBShieldActivityFile(),@[@"popup"]);[self rebuildMenu];});return;}
   NSMutableArray *ids=[NSMutableArray array];for(NSDictionary *g in self.items)if(g[@"id"])[ids addObject:g[@"id"]];
-  MYBConfirmDestructive(self,block?@"Remove all Always Block rules?":@"Revoke all allowed sites?",block?@"These websites will be asked about again. Popup history is not affected.":@"These websites will be asked about again. Popup history is not affected.",block?@"Remove All":@"Revoke All",^{[self revokeIDs:ids];});return;
+  MYBConfirmDestructive(self,block?@"Remove all Always Block rules?":@"Revoke all allowed sites?",block?@"These websites will be asked about again. Pop-up history is not affected.":@"These websites will be asked about again. Pop-up history is not affected.",block?@"Remove All":@"Revoke All",^{[self revokeIDs:ids];});return;
  }
  if(recent)return;
  NSDictionary *g=self.items[p.row];NSString *ident=g[@"id"];if(!ident)return;
@@ -120,7 +120,7 @@ static NSString *MYBTipsFile(void){return MYBMobileFile(@"/var/mobile/Library/Pr
  NSMutableArray *protect=[NSMutableArray arrayWithObject:
   @{@"title":@"Block Browser Pop-Ups",@"detail":@"Blocks new windows and tabs until you allow the website",@"icon":@"xmark.rectangle.fill",@"accent":@(YES),@"tone":@(MYBToneRose),@"switch":@"BlockPopups"}];
  if(popups){
-  [protect addObject:@{@"title":@"Popup Mode",@"detail":standard?@"Standard":@"Strict",@"icon":@"slider.horizontal.3",@"accent":@(YES),@"tone":@(MYBToneRose),@"expander":@YES}];
+  [protect addObject:@{@"title":@"Pop-Up Mode",@"detail":standard?@"Standard":@"Strict",@"icon":@"slider.horizontal.3",@"accent":@(YES),@"tone":@(MYBToneRose),@"expander":@YES}];
   if(self.strictnessExpanded){
    [protect addObject:@{@"title":@"Strict",@"detail":@"Blocks every new window until you allow the website.",@"icon":@"shield.lefthalf.filled",@"tone":@(MYBToneRose),@"pick":@"strict",@"inline":@YES}];
    [protect addObject:@{@"title":@"Standard",@"detail":@"Lets through a window you opened with a tap, unless it goes to a website your rules block. Blocks the rest.",@"icon":@"hand.tap",@"tone":@(MYBToneRose),@"pick":@"standard",@"inline":@YES}];
@@ -141,7 +141,7 @@ static NSString *MYBTipsFile(void){return MYBMobileFile(@"/var/mobile/Library/Pr
  NSUInteger allowedSites=[MYBPopupGrants(NO) count],blockedSites=[MYBPopupGrants(YES) count],recent=[MYBShieldActivityOfTypes(MYBShieldActivityFile(),@[@"popup"]) count];
  [self applySections:@[
   @{@"title":@"BLOCK BROWSER POP-UPS",@"rows":protect,@"footer":@"When a website tries to open a window you are asked: Allow Once, Allow for 15 Minutes, Always Allow, Always Block or Block This Time."},
-  @{@"title":@"WEBSITE RULES IN YOUR BROWSER",@"rows":rules,@"footer":@"A browser website rule decides whether a page or address loads. A popup permission decides whether a site may open another window. Phone-wide Custom Rules are separate. Tap a rule to edit it, swipe to delete."},
+  @{@"title":@"WEBSITE RULES IN YOUR BROWSER",@"rows":rules,@"footer":@"Website rules decide whether a page loads in your browser. Tap a rule to edit it, swipe to delete. Phone-wide Custom Rules are separate."},
  @{@"title":@"POP-UP PERMISSIONS · WINDOWS A SITE OPENS",@"rows":@[
     @{@"title":@"Sites Allowed to Open Windows",@"detail":[NSString stringWithFormat:@"%ld saved · each lasts as long as you chose",(long)allowedSites],@"icon":@"checkmark.circle",@"tone":@(MYBToneSlate),@"page":@"MYBPopupAllowedController",@"action":@"openPage"},
     @{@"title":@"Sites Always Blocked from Windows",@"detail":[NSString stringWithFormat:@"%ld saved · your Always Block choices",(long)blockedSites],@"icon":@"nosign",@"tone":@(MYBToneSlate),@"page":@"MYBPopupBlockedController",@"action":@"openPage"},

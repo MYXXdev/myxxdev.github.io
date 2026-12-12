@@ -2,18 +2,18 @@
 #import "MYBDesign.h"
 #import "../Shared/MYBDefaults.h"
 #import <notify.h>
-// Popup Strictness: pick one policy. The wording mirrors MYBShieldPopupVerdict (Shared/MYBShield.h) exactly:
+// Pop-Up Mode: pick one policy. The wording mirrors MYBShieldPopupVerdict (Shared/MYBShield.h) exactly:
 //   Strict   blocks every new window until the site is allowed.
 //   Standard allows a window opened by a tap; blocks one opened without a tap, or going to a site you block.
 @interface MYBPopupStrictnessController : MYBMenuBase @end
 @implementation MYBPopupStrictnessController
 - (NSString *)file{return MYBMobileFile(@"/var/mobile/Library/Preferences/one.myxxdev.mybloxx.safariguard.plist");}
 - (NSString *)heroEyebrow{return @"Pop-Up Control";}
-- (NSString *)heroTitle{return @"Popup Strictness";}
-- (NSString *)heroDetail{return @"Choose how new browser windows are handled when Block Popups is on.";}
+- (NSString *)heroTitle{return @"Pop-Up Mode";}
+- (NSString *)heroDetail{return @"Choose how new browser windows are handled when Block Browser Pop-Ups is on.";}
 - (NSString *)selected{return MYBShieldPopupMode([NSDictionary dictionaryWithContentsOfFile:self.file]?:@{});}
 - (void)rebuildMenu{
- self.title=@"Popup Strictness";
+ self.title=@"Pop-Up Mode";
  self.menuSections=@[@{@"title":@"",@"rows":@[
    @{@"title":@"Strict",@"detail":@"Blocks every new window until you allow the site.",@"icon":@"shield.lefthalf.filled",@"mode":@"strict"},
    @{@"title":@"Standard",@"detail":@"Lets a window you opened with a tap through. Blocks windows that open on their own, and windows going to sites you block.",@"icon":@"hand.tap",@"mode":@"standard"}],

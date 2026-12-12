@@ -17,13 +17,13 @@
  NSString *serverDetail=credentials?@"The saved address has a username or password, which MYbloXX® One. doesn’t use. Enter the server again.":(valid?[NSString stringWithFormat:@"%@ · port %@",url.host,url.port]:@"Not set");
  self.menuSections=@[
  @{@"title":@"CURRENT STATE",@"rows":@[@{@"title":route,@"detail":routeDetail,@"icon":selected?@"network":@"checkmark.shield"}],
-   @"footer":@"A proxy override sends your iPhone’s web traffic through a server you choose instead of MYbloXX® One.’s blocking rules. Use it only when you need a specific server, such as a work, school or home filtering proxy. While it is on, MYbloXX® One. blocking, custom rules and website exceptions are not applied. It is separate from DNS & Profiles, which only choose the DNS resolver, and from normal MYbloXX® One. blocking, where rules decide site by site."},
+   @"footer":@"Sends your iPhone’s web traffic through a server you choose, for example a work, school or home filtering proxy. While it is on, MYbloXX® One. blocking and your rules are not applied."},
  @{@"title":@"YOUR PROXY SERVER",@"rows":@[@{@"title":@"Server",@"detail":serverDetail,@"icon":@"server.rack",@"action":@"editServer"}],
-   @"footer":@"Example: proxy.example.com and port 8080. Only plain HTTP proxies are supported, without a username or password, so nothing secret is stored. Saving does not turn anything on."},
+   @"footer":@"Example: proxy.example.com, port 8080. Plain HTTP proxies without a login only. Saving does not turn it on."},
  @{@"title":@"TURN ON OR OFF",@"rows":@[
    @{@"title":@"Use This Proxy",@"detail":valid?(selected?@"Apply the saved server again":@"Route traffic through your server"):@"Set a server first",@"icon":@"arrow.triangle.branch",@"action":valid?@"applyProxy":@""},
    @{@"title":@"Return to MYbloXX® One. Filtering",@"detail":selected?@"Turn the override off and use Default mode":@"The override is already off",@"icon":@"shield.lefthalf.filled",@"action":selected?@"restoreDefault":@""}],
-   @"footer":@"If the server can’t be reached while the override is on, websites and apps will not load until you turn it off here. Turning MYbloXX® One. protection off also turns the override off. If applying fails, your previous setup stays in place."}];
+   @"footer":@"If the server can’t be reached, sites and apps will not load until you turn this off here."}];
  [self.tableView reloadData];
 }
 - (void)editServer{
