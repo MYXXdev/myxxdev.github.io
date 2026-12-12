@@ -98,8 +98,8 @@ static void PulsePad(UIView *card,UIView *content,CGFloat pad){
 - (NSString *)heroDetail{return @"Speed, usage, apps, DNS and the network around you.";}
 - (UIView *)liveCard{
  UIView *card=PulseCard();
- self.downLabel=PulseLabel(@"—",26,UIFontWeightBold,UIColor.whiteColor);self.downLabel.font=MYBRoundedFont(26,UIFontWeightBold);
- self.upLabel=PulseLabel(@"—",26,UIFontWeightBold,UIColor.whiteColor);self.upLabel.font=MYBRoundedFont(26,UIFontWeightBold);
+ self.downLabel=PulseLabel(@"...",26,UIFontWeightBold,UIColor.whiteColor);self.downLabel.font=MYBRoundedFont(26,UIFontWeightBold);
+ self.upLabel=PulseLabel(@"...",26,UIFontWeightBold,UIColor.whiteColor);self.upLabel.font=MYBRoundedFont(26,UIFontWeightBold);
  UILabel *downCap=PulseLabel(@"↓  RECEIVING",11,UIFontWeightSemibold,MYBToneColor(MYBToneBlue));
  UILabel *upCap=PulseLabel(@"↑  SENDING",11,UIFontWeightSemibold,MYBToneColor(MYBToneGreen));
  UIStackView *left=[[UIStackView alloc] initWithArrangedSubviews:@[downCap,self.downLabel]];left.axis=UILayoutConstraintAxisVertical;left.spacing=4;
@@ -171,7 +171,7 @@ static void PulsePad(UIView *card,UIView *content,CGFloat pad){
 }
 - (void)tick{
  MYBNetTotals now=MYBNetReadTotals();CFTimeInterval t=CACurrentMediaTime();
- if(!now.ok){self.downLabel.text=@"—";self.upLabel.text=@"—";self.lastTime=0;return;}
+ if(!now.ok){self.downLabel.text=@"...";self.upLabel.text=@"...";self.lastTime=0;return;}
  if(self.lastTime>0&&t-self.lastTime>.2){
   MYBNetTotals p=self.lastTotals;double dt=t-self.lastTime;
   double down=(double)(PulseDelta(now.wifiRx,p.wifiRx)+PulseDelta(now.cellRx,p.cellRx))/dt,up=(double)(PulseDelta(now.wifiTx,p.wifiTx)+PulseDelta(now.cellTx,p.cellTx))/dt;

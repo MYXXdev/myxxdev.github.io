@@ -47,7 +47,7 @@ static NSDictionary *MYBToolsMonitorStatus(void){
 }
 static NSString *MYBToolsMonitorNote(void){
  NSDictionary *m=MYBToolsMonitorStatus();NSString *state=m[@"State"];
- if(!state)return @"The counter has not started yet. It starts with Net Guard; respring if this stays.";
+ if(!state)return @"The counter has not started yet. It starts with Net Guard. Restart your iPhone if this stays.";
  if([state isEqual:@"running"])return nil;
  if([state isEqual:@"starting"])return @"The counter is starting. Give it a minute.";
  NSString *reason=[m[@"Reason"] isKindOfClass:NSString.class]?m[@"Reason"]:@"";
@@ -252,7 +252,7 @@ static void MYBToolsBlockServer(UIViewController *owner,NSString *address,void(^
   double t=[[me lan][@"Time"] doubleValue],waited=NSDate.date.timeIntervalSince1970-me.scanStart;
   if(t>=me.scanStart||waited>30){
    [timer invalidate];me.poll=nil;me.scanning=NO;[me rebuildMenu];
-   if(t<me.scanStart)MYBMessage(me,@"No answer",@"Net Guard did not answer the scan. Respring and try again, or send NetGuard.log.");
+   if(t<me.scanStart)MYBMessage(me,@"No answer",@"Net Guard did not answer the scan. Restart your iPhone and try again, or send NetGuard.log.");
   }
  }];
 }
@@ -344,7 +344,7 @@ static NSArray<NSDictionary *> *MYBDNSProviders(void){
  [self.tableView reloadData];
 }
 - (void)send:(NSDictionary *)request{
- if(![request writeToFile:MYBDNSServerRequestFile() atomically:YES]){MYBMessage(self,@"Couldn’t send",@"The request could not be saved. Respring and try again.");return;}
+ if(![request writeToFile:MYBDNSServerRequestFile() atomically:YES]){MYBMessage(self,@"Couldn’t send",@"The request could not be saved. Restart your iPhone and try again.");return;}
  [[NSFileManager defaultManager] setAttributes:@{NSFilePosixPermissions:@0666} ofItemAtPath:MYBDNSServerRequestFile() error:NULL];
  self.requestedAt=NSDate.date.timeIntervalSince1970;notify_post(MYB_DNS_SERVER_NOTIFY);
  [@{@"State":@"working",@"Provider":request[@"Provider"]?:@"",@"Detail":@"",@"Time":@(self.requestedAt)} writeToFile:MYBDNSServerStatusFile() atomically:YES];[self rebuildMenu];
@@ -353,7 +353,7 @@ static NSArray<NSDictionary *> *MYBDNSProviders(void){
   typeof(self) me=weak;if(!me){[timer invalidate];return;}
   NSDictionary *st=[me status];BOOL done=st&&![st[@"State"] isEqual:@"working"]&&[st[@"Time"] doubleValue]>=me.requestedAt;
   if(done||NSDate.date.timeIntervalSince1970-me.requestedAt>30){[timer invalidate];me.poll=nil;
-   if(!done)[@{@"State":@"error",@"Provider":request[@"Provider"]?:@"",@"Detail":@"Net Guard did not answer. Respring and try again.",@"Time":@(NSDate.date.timeIntervalSince1970)} writeToFile:MYBDNSServerStatusFile() atomically:YES];}
+   if(!done)[@{@"State":@"error",@"Provider":request[@"Provider"]?:@"",@"Detail":@"Net Guard did not answer. Restart your iPhone and try again.",@"Time":@(NSDate.date.timeIntervalSince1970)} writeToFile:MYBDNSServerStatusFile() atomically:YES];}
   [me rebuildMenu];
  }];
 }

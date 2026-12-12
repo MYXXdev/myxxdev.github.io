@@ -275,6 +275,19 @@ static NSString *DiagFile(void){return MYBMobileFile(@"/var/mobile/Library/MYblo
 @end
 
 // The Activity screen.
+// A thin two-colour bar: blocked (rose) then allowed (green), as a share of the busiest app, so the apps can be compared at a glance.
+@interface ActBar:UIView @property(nonatomic) CGFloat blocked,allowed; @end
+@implementation ActBar{UIView *_b,*_a;}
+- (instancetype)initWithFrame:(CGRect)f{
+ self=[super initWithFrame:f];self.backgroundColor=[UIColor colorWithWhite:1 alpha:.07];self.layer.cornerRadius=3;self.layer.masksToBounds=YES;self.userInteractionEnabled=NO;
+ _b=[UIView new];_b.backgroundColor=MYBToneColor(MYBToneRose);_a=[UIView new];_a.backgroundColor=MYBToneColor(MYBToneGreen);[self addSubview:_b];[self addSubview:_a];return self;
+}
+- (void)layoutSubviews{
+ [super layoutSubviews];CGFloat w=self.bounds.size.width,h=self.bounds.size.height;
+ CGFloat bw=MAX(0,MIN(1,self.blocked))*w,aw=MAX(0,MIN(1-MAX(0,MIN(1,self.blocked)),self.allowed))*w;
+ _b.frame=CGRectMake(0,0,bw,h);_a.frame=CGRectMake(bw,0,aw,h);
+}
+@end
 @interface MYBActivityController:MYBActivityBase
 @property(nonatomic,assign) NSInteger appsSection;
 @end
@@ -308,13 +321,14 @@ static NSString *DiagFile(void){return MYBMobileFile(@"/var/mobile/Library/MYblo
  NSMutableArray *rows=[NSMutableArray array];NSString *header=nil,*footer=@"";
  if(self.segment.selectedSegmentIndex==0){
   header=@"APPS · LAST 24 HOURS";
+  NSInteger peak=1;for(NSDictionary *app in MYBActivityApps(self.hosts))peak=MAX(peak,[app[@"b"] integerValue]+[app[@"a"] integerValue]);
   for(NSDictionary *app in MYBActivityApps(self.hosts)){
    NSString *name=app[@"name"];
    if(q.length&&![name.lowercaseString containsString:q]){BOOL siteMatch=NO;for(NSDictionary *h in self.hosts)if(h[@"apps"][name]&&[h[@"host"] containsString:q]){siteMatch=YES;break;}if(!siteMatch)continue;}
    NSInteger b=[app[@"b"] integerValue],a=[app[@"a"] integerValue],sites=[app[@"sites"] integerValue];
    NSMutableArray *bits=[NSMutableArray arrayWithObject:[NSString stringWithFormat:@"%ld blocked",(long)b]];if(a)[bits addObject:[NSString stringWithFormat:@"%ld allowed",(long)a]];[bits addObject:[NSString stringWithFormat:@"%ld %@",(long)sites,sites==1?@"domain":@"domains"]];
    NSString *bundle=self.appIDs[name];BOOL system=[name isEqual:@"iOS system"],unknown=[name isEqual:@"Unknown app"];
-   [rows addObject:@{@"title":name,@"detail":[bits componentsJoinedByString:@" · "],@"icon":unknown?@"questionmark.circle.fill":(system?@"gearshape.fill":@"app.fill"),@"accent":@YES,@"tone":@(MYBToneSlate),@"bundle":bundle?:@"",@"action":@"app"}];
+   [rows addObject:@{@"title":name,@"detail":[bits componentsJoinedByString:@" · "],@"icon":unknown?@"questionmark.circle.fill":(system?@"gearshape.fill":@"app.fill"),@"accent":@YES,@"tone":@(MYBToneSlate),@"bundle":bundle?:@"",@"action":@"app",@"barB":@((double)b/peak),@"barA":@((double)a/peak)}];
   }
   footer=rows.count?@"Tap an app to see its domains. “Safari & web pages” covers Safari and web pages shown inside apps. Some requests can’t be matched to an app.":@"";
  }else{
@@ -341,7 +355,19 @@ static NSString *DiagFile(void){return MYBMobileFile(@"/var/mobile/Library/MYblo
   MYBPrismSwitch *toggle=[MYBPrismSwitch new];toggle.key=@"dnswatch";toggle.on=MYBDNSWatchOn();toggle.onTintColor=MYBAccent();
   [toggle addTarget:self action:@selector(dnsWatchChanged:) forControlEvents:UIControlEventValueChanged];cell.mybAccessoryView=toggle;cell.selectionStyle=UITableViewCellSelectionStyleNone;[cell refreshContent];return cell;
  }
- return [super tableView:t cellForRowAtIndexPath:p];
+ UITableViewCell *base=[super tableView:t cellForRowAtIndexPath:p];
+ NSDictionary *row=self.menuSections[p.section][@"rows"][p.row];
+ if([base isKindOfClass:MYBPrismCell.class]){
+  MYBPrismCell *cell=(MYBPrismCell *)base;UIStackView *words=(UIStackView *)cell.mybDetailLabel.superview;
+  if([words isKindOfClass:UIStackView.class]){
+   for(UIView *v in words.arrangedSubviews.copy)if(v.tag==9188){[words removeArrangedSubview:v];[v removeFromSuperview];}
+   if(row[@"barB"]){
+    ActBar *bar=[[ActBar alloc] initWithFrame:CGRectZero];bar.tag=9188;bar.blocked=[row[@"barB"] doubleValue];bar.allowed=[row[@"barA"] doubleValue];
+    [bar.heightAnchor constraintEqualToConstant:5].active=YES;[words addArrangedSubview:bar];[words setCustomSpacing:7 afterView:cell.mybDetailLabel];
+   }
+  }
+ }
+ return base;
 }
 - (void)dnsWatchChanged:(MYBPrismSwitch *)toggle{
  if(!MYBDNSWatchSet(toggle.on))[self showMessage:@"Couldn’t change it" detail:@"Your previous setting is kept."];

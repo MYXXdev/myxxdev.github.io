@@ -944,7 +944,7 @@ static void ShieldState(NSInteger *levelOut,unsigned long long *countOut){
 
 @interface MYBShieldController : MYBFirewallController
 @property(nonatomic,assign) NSInteger filter;
-@property(nonatomic,assign) BOOL callsOpen,textsOpen;
+@property(nonatomic,assign) BOOL callsOpen,textsOpen,callsMore,textsMore;
 @property(nonatomic,strong) NSArray *shieldBuilt;
 @property(nonatomic,strong) MYBShieldMeter *meter;
 @property(nonatomic,strong) NSTimer *liveTimer;
@@ -1006,19 +1006,24 @@ static void ShieldState(NSInteger *levelOut,unsigned long long *countOut){
  bar[@"icon"]=kind==0?@"phone.down.fill":@"message.badge.filled.fill";bar[@"tone"]=@(kind==0?MYBToneRose:MYBToneBlue);bar[@"accent"]=@YES;
  bar[@"shieldKey"]=kind==0?@"calls":@"texts";bar[@"expander"]=@YES;return bar;
 }
+// What most people use stays on top; the rest sits behind one "More options" row so the list stays short.
 - (NSArray *)bouncerSettings:(NSInteger)kind{
- NSArray *built=self.shieldBuilt;NSMutableArray *rows=[NSMutableArray array];
+ NSArray *built=self.shieldBuilt;NSMutableArray *main=[NSMutableArray array],*extra=[NSMutableArray array];
  NSArray *parts=kind==0?@[built[0],built[1]]:@[built[2]];
+ NSSet *extras=kind==0?[NSSet setWithArray:@[@"Allow List Mode",@"Everyone Else",@"Block International Numbers",@"International Action",@"Number Ranges",@"Community Reports",@"Check a Number"]]:[NSSet setWithArray:@[@"Allowed Senders",@"Keep Message Text in Log"]];
  for(NSDictionary *section in parts){
   NSArray *source=[section objectForKey:@"rows"];
   for(NSUInteger i=0;i<source.count;i++){
    NSDictionary *row=source[i];
    if(section==parts.firstObject&&i==0)continue; // the master switch is the bar itself
    if([row[@"title"] isEqual:@"Blocked Calls"]||[row[@"title"] isEqual:@"Blocked Texts"])continue; // the feed lists these
-   NSMutableDictionary *copy=[row mutableCopy];copy[@"inline"]=@YES;[rows addObject:copy];
+   NSMutableDictionary *copy=[row mutableCopy];copy[@"inline"]=@YES;[([extras containsObject:row[@"title"]]?extra:main) addObject:copy];
   }
  }
- return rows;
+ BOOL open=kind==0?self.callsMore:self.textsMore;
+ [main addObject:@{@"title":open?@"Fewer options":@"More options",@"detail":open?@"":@"Allow list, international numbers, ranges and more",@"icon":open?@"chevron.up.circle":@"ellipsis.circle",@"inline":@YES,@"shieldMore":kind==0?@"calls":@"texts"}];
+ if(open)[main addObjectsFromArray:extra];
+ return main;
 }
 - (NSArray *)bouncerRows:(NSInteger)kind{
  NSMutableArray *rows=[NSMutableArray arrayWithObject:[self bouncerBar:kind]];
@@ -1075,6 +1080,7 @@ static void ShieldState(NSInteger *levelOut,unsigned long long *countOut){
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)p{
  NSDictionary *row=[[self.menuSections[(NSUInteger)p.section] objectForKey:@"rows"] objectAtIndex:(NSUInteger)p.row];
  if(row[@"expander"]){[tableView deselectRowAtIndexPath:p animated:YES];[self toggleBouncer:[row[@"shieldKey"] isEqual:@"calls"]?0:1];return;}
+ if(row[@"shieldMore"]){[tableView deselectRowAtIndexPath:p animated:YES];if([row[@"shieldMore"] isEqual:@"calls"])self.callsMore=!self.callsMore;else self.textsMore=!self.textsMore;[self composeSections];[self.tableView reloadData];return;}
  [super tableView:tableView didSelectRowAtIndexPath:p];
 }
 // Opens or closes one bar in place with the same fade the other dropdowns use. The bar squares off its bottom corners while rows hang below it.

@@ -24,7 +24,7 @@
  if(profile){legacy[@"accent"]=@YES;legacy[@"tone"]=@(MYBToneAmber);}
  self.menuSections=@[@{@"title":@"",@"rows":@[
    @{@"title":@"noXXX PIN",@"detail":@"Ask for a PIN before protection can be weakened",@"icon":@"lock.fill",@"page":@"MYBPinController",@"action":@"openPage"},legacy,
-   @{@"title":@"Advanced Diagnostics",@"detail":@"Logs, raw traces, the PAC script and low-level checks",@"icon":@"terminal",@"page":@"MYBDiagnosticsController",@"action":@"openPage"}]}];
+   @{@"title":@"Advanced Diagnostics",@"detail":@"Logs and checks, for when you need support",@"icon":@"terminal",@"page":@"MYBDiagnosticsController",@"action":@"openPage"}]}];
  [self.tableView reloadData];
 }
 - (void)viewWillAppear:(BOOL)animated{

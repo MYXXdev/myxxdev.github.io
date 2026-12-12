@@ -47,7 +47,7 @@
  self.menuSections=sections;
  [self.tableView reloadData];
 }
-- (void)localHealth{[self runHelper:@[@"systemcheck"] completion:^(int rc){[self showMessage:rc?@"MYbloXX® One. Needs Attention":@"MYbloXX® One. Is Ready" detail:rc?@"Your system configuration could not be verified. Tap Repair MYbloXX® One., then check again.":@"The MYbloXX® One. inline PAC is applied and matches your current settings. Confirm blocking in other applications too."];}];}
+- (void)localHealth{[self runHelper:@[@"systemcheck"] completion:^(int rc){[self showMessage:rc?@"MYbloXX® One. Needs Attention":@"MYbloXX® One. Is Ready" detail:rc?@"Your protection could not be checked. Tap Repair MYbloXX® One., then check again.":@"Protection is switched on and matches your settings. Confirm blocking in other applications too."];}];}
 // Replays the tour on this screen’s own phone: a fresh marker (new text each time) and a notification SpringBoard listens for. Tips come back too.
 - (void)replayTour{
  BOOL tips=MYBTipsReplay();
@@ -79,7 +79,7 @@
   BOOL up=[html containsString:@"Popup Test"]&&[html containsString:@"</html>"];
   dispatch_async(dispatch_get_main_queue(),^{
    if(up){[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"http://127.0.0.1:8788/mybloxx-window-test"] options:@{} completionHandler:nil];return;}
-   MYBConfirmWithButton(self,@"Popup Test Isn’t Ready",@"The local service on this iPhone didn’t answer with the test page. This usually means it stopped after a restart or respring. Repair MYbloXX® One. starts it again.",@"Repair Now",^{[self runHelper:@[@"repair"] completion:^(__unused int rc){[self rebuildMenu];}];});});});
+   MYBConfirmWithButton(self,@"Popup Test Isn’t Ready",@"The local service on this iPhone didn’t answer with the test page. This usually means it stopped after a restart. Repair MYbloXX® One. starts it again.",@"Repair Now",^{[self runHelper:@[@"repair"] completion:^(__unused int rc){[self rebuildMenu];}];});});});
 }
 - (void)resetConnection{[self confirm:@"Reset iOS Connection Cache?" message:@"This will refresh your Wi-Fi and cellular connections. Any active connection may briefly disconnect." action:^{[self runHelper:@[@"connectionreset"] completion:^(__unused int rc){[self rebuildMenu];}];}];}
 - (void)repair{[self confirm:@"Repair MYbloXX® One.?" message:@"This rebuilds the protection from your saved settings and refreshes iOS networking. Your rules and exceptions are retained." action:^{[self runHelper:@[@"repair"] completion:^(__unused int rc){[self rebuildMenu];}];}];}
@@ -91,6 +91,6 @@
   BOOL up=MYBProxyReachable(@"127.0.0.1",8788,1.0);
   dispatch_async(dispatch_get_main_queue(),^{
    if(up){MYBPushWeb(self,@"http://127.0.0.1:8788/mybloxx-status-page",@"Status Page",nil);return;}
-   MYBConfirmWithButton(self,@"Live Status Isn’t Running",@"The local status service on this iPhone isn’t answering. This usually means it stopped after a restart or respring. Repair MYbloXX® One. starts it again.",@"Repair Now",^{[self repair];});});});
+   MYBConfirmWithButton(self,@"Live Status Isn’t Running",@"The local status service on this iPhone isn’t answering. This usually means it stopped after a restart. Repair MYbloXX® One. starts it again.",@"Repair Now",^{[self repair];});});});
 }
 @end
