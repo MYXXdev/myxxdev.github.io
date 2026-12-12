@@ -3,11 +3,13 @@
 #import "../Shared/MYBNetOff.h"
 #import "../Shared/MYBNetCounters.h"
 #import "../Shared/MYBNetMonitor.h"
-#import "../Shared/MYBDNSWatch.h"
+#import "../Shared/MYBMYbloXXProfile.h"
+#import "../Shared/MYBConnectivity.h"
+#import "../Shared/MYBPrivateCallsStore.h"
 #import <notify.h>
 #import <QuartzCore/QuartzCore.h>
 
-// Network Pulse: a live look at how much this iPhone is sending and receiving, over Wi-Fi and over cellular, with a short history, plus the status of
+// Network: a live look at how much this iPhone is sending and receiving, over Wi-Fi and over cellular, with a short history, plus the status of
 // Net Guard (the service that keeps apps set to Off off the network) and a pause switch. The history is kept by Net Guard (Shared/MYBNetCounters.h):
 // only byte totals per minute and hour, never an app, an address or a website. The live speed is read here, once a second, only while this screen is open.
 
@@ -92,8 +94,8 @@ static void PulsePad(UIView *card,UIView *content,CGFloat pad){
 @property(nonatomic,assign) NSInteger chartTick;
 @end
 @implementation MYBNetPulseController
-- (NSString *)heroTitle{return @"Network Pulse";}
-- (NSString *)heroDetail{return @"What this iPhone sends and receives.";}
+- (NSString *)heroTitle{return @"Network";}
+- (NSString *)heroDetail{return @"Speed, usage, apps, DNS and the network around you.";}
 - (UIView *)liveCard{
  UIView *card=PulseCard();
  self.downLabel=PulseLabel(@"—",26,UIFontWeightBold,UIColor.whiteColor);self.downLabel.font=MYBRoundedFont(26,UIFontWeightBold);
@@ -129,7 +131,7 @@ static void PulsePad(UIView *card,UIView *content,CGFloat pad){
 }
 - (UIView *)makeHero{
  UIView *outer=[UIView new];
- UIView *badge=MYBHeroBadge(@"waveform.path.ecg",MYBToneBlue,[self heroTitle],[self heroDetail]);
+ UIView *badge=MYBHeroBadge(@"antenna.radiowaves.left.and.right",MYBToneBlue,[self heroTitle],[self heroDetail]);
  UIStackView *stack=[[UIStackView alloc] initWithArrangedSubviews:@[badge,PulseInset([self liveCard],0,0),PulseInset([self graphCard],0,0)]];
  stack.axis=UILayoutConstraintAxisVertical;stack.spacing=14;stack.translatesAutoresizingMaskIntoConstraints=NO;
  [outer addSubview:stack];
@@ -204,47 +206,43 @@ static void PulsePad(UIView *card,UIView *content,CGFloat pad){
  if([state isEqual:@"too-many"])return @{@"detail":@"Too many rules were needed. Nothing is blocked. Set fewer apps to Off.",@"tone":@(MYBToneRose),@"icon":@"exclamationmark.shield.fill"};
  return @{@"detail":@"iOS did not accept the blocking rules, so Off cannot be enforced. Send NetGuard.log from the MYbloXXOne folder to the developer.",@"tone":@(MYBToneRose),@"icon":@"xmark.shield.fill"};
 }
+static NSString *MYBConnPath(void){return MYBMobileFile(@"/var/mobile/Library/Preferences/one.myxxdev.mybloxx.connectivity.plist");}
 - (void)rebuildMenu{
- self.title=@"Network Pulse";
- NSDictionary *line=[self guardLine];NSInteger offCount=(NSInteger)MYBNetOffRead().count;
+ self.title=@"Network";
+ NSDictionary *line=[self guardLine];NSInteger offCount=(NSInteger)MYBNetOffRead().count,servers=(NSInteger)MYBServersRead().count;
  self.menuSections=@[
   @{@"title":@"NET GUARD",@"rows":@[
    @{@"title":@"Disable Internet",@"detail":line[@"detail"],@"icon":line[@"icon"],@"accent":@YES,@"tone":line[@"tone"]},
-   @{@"title":@"Record Allowed Lookups",@"detail":[self dnsWatchLine],@"icon":@"eye.fill",@"accent":@YES,@"tone":@(MYBToneTeal),@"switch":@"dnswatch"},
    @{@"title":@"Pause Blocking",@"detail":@"Lets every app online again until you switch this off. Your choices are kept.",@"icon":@"pause.circle.fill",@"accent":@YES,@"tone":@(MYBToneAmber),@"switch":@"paused"}],
-   @"footer":@"Net Guard asks iOS itself to drop every connection made for an app set to Off, on Wi-Fi and cellular. If anything ever goes wrong, Pause Blocking undoes all of it at once."},
-  @{@"title":@"TOOLS",@"rows":@[
-   @{@"title":@"Apps",@"detail":@"Which apps used how much, on Wi-Fi and on cellular",@"icon":@"chart.bar.xaxis",@"accent":@YES,@"tone":@(MYBToneViolet),@"page":@"MYBNetAppsController",@"action":@"openPage"},
-   @{@"title":@"Connections",@"detail":@"What each app connected to, open now and recent",@"icon":@"point.3.connected.trianglepath.dotted",@"accent":@YES,@"tone":@(MYBToneBlue),@"page":@"MYBNetConnectionsController",@"action":@"openPage"},
-   @{@"title":@"This Network",@"detail":@"Devices on the Wi-Fi you are joined to",@"icon":@"wifi.router.fill",@"accent":@YES,@"tone":@(MYBToneGreen),@"page":@"MYBNetLanController",@"action":@"openPage"},
-   @{@"title":@"DNS Servers",@"detail":@"Encrypted DNS for every network, no profile needed",@"icon":@"lock.shield.fill",@"accent":@YES,@"tone":@(MYBToneAmber),@"page":@"MYBNetDNSController",@"action":@"openPage"},
-   @{@"title":@"Blocked Servers",@"detail":MYBServersRead().count?[NSString stringWithFormat:@"%lu blocked for every app",(unsigned long)MYBServersRead().count]:@"Stop every app from reaching an address or website",@"icon":@"server.rack",@"accent":@YES,@"tone":@(MYBToneRose),@"page":@"MYBNetServersController",@"action":@"openPage"}]},
+   @"footer":@"Net Guard asks iOS itself to drop every connection made for an app set to Off, and every address you block, on Wi-Fi and cellular. Pause Blocking undoes all of it at once."},
   @{@"title":@"APPS",@"rows":@[
-   @{@"title":@"App Network Choices",@"detail":offCount?[NSString stringWithFormat:@"%ld app%@ set to Off",(long)offCount,offCount==1?@"":@"s"]:@"Off, Wi-Fi only or Wi-Fi & Data for each app",@"icon":@"list.bullet.rectangle",@"accent":@YES,@"tone":@(MYBToneBlue),@"page":@"MYBAppNetworkController",@"action":@"openPage"}],
-   @"footer":@"The graph counts only how many bytes went over Wi-Fi and cellular. It does not know which app or website they belong to, and nothing leaves this iPhone."}];
+   @{@"title":@"App Network Choices",@"detail":offCount?[NSString stringWithFormat:@"%ld app%@ set to Off",(long)offCount,offCount==1?@"":@"s"]:@"Off, Wi-Fi only or Wi-Fi & Data for each app",@"icon":@"list.bullet.rectangle",@"accent":@YES,@"tone":@(MYBToneBlue),@"page":@"MYBAppNetworkController",@"action":@"openPage"},
+   @{@"title":@"App Usage",@"detail":@"Which apps used how much, and which worked while locked",@"icon":@"chart.bar.xaxis",@"accent":@YES,@"tone":@(MYBToneViolet),@"page":@"MYBNetAppsController",@"action":@"openPage"},
+   @{@"title":@"Connections",@"detail":@"What each app connected to, open now and recent",@"icon":@"point.3.connected.trianglepath.dotted",@"accent":@YES,@"tone":@(MYBToneBlue),@"page":@"MYBNetConnectionsController",@"action":@"openPage"}],
+   @"footer":@"Counted by the system, only as totals per app. Nothing leaves this iPhone."},
+  @{@"title":@"NETWORK",@"rows":@[
+   @{@"title":@"DNS Servers",@"detail":@"Encrypted DNS for every network, one tap",@"icon":@"lock.shield.fill",@"accent":@YES,@"tone":@(MYBToneAmber),@"page":@"MYBNetDNSController",@"action":@"openPage"},
+   @{@"title":@"Blocked Servers",@"detail":servers?[NSString stringWithFormat:@"%ld blocked for every app",(long)servers]:@"Stop every app from reaching an address or website",@"icon":@"server.rack",@"accent":@YES,@"tone":@(MYBToneRose),@"page":@"MYBNetServersController",@"action":@"openPage"},
+   @{@"title":@"This Network",@"detail":@"Devices on the Wi-Fi you are joined to",@"icon":@"wifi.router.fill",@"accent":@YES,@"tone":@(MYBToneGreen),@"page":@"MYBNetLanController",@"action":@"openPage"},
+   @{@"title":@"Proxy Override",@"detail":@"Send web traffic through your own proxy",@"icon":@"network",@"accent":@YES,@"tone":@(MYBToneIndigo),@"page":@"MYBProxyOverrideController",@"action":@"openPage"}]},
+  @{@"title":@"HOTSPOT",@"rows":@[
+   @{@"title":@"Keep Personal Hotspot Active",@"detail":@"Keeps the hotspot awake while a device is connected and the iPhone is locked",@"icon":@"personalhotspot",@"accent":@YES,@"tone":@(MYBToneGreen),@"switch":MYB_CONN_KEY_HOTSPOT}],
+   @"footer":@"Never turns the hotspot on or off."}];
  [self.tableView reloadData];
 }
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)p{
  NSDictionary *row=self.menuSections[p.section][@"rows"][p.row];NSString *key=row[@"switch"];
  MYBPrismCell *cell=[self cardForEntry:row table:t];
  if(key.length){
-  MYBPrismSwitch *toggle=[MYBPrismSwitch new];toggle.key=key;toggle.onTintColor=MYBAccent();toggle.on=[key isEqual:@"dnswatch"]?MYBDNSWatchOn():MYBNetPausedRead();
+  MYBPrismSwitch *toggle=[MYBPrismSwitch new];toggle.key=key;toggle.onTintColor=MYBAccent();toggle.on=[key isEqual:@"paused"]?MYBNetPausedRead():MYBConnFlagInFile(MYBConnPath(),key);
   [toggle addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];cell.mybAccessoryView=toggle;cell.selectionStyle=UITableViewCellSelectionStyleNone;[cell refreshContent];
  }
  return cell;
 }
-- (NSString *)dnsWatchLine{
- NSDictionary *d=[NSDictionary dictionaryWithContentsOfFile:MYBDNSStatusFile()];NSString *state=[d isKindOfClass:NSDictionary.class]?d[@"State"]:nil;
- if(!MYBDNSWatchOn())return @"Off. Activity lists blocked sites only.";
- if([state isEqual:@"watching"])return [NSString stringWithFormat:@"On. %ld lookups noted since Net Guard started.",(long)[d[@"Lookups"] integerValue]];
- if([state isEqual:@"quiet"])return @"On. Waiting for the first lookup.";
- if([state isEqual:@"unknown-layout"])return @"The lookup service sends messages this iOS version does not match. Send NetGuard.log to the developer.";
- if([state isEqual:@"no-hook"])return @"Not running yet. Restart the iPhone’s lookup service by respringing or rebooting once.";
- return @"On. Shows every site an app looked up as allowed in Activity.";
-}
 - (void)switchChanged:(MYBPrismSwitch *)toggle{
- if([toggle.key isEqual:@"dnswatch"]){
-  if(!MYBDNSWatchSet(toggle.on))MYBMessage(self,@"Couldn’t change it",@"Your previous setting is kept.");
+ if(![toggle.key isEqual:@"paused"]){
+  NSString *file=MYBConnPath();int lock=MYBPCLockTake(file);BOOL saved=MYBConnWriteFlag(file,toggle.key,toggle.on);MYBPCLockGive(lock);
+  if(saved)notify_post(MYB_CONN_NOTIFY);else MYBComplete(self,NO,@"Couldn’t save",@"Your previous setting is kept.");
   [self rebuildMenu];return;
  }
  [self pauseChanged:toggle];

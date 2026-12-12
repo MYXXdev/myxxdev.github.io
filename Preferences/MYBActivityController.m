@@ -3,14 +3,13 @@
 #import "MYBTips.h"
 #import <objc/message.h>
 #import "../Shared/MYBActivityLog.h"
-#import "../Shared/MYBWatch.h"
 #import "../Shared/MYBWebsiteRules.h"
 #import "../Shared/MYBRuleStore.h"
 #import "../Shared/MYBDiagSession.h"
 #import "../Shared/MYBDNSWatch.h"
-// Activity: what MYbloXX® One. blocked in the last 24 hours (and, while "Watch everything" is on, what it allowed), broken down by app.
+// Activity: what MYbloXX® One. blocked in the last 24 hours, and what apps looked up and were allowed (Record Allowed Lookups), broken down by app.
 // Apps first: tap an app to see its domains, tap a domain to allow or block it. Everything stays on this iPhone and clears itself.
-// Allowed domains go straight out and never pass through MYbloXX® One., so they are only listed while Watch everything is on.
+// Allowed domains come from the DNS watch: the lookup service notes which app asked for which name. It is on all the time and there is no proxy.
 
 static NSCache<NSString *,UIImage *> *ActIcons(void){static NSCache *c;static dispatch_once_t once;dispatch_once(&once,^{c=[NSCache new];c.countLimit=120;});return c;}
 // An installed app’s own icon (the same system call the app lists use); nil when there is none.
@@ -31,11 +30,7 @@ static NSString *ActTimes(NSInteger n){return [NSString stringWithFormat:@"%ld %
 static NSString *ActStatus(NSString *host,NSInteger blocked,NSInteger allowed,NSArray *allowRules,NSArray *blockRules){
  if(ActHostIn(host,allowRules))return @"allowed-rule";if(ActHostIn(host,blockRules))return @"blocked-rule";return allowed>blocked?@"allowed":@"blocked";
 }
-// True while the DNS watch (Network Pulse > Record Allowed Lookups) is on and has been heard from: allowed names then arrive on their own.
-static BOOL ActDNSWatching(void){
- if(!MYBDNSWatchOn())return NO;NSDictionary *d=[NSDictionary dictionaryWithContentsOfFile:MYBDNSStatusFile()];NSString *state=[d isKindOfClass:NSDictionary.class]?d[@"State"]:nil;
- return [state isEqual:@"watching"]||[state isEqual:@"quiet"];
-}
+static BOOL ActDNSWatching(void){return MYBDNSWatchAlive();}
 static BOOL ActIsAllowedStatus(NSString *s){return [s hasPrefix:@"allowed"];}
 static NSString *ActStatusText(NSString *s){return [s isEqual:@"allowed-rule"]?@"Allowed by you":[s isEqual:@"blocked-rule"]?@"Blocked by you":ActIsAllowedStatus(s)?@"Allowed":@"Blocked";}
 
@@ -204,21 +199,13 @@ static NSString *ActStatusText(NSString *s){return [s isEqual:@"allowed-rule"]?@
   [rows addObject:[self domainRow:h blocked:self.allowed?0:b allowed:self.allowed?a:0 app:[self topApp:h]]];
  }
  NSMutableArray *sections=[NSMutableArray array];
- if(self.allowed&&!MYBWatchActive()&&!ActDNSWatching())[sections addObject:@{@"title":@"",@"rows":@[@{@"title":@"Watch everything",@"detail":@"Start 10 minutes of watching to fill this list",@"icon":@"eye.fill",@"accent":@YES,@"tone":@(MYBToneTeal),@"action":@"watch"}],@"footer":@"Allowed domains go straight out, so MYbloXX® One. only sees them while Watch everything is on."}];
- if(!rows.count)rows=[@[@{@"title":q.length?@"No match":@"All quiet",@"detail":q.length?@"Nothing in the last 24 hours matches that.":(self.allowed?((MYBWatchActive()||ActDNSWatching())?@"Allowed lookups are being watched and none have been seen yet.":@"Allowed traffic is not being observed right now, so this list is empty. Turn on Record Allowed Lookups in Network Pulse, or use Watch everything."):@"Nothing has been blocked yet.")}] mutableCopy];
+ if(!rows.count)rows=[@[@{@"title":q.length?@"No match":@"All quiet",@"detail":q.length?@"Nothing in the last 24 hours matches that.":(self.allowed?(ActDNSWatching()?@"Allowed lookups are being watched and none have been seen yet.":@"Allowed lookups are not being recorded right now. Switch Record Allowed Lookups on at the top of Activity."):@"Nothing has been blocked yet.")}] mutableCopy];
  [sections addObject:@{@"title":self.allowed?@"ALLOWED · LAST 24 HOURS":@"BLOCKED · LAST 24 HOURS",@"rows":rows,@"footer":rows.count>1||[rows.firstObject[@"action"] length]?@"Tap a domain to change it.":@""}];
  self.menuSections=sections;[self.tableView reloadData];
 }
 - (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p{
  [t deselectRowAtIndexPath:p animated:YES];if(self.busy)return;NSDictionary *row=self.menuSections[p.section][@"rows"][p.row];
  if([row[@"action"] isEqual:@"host"])[self offerRuleForHost:row[@"title"] status:row[@"status"]];
- if([row[@"action"] isEqual:@"watch"]){
-  __weak typeof(self) weak=self;
-  [self runHelper:@[@"watch",@"on",@"600"] completion:^(int rc){typeof(self) me=weak;if(!me)return;
-   if(rc==69)[me showMessage:@"Turn on protection first" detail:@"Watch everything works with MYbloXX® One. protection. Turn Protection on, then try again."];
-   else if(rc)[me showMessage:@"Couldn\u2019t start Watch everything" detail:[NSString stringWithFormat:@"Nothing was changed (error %d).",rc]];
-   [me rebuildMenu];}];
- }
 }
 @end
 
@@ -250,7 +237,7 @@ static NSString *DiagFile(void){return MYBMobileFile(@"/var/mobile/Library/MYblo
  double left=MAX(0,MYB_DIAG_MAX_SECONDS-(NSDate.date.timeIntervalSince1970-[state[@"start"] doubleValue]));
  NSString *line=active?[NSString stringWithFormat:@"Recording · stops by itself in %d min",(int)ceil(left/60)]:has?@"Stopped · results kept for 24 hours":@"Not recording";
  NSMutableArray *rows=[NSMutableArray arrayWithObject:@{@"title":active?@"Stop Session":@"Start Session",@"detail":line,@"icon":active?@"stop.circle.fill":@"record.circle",@"accent":@YES,@"tone":@(active?MYBToneRose:MYBToneGreen),@"action":@"toggleSession"}];
- NSMutableArray *sections=[NSMutableArray arrayWithObject:@{@"title":@"SESSION",@"rows":rows,@"footer":MYBWatchActive()?@"Allowed domains are included while Watch everything is on.":@"Blocked domains are recorded as usual. To include allowed domains, also turn on Watch everything in Activity. A session lasts 30 minutes at most."}];
+ NSMutableArray *sections=[NSMutableArray arrayWithObject:@{@"title":@"SESSION",@"rows":rows,@"footer":@"Blocked and allowed domains are recorded as usual. A session lasts 30 minutes at most."}];
  if(has){
   [sections addObject:@{@"title":@"WHAT TO SHARE",@"rows":@[
    @{@"title":@"App names",@"detail":@"Which app asked, when it is known",@"icon":@"app.fill",@"switchKey":@"Apps"},
@@ -313,15 +300,11 @@ static NSString *DiagFile(void){return MYBMobileFile(@"/var/mobile/Library/MYblo
  }
  MYBActivityDomainsController *page=[MYBActivityDomainsController new];page.allowed=index==1;[self.navigationController pushViewController:page animated:YES];
 }
-- (NSString *)watchDetail{
- if(MYBWatchActive()){NSInteger m=(MYBWatchSecondsLeft()+59)/60;return [NSString stringWithFormat:@"Watching · %ld min left",(long)m];}
- return @"See allowed domains too, for 10 minutes";
-}
 - (void)rebuildMenu{
  self.title=@"Activity";[self loadSnapshot];[self updateTiles];
  NSString *q=self.query;NSMutableArray *sections=[NSMutableArray array];
- [sections addObject:@{@"title":@"",@"rows":@[@{@"title":@"Watch everything",@"detail":[self watchDetail]}],
-  @"footer":MYBWatchActive()?@"Right now MYbloXX® One. also counts the allowed domains your apps open. It stops by itself when the time is up, and nothing else about your browsing changes.":@"Normally MYbloXX® One. only sees what it blocks. Turn this on for 10 minutes to also see what is allowed; it switches itself off."}];
+ [sections addObject:@{@"title":@"",@"rows":@[@{@"title":@"Record Allowed Lookups",@"detail":MYBDNSWatchLine()}],
+  @"footer":@"Notes which app looked up which site, so allowed sites show here too. It only looks: every lookup and all blocking go on exactly as before. Apps that use their own encrypted DNS do not appear."}];
  NSMutableArray *rows=[NSMutableArray array];NSString *header=nil,*footer=@"";
  if(self.segment.selectedSegmentIndex==0){
   header=@"APPS · LAST 24 HOURS";
@@ -350,29 +333,19 @@ static NSString *DiagFile(void){return MYBMobileFile(@"/var/mobile/Library/MYblo
   @"footer":@"Only domain names and app names are kept, never pages, searches or anything you type. They stay on this iPhone and clear themselves every 24 hours."}];
  self.menuSections=sections;[self.tableView reloadData];
 }
-- (void)viewWillAppear:(BOOL)animated{
- [super viewWillAppear:animated];
- // A finished watch leaves a harmless marker behind; remove it so the next start is clean.
- if(MYBWatchStoredMillis()>0&&!MYBWatchActive())[self silentHelper:@[@"watch",@"off"] completion:^(__unused int rc){}];
-}
-- (BOOL)isWatchRow:(NSIndexPath *)p{return [self.menuSections[p.section][@"rows"][p.row][@"title"] isEqual:@"Watch everything"];}
+- (BOOL)isWatchRow:(NSIndexPath *)p{return [self.menuSections[p.section][@"rows"][p.row][@"title"] isEqual:@"Record Allowed Lookups"];}
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)p{
  if([self isWatchRow:p]){
   NSDictionary *row=self.menuSections[p.section][@"rows"][p.row];
   MYBPrismCell *cell=[self cardForEntry:row table:t];cell.mybIconView.image=[UIImage systemImageNamed:@"eye.fill"];cell.tone=MYBToneTeal;
-  MYBPrismSwitch *toggle=[MYBPrismSwitch new];toggle.key=@"watch";toggle.on=MYBWatchActive();toggle.onTintColor=MYBAccent();
-  [toggle addTarget:self action:@selector(watchChanged:) forControlEvents:UIControlEventValueChanged];cell.mybAccessoryView=toggle;cell.selectionStyle=UITableViewCellSelectionStyleNone;[cell refreshContent];return cell;
+  MYBPrismSwitch *toggle=[MYBPrismSwitch new];toggle.key=@"dnswatch";toggle.on=MYBDNSWatchOn();toggle.onTintColor=MYBAccent();
+  [toggle addTarget:self action:@selector(dnsWatchChanged:) forControlEvents:UIControlEventValueChanged];cell.mybAccessoryView=toggle;cell.selectionStyle=UITableViewCellSelectionStyleNone;[cell refreshContent];return cell;
  }
  return [super tableView:t cellForRowAtIndexPath:p];
 }
-- (void)watchChanged:(MYBPrismSwitch *)toggle{
- __weak typeof(self) weak=self;
- [self runHelper:toggle.on?@[@"watch",@"on",@"600"]:@[@"watch",@"off"] completion:^(int rc){
-  typeof(self) me=weak;if(!me)return;
-  if(rc==69)[me showMessage:@"Turn on protection first" detail:@"Watch everything works with MYbloXX® One. protection. Turn Protection on, then try again."];
-  else if(rc)[me showMessage:@"Couldn’t change Watch everything" detail:[NSString stringWithFormat:@"Nothing was changed (error %d).",rc]];
-  [me rebuildMenu];
- }];
+- (void)dnsWatchChanged:(MYBPrismSwitch *)toggle{
+ if(!MYBDNSWatchSet(toggle.on))[self showMessage:@"Couldn’t change it" detail:@"Your previous setting is kept."];
+ [self rebuildMenu];
 }
 - (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p{
  [t deselectRowAtIndexPath:p animated:YES];if(self.busy||[self isWatchRow:p])return;

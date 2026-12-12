@@ -8,4 +8,4 @@
 //                         which sorts above every earlier 6.* build, so dpkg treats this release as an upgrade.
 #define MYB_DISPLAY_NAME "MYbloXX® One. (RootHide)"
 #define MYB_RELEASE_LABEL "RH-15-20261201"
-#define MYB_COMPONENT_VERSION "6.12012026-202-RH"
+#define MYB_COMPONENT_VERSION "6.12012026-203-RH"

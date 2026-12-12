@@ -35,7 +35,7 @@ static NSDictionary *MYBHeroStyle(NSString *cls){
  static NSDictionary *table;static dispatch_once_t once;dispatch_once(&once,^{table=@{
   @"MYBRulesController":@[@"list.bullet.rectangle.fill",@(MYBToneViolet)],@"MYBActivityController":@[@"waveform.path.ecg",@(MYBToneViolet)],@"MYBActivityAppController":@[@"app.badge.fill",@(MYBToneIndigo)],@"MYBActivityDomainsController":@[@"globe",@(MYBToneBlue)],
   @"MYBPopupControlController":@[@"macwindow.on.rectangle",@(MYBToneRose)],@"MYBRedirectController":@[@"arrow.triangle.branch",@(MYBToneAmber)],@"MYBMoreSettingsController":@[@"ellipsis.circle.fill",@(MYBToneSlate)],@"MYBBackupUpdatesController":@[@"externaldrive.fill",@(MYBToneBlue)],@"MYBAppSwitchActivityController":@[@"bolt.fill",@(MYBToneAmber)],@"MYBAppControlController":@[@"bolt.fill",@(MYBToneAmber)],@"MYBInAppAdsController":@[@"nosign",@(MYBToneRose)],
-  @"MYBDNSController":@[@"globe.europe.africa.fill",@(MYBToneBlue)],@"MYBProxyOverrideController":@[@"network",@(MYBToneIndigo)],@"MYBLegacyController":@[@"lock.shield.fill",@(MYBToneSlate)],
+  @"MYBProxyOverrideController":@[@"network",@(MYBToneIndigo)],@"MYBLegacyController":@[@"lock.shield.fill",@(MYBToneSlate)],
   @"MYBPinController":@[@"lock.fill",@(MYBToneAmber)],@"MYBBackupController":@[@"externaldrive.fill.badge.checkmark",@(MYBToneTeal)],
   @"MYBTroubleshootingController":@[@"wrench.and.screwdriver.fill",@(MYBToneBlue)],@"MYBHelpTopicController":@[@"book.fill",@(MYBToneViolet)],
   @"MYBDiagnosticsController":@[@"checkmark.circle.fill",@(MYBToneGreen)],@"MYBModeInfoController":@[@"slider.horizontal.3",@(MYBToneIndigo)],@"MYBPopupStrictnessController":@[@"macwindow.on.rectangle",@(MYBToneRose)],
@@ -126,7 +126,7 @@ static UILabel *MYBHeroTitleLabel(UIView *root,NSString *text,int depth){
 //  - a relaunch is repaired from this small saved route, validated before use.
 static NSString *MYBNavFile(void){return MYBMobileFile(@"/var/mobile/Library/Preferences/one.myxxdev.mybloxx.nav.plist");}
 static NSSet<NSString *> *MYBNavClasses(void){
- static NSSet *set;static dispatch_once_t once;dispatch_once(&once,^{set=[NSSet setWithArray:@[@"MYBRulesController",@"MYBPopupControlController",@"MYBPopupAllowedController",@"MYBPopupBlockedController",@"MYBPopupRecentController",@"MYBRedirectController",@"MYBAppControlController",@"MYBAppSwitchActivityController",@"MYBInAppAdsController",@"MYBDNSController",@"MYBTroubleshootingController",@"MYBActivityController",@"MYBNetworkSettingsController",@"MYBAdvancedSettingsController",@"MYBBrowserControlsController",@"MYBProtectionActivityController",@"MYBShieldController",@"MYBAppLockController",@"MYBPrivateItemsController",@"MYBNotifPrivacyController"]];});
+ static NSSet *set;static dispatch_once_t once;dispatch_once(&once,^{set=[NSSet setWithArray:@[@"MYBRulesController",@"MYBPopupControlController",@"MYBPopupAllowedController",@"MYBPopupBlockedController",@"MYBPopupRecentController",@"MYBRedirectController",@"MYBAppControlController",@"MYBAppSwitchActivityController",@"MYBInAppAdsController",@"MYBTroubleshootingController",@"MYBActivityController",@"MYBNetPulseController",@"MYBAdvancedSettingsController",@"MYBBrowserControlsController",@"MYBProtectionActivityController",@"MYBShieldController",@"MYBAppLockController",@"MYBPrivateItemsController",@"MYBNotifPrivacyController"]];});
  return set;
 }
 static BOOL MYBNavIsRoot(UIViewController *vc){return [NSStringFromClass(vc.class) isEqual:@"MYBModernController"];}

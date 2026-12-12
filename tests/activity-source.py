@@ -34,7 +34,7 @@ need('r===\\"DIRECT\\"&&Date.now()<' in watch and 'DIRECT\\";return r' in watch,
 need('MYB_WATCH_PORT' in srv and 'watchAccept(watch)' in srv and 'WatchProxy.h' in srv,'the watch service listens on its own port')
 need('MYBActivityNote(' in wp and 'YES)' in wp and 'loopback' in wp.lower(),'watched requests are counted as allowed and loopback is refused')
 need('[action isEqual:@"watch"]' in hp and 'return 69' in hp and 'MIN(3600,MAX(60' in hp and '@"watch",@"custom"' in hp,'the helper watch action needs protection, clamps the time and is a protection change')
-need('@[@"watch",@"on",@"600"]' in ui and 'Watching · ' in ui and 'MYBWatchSecondsLeft' in ui,'the screen has a real Watch everything switch with a countdown')
+need('Record Allowed Lookups' in ui and 'MYBDNSWatchSet' in ui and '@"watch",@"on"' not in ui and 'Watch everything' not in ui,'the screen has a real Record Allowed Lookups switch and no 10 minute method')
 if bad:
     print('\n'.join('FAIL '+b for b in bad));sys.exit(1)
 print('Activity source checks passed.')

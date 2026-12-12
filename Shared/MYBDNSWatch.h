@@ -25,3 +25,18 @@ static inline BOOL MYBDNSWatchSet(BOOL on){
  int fd=open(MYB_DNS_OFF,O_WRONLY|O_CREAT,0666);if(fd<0)return NO;fchmod(fd,0666);close(fd);return YES;
 }
 static inline NSString *MYBDNSStatusFile(void){return MYBRuleFile(@"var/mobile/Library/MYbloXXOne/NetGuard.dns.plist");}
+// The sentence shown under the Record Allowed Lookups switch.
+static inline NSString *MYBDNSWatchLine(void){
+ NSDictionary *d=[NSDictionary dictionaryWithContentsOfFile:MYBDNSStatusFile()];NSString *state=[d isKindOfClass:NSDictionary.class]?d[@"State"]:nil;
+ if(!MYBDNSWatchOn())return @"Off. Activity lists blocked sites only.";
+ if([state isEqual:@"watching"])return [NSString stringWithFormat:@"On. %ld lookups noted since Net Guard started.",(long)[d[@"Lookups"] integerValue]];
+ if([state isEqual:@"quiet"])return @"On. Waiting for the first lookup.";
+ if([state isEqual:@"unknown-layout"])return @"On, but this iOS sends lookups in a layout the watch does not know yet. Send NetGuard.log to the developer.";
+ if([state isEqual:@"no-hook"])return @"On, starting. Net Guard is restarting the lookup service. Check again in a minute.";
+ return @"On. Starting.";
+}
+// True once the companion has been heard from, so allowed names are arriving on their own.
+static inline BOOL MYBDNSWatchAlive(void){
+ if(!MYBDNSWatchOn())return NO;NSDictionary *d=[NSDictionary dictionaryWithContentsOfFile:MYBDNSStatusFile()];NSString *state=[d isKindOfClass:NSDictionary.class]?d[@"State"]:nil;
+ return [state isEqual:@"watching"]||[state isEqual:@"quiet"];
+}

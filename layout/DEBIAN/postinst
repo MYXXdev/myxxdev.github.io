@@ -248,7 +248,7 @@ fi
 # DNS watch: the companion loads into the system's lookup service, which only reads it at start. Restarting that service takes a moment; apps simply look names up again.
 if [ -f "$PREFIX/Library/MobileSubstrate/DynamicLibraries/MYBDNSHook.dylib" ]; then
  rm -f /var/tmp/mybloxx-dns.starts /private/var/tmp/mybloxx-dns.starts /var/tmp/mybloxx-dns.hello >/dev/null 2>&1 || :
- launchctl kickstart -k system/com.apple.mDNSResponder >/dev/null 2>&1 || :
+ launchctl kickstart -k system/com.apple.mDNSResponder.reloaded >/dev/null 2>&1 || launchctl kickstart -k system/com.apple.mDNSResponder >/dev/null 2>&1 || :
 fi
 # Background services: a job is reported only if launchd now lists it. A short retry covers a job that is still loading.
 service_loaded() {

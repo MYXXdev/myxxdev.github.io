@@ -211,7 +211,7 @@ extern NSString *MYBActivitySummaryLine(void);
  if(MYBProxyOverrideActive())[settings addObject:@{@"title":@"Proxy Override is On",@"detail":@"Web traffic goes through your own proxy. Tap to change or turn it off.",@"icon":@"network",@"accent":@YES,@"tone":@(MYBToneAmber),@"page":@"MYBProxyOverrideController",@"action":@"openPage"}];
  [settings addObjectsFromArray:@[
   @{@"title":@"Backup, Restore & Updates",@"icon":@"externaldrive.badge.timemachine",@"page":@"MYBBackupController",@"action":@"openPage"},
-  @{@"title":@"Network Settings",@"icon":@"antenna.radiowaves.left.and.right",@"page":@"MYBNetworkSettingsController",@"action":@"openPage"},
+  @{@"title":@"Network",@"detail":@"Speed, app usage, DNS, blocked servers",@"icon":@"antenna.radiowaves.left.and.right",@"page":@"MYBNetPulseController",@"action":@"openPage"},
   @{@"title":@"Advanced Settings",@"icon":@"gearshape.2.fill",@"page":@"MYBAdvancedSettingsController",@"action":@"openPage"},
   @{@"title":@"Help & Repair",@"icon":@"lifepreserver",@"page":@"MYBTroubleshootingController",@"action":@"openPage"}]];
  NSMutableArray *protectionRows=[[self adBlockRows] mutableCopy];

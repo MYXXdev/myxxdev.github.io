@@ -7,12 +7,12 @@ bad=[]
 def need(ok,msg):
     if not ok:bad.append(msg)
 modern=R('Preferences/MYBModernController.m');body=modern[modern.index('- (NSArray *)buildSections{'):modern.index('- (void)rebuildMenu{')]
-more=R('Preferences/MYBMoreSettingsController.m')
+more=R('Preferences/MYBMoreSettingsController.m');netui=R('Preferences/MYBNetPulseController.m')
 order=[body.index(x) for x in ('@"PROTECTION"','@"PRIVACY TOOLS"','@"SETTINGS & SUPPORT"','@"BATTERY"')]
 need(order==sorted(order),'main screen groups are Protection, Privacy Tools, Settings & Support, Battery')
 need('@"title":@"PROTECTION",@"rows":protectionRows' in body,'the merged AdTrax bar and the rest of Protection are one section')
 need(body.index('[self adBlockRows]')<body.index('@"title":@"App Pause"'),'protectionRows opens with the AdTrax bar (ad and tracker blocking, merged with the old Protection switch), ahead of App Pause')
-for name in ['AdTrax','App Pause','MYXX Shield','Browser Controls','App Lock & Previews','Notification Privacy','Backup, Restore & Updates','Network Settings','Advanced Settings','Help & Repair','SleepTrax']:
+for name in ['AdTrax','App Pause','MYXX Shield','Browser Controls','App Lock & Previews','Notification Privacy','Backup, Restore & Updates','Network','Advanced Settings','Help & Repair','SleepTrax']:
     need(('@"title":@"%s"'%name) in body,'main menu row: '+name)
 for gone in ['Protection Center','More Settings','Backup & Updates','Extra Privacy Protection','PROTECTION CENTER','Pop-Up Control','Ad & Tracker Blocking','Supervision','MYXX Block']:
     need(('@"title":@"%s"'%gone) not in body and gone not in body,'not on the main screen any more: '+gone)
@@ -21,11 +21,10 @@ ad=modern[modern.index('- (NSArray *)adBlockExpandedRows{'):]
 for name in ['Blocking Mode','Custom Rules','In-App Ad Blocking','Protection Activity']:
     need(('@"title":@"%s"'%name) in ad,'the AdTrax bar holds '+name)
 need(ad.index('@"title":@"Blocking Mode"')<ad.index('@"title":@"Custom Rules"'),'Blocking Mode expands inline and Custom Rules follows it directly')
-for name in ['Network Pulse','Keep Personal Hotspot Active','DNS Profiles','Proxy Override']:
-    need(('@"title":@"%s"'%name) in more.split('@interface MYBAdvancedSettingsController')[0],'Network Settings row: '+name)
+for name in ['Disable Internet','Pause Blocking','App Network Choices','App Usage','Connections','DNS Servers','Blocked Servers','This Network','Proxy Override','Keep Personal Hotspot Active']:
+    need(('@"title":@"%s"'%name) in netui,'Network screen row: '+name)
 for name in ['noXXX PIN','Supervision & Legacy Mode']:
     need(('@"title":@"%s"'%name) in more.split('@interface MYBAdvancedSettingsController')[1],'Advanced Settings row: '+name)
-need('"Profiles"' not in body and '@"title":@"DNS Profiles"' in more,'"Profiles" is only used for real iOS configuration profiles')
 # a row that names a page must be opened by the base class, so no screen can silently ignore it again
 base=R('Preferences/MYBMenuBase.m');did=base[base.index('didSelectRowAtIndexPath:(NSIndexPath *)p {'):]
 need('entry[@"page"]' in did[:700] and 'pushViewController' in did[:900],'base class opens page rows (root cause of the dead Legacy PAC Profiles button: rows asked for an "openPage" selector nobody implemented)')
@@ -33,7 +32,6 @@ for f in sorted((root/'Preferences').glob('*.m')):
     t=f.read_text()
     for m in re.finditer(r'@"action":@"openPage"',t):
         need('@"page"' in t[max(0,m.start()-200):m.end()+40] ,f.name+': an openPage row without a page')
-dns=R('Preferences/MYBDNSController.m');need('Legacy PAC Profiles' not in dns and 'DNS Profiles' in dns,'DNS Profiles holds DNS only; PAC profiles live in Legacy Mode')
 leg=R('Preferences/MYBLegacyController.m')
 need(leg.index('@"title":@"Spoof Supervision"')<leg.index('@"title":@"Hide Supervision Message"')<leg.index('STEP 2'),'Hide Supervision Message sits directly under Spoof Supervision')
 need(re.search(r'Spoof Supervision.{0,400}Hide Supervision Message',leg,re.S) is not None and 'Install a local profile' not in leg,'profile rows use the Blocking Mode descriptions, not "Install a local profile"')

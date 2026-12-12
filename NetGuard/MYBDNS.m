@@ -3,6 +3,10 @@
 #import <objc/runtime.h>
 #import <dlfcn.h>
 #import <sys/stat.h>
+#import <sys/wait.h>
+#import <unistd.h>
+#import <spawn.h>
+extern char **environ;
 #import "../Shared/MYBDNSWatch.h"
 #import "../Shared/MYBActivityLog.h"
 #import "../Shared/MYBDNSServer.h"
@@ -31,10 +35,25 @@ static void WriteDNSStatus(NSString *state,BOOL hello,BOOL shapes){
  NSString *path=MYBDNSStatusFile();[NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:NULL];
  if([d writeToFile:path atomically:YES])chmod(path.fileSystemRepresentation,0644);
 }
+
+// The companion lives inside the lookup service, so the service has to be restarted once after install. The installer does that; if the companion still
+// has not reported in (the service name differs by iOS version), Net Guard does it again, at most once every ten minutes, and logs what it did.
+static double gLastKick;static int gKicks;
+static void KickLookupService(void(^log)(NSString *line)){
+ double now=NSDate.date.timeIntervalSince1970;if(gKicks>=3||now-gLastKick<600)return;gLastKick=now;gKicks++;
+ const char *labels[]={"system/com.apple.mDNSResponder.reloaded","system/com.apple.mDNSResponder"};
+ for(int i=0;i<2;i++){
+  pid_t pid=0;char *argv[]={(char *)"launchctl",(char *)"kickstart",(char *)"-k",(char *)labels[i],NULL};int status=0;
+  int rc=posix_spawn(&pid,"/bin/launchctl",NULL,NULL,argv,environ);if(rc==0&&pid>0)waitpid(pid,&status,0);
+  log([NSString stringWithFormat:@"dns watch: restart %s -> %d/%d",labels[i],rc,WIFEXITED(status)?WEXITSTATUS(status):-1]);
+  if(rc==0&&WIFEXITED(status)&&WEXITSTATUS(status)==0)break;
+ }
+}
 void MYBDNSPoll(void(^log)(NSString *line)){
  struct stat st;BOOL hello=stat(MYB_DNS_HELLO,&st)==0,shapes=stat(MYB_DNS_SHAPES,&st)==0;
  double now=NSDate.date.timeIntervalSince1970;
  if(!MYBDNSWatchOn()){unlink(MYB_DNS_LOG);WriteDNSStatus(@"off",hello,shapes);return;}
+ if(!hello&&access(MYBRuleFile(@"Library/MobileSubstrate/DynamicLibraries/MYBDNSHook.dylib").fileSystemRepresentation,F_OK)==0)KickLookupService(log);
  NSString *reading=@MYB_DNS_LOG ".read";unlink(reading.fileSystemRepresentation);
  if(stat(MYB_DNS_LOG,&st)!=0||st.st_size==0||rename(MYB_DNS_LOG,reading.fileSystemRepresentation)!=0){
   WriteDNSStatus(!hello?@"no-hook":(gLookups?@"watching":(shapes?@"unknown-layout":@"quiet")),hello,shapes);return;
@@ -76,6 +95,54 @@ static void WriteDNSServerStatus(NSString *state,NSString *provider,NSString *de
  if([d writeToFile:path atomically:YES])chmod(path.fileSystemRepresentation,0644);
 }
 static NSString *ErrorText(NSError *e){return e?[NSString stringWithFormat:@"%@ %ld: %@",e.domain,(long)e.code,e.localizedDescription]:@"";}
+
+// ---- switching the saved setting on without a visit to Settings ---------------------------------------------------------------------------
+// iOS keeps a saved DNS setting switched off until it is chosen in Settings. These are the ways the system itself offers to switch it on from here;
+// each is tried only if the call exists, and the real answer is read back afterwards, so a "saved" result is never reported as "enabled".
+static BOOL CallBool(id obj,NSString *sel){SEL s=NSSelectorFromString(sel);return [obj respondsToSelector:s]&&((BOOL(*)(id,SEL))objc_msgSend)(obj,s);}
+static BOOL SetBool(id obj,NSString *sel,BOOL v){SEL s=NSSelectorFromString(sel);if(![obj respondsToSelector:s])return NO;((void(*)(id,SEL,BOOL))objc_msgSend)(obj,s,v);return YES;}
+static id Get(id obj,NSString *key){@try{return [obj valueForKey:key];}@catch(__unused id e){return nil;}}
+static BOOL ReloadEnabled(id manager){
+ dispatch_semaphore_t d=dispatch_semaphore_create(0);SEL load=NSSelectorFromString(@"loadFromPreferencesWithCompletionHandler:");
+ ((void(*)(id,SEL,void(^)(NSError *)))objc_msgSend)(manager,load,^(__unused NSError *e){dispatch_semaphore_signal(d);});
+ dispatch_semaphore_wait(d,dispatch_time(DISPATCH_TIME_NOW,8*NSEC_PER_SEC));
+ return CallBool(manager,@"isEnabled");
+}
+static BOOL EnableSaved(id manager,void(^log)(NSString *)){
+ if(ReloadEnabled(manager))return YES;
+ SEL save=NSSelectorFromString(@"saveToPreferencesWithCompletionHandler:");
+ // 1. The manager's own switch, then the switch on its settings object, saved again.
+ BOOL touched=SetBool(manager,@"setEnabled:",YES);
+ id settings=Get(manager,@"dnsSettings");if(settings)touched=SetBool(settings,@"setEnabled:",YES)||touched;
+ id configuration=Get(manager,@"configuration");id inner=configuration?Get(configuration,@"dnsSettings"):nil;if(inner)touched=SetBool(inner,@"setEnabled:",YES)||touched;
+ log([NSString stringWithFormat:@"dns enable: manager switch %@",touched?@"set":@"missing"]);
+ if(touched){
+  dispatch_semaphore_t d=dispatch_semaphore_create(0);
+  ((void(*)(id,SEL,void(^)(NSError *)))objc_msgSend)(manager,save,^(NSError *e){if(e)log([@"dns enable: re-save " stringByAppendingString:ErrorText(e)]);dispatch_semaphore_signal(d);});
+  dispatch_semaphore_wait(d,dispatch_time(DISPATCH_TIME_NOW,8*NSEC_PER_SEC));
+  if(ReloadEnabled(manager))return YES;
+ }
+ // 2. The system's configuration store: find our DNS configuration, mark it enabled and save it.
+ Class cm=NSClassFromString(@"NEConfigurationManager");id shared=cm&&[cm respondsToSelector:NSSelectorFromString(@"sharedManager")]?((id(*)(id,SEL))objc_msgSend)(cm,NSSelectorFromString(@"sharedManager")):nil;
+ SEL loadAll=NSSelectorFromString(@"loadConfigurationsWithCompletionQueue:handler:"),saveOne=NSSelectorFromString(@"saveConfiguration:withCompletionQueue:handler:");
+ if(shared&&[shared respondsToSelector:loadAll]&&[shared respondsToSelector:saveOne]){
+  dispatch_queue_t q=dispatch_queue_create("one.myxxdev.netguard.dnsenable",DISPATCH_QUEUE_SERIAL);dispatch_semaphore_t d=dispatch_semaphore_create(0);__block NSInteger changed=0;
+  ((void(*)(id,SEL,dispatch_queue_t,void(^)(NSArray *,NSError *)))objc_msgSend)(shared,loadAll,q,^(NSArray *all,NSError *e){
+   if(e)log([@"dns enable: load " stringByAppendingString:ErrorText(e)]);
+   for(id cfg in all){
+    id dns=Get(cfg,@"dnsSettings");if(!dns)continue;
+    NSString *name=[Get(cfg,@"name") description]?:@"";if(![name containsString:@"MYbloXX"])continue;
+    SetBool(dns,@"setEnabled:",YES);SetBool(cfg,@"setEnabled:",YES);changed++;
+    ((void(*)(id,SEL,id,dispatch_queue_t,void(^)(NSError *)))objc_msgSend)(shared,saveOne,cfg,q,^(NSError *se){if(se)log([@"dns enable: save " stringByAppendingString:ErrorText(se)]);});
+   }
+   dispatch_semaphore_signal(d);
+  });
+  dispatch_semaphore_wait(d,dispatch_time(DISPATCH_TIME_NOW,8*NSEC_PER_SEC));
+  log([NSString stringWithFormat:@"dns enable: configuration store changed %ld",(long)changed]);
+  if(changed){usleep(600000);if(ReloadEnabled(manager))return YES;}
+ }
+ return NO;
+}
 void MYBDNSServerApply(void(^log)(NSString *line)){
  NSDictionary *request=[NSDictionary dictionaryWithContentsOfFile:MYBDNSServerRequestFile()];if(![request isKindOfClass:NSDictionary.class])return;
  [NSFileManager.defaultManager removeItemAtPath:MYBDNSServerRequestFile() error:NULL];
@@ -106,15 +173,17 @@ void MYBDNSServerApply(void(^log)(NSString *line)){
   ((void(*)(id,SEL,void(^)(NSError *)))objc_msgSend)(manager,save,^(NSError *saveError){
    if(saveError){state=@"error";detail=ErrorText(saveError);}
    else{
-    BOOL enabled=NO;SEL isEnabled=NSSelectorFromString(@"isEnabled");if([manager respondsToSelector:isEnabled])enabled=((BOOL(*)(id,SEL))objc_msgSend)(manager,isEnabled);
-    // Where the system offers a way to switch it on from here, use it; otherwise it has to be switched on once in Settings.
-    if(!enabled&&[manager respondsToSelector:NSSelectorFromString(@"setEnabled:")]){((void(*)(id,SEL,BOOL))objc_msgSend)(manager,NSSelectorFromString(@"setEnabled:"),YES);}
-    state=enabled?@"enabled":@"saved";detail=@"";
+    state=@"saved";detail=@"";
    }
    dispatch_semaphore_signal(done);
   });
  });
  if(dispatch_semaphore_wait(done,dispatch_time(DISPATCH_TIME_NOW,20*NSEC_PER_SEC))!=0){state=@"error";detail=@"The system did not answer in time.";}
+ if([state isEqual:@"saved"]){
+  // Saved is not yet on: iOS keeps a saved DNS setting off until it is chosen. Try to switch it on from here, then read the real answer back.
+  if(EnableSaved(manager,log)){state=@"enabled";detail=@"";}
+  else detail=@"iOS keeps this one switched off until it is chosen once in Settings > General > VPN & Device Management > DNS.";
+ }
  log([NSString stringWithFormat:@"dns server %@: %@ %@",provider,state,detail]);
  WriteDNSServerStatus(state,provider,detail);
 }
