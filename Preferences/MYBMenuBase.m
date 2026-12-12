@@ -23,6 +23,30 @@ static const NSTimeInterval kMYBHelperTimeout=150;
 static NSString *const kHeaderID=@"MYBSectionHeader";
 static NSString *const kFooterID=@"MYBSectionFooter";
 
+// A thin bar made of coloured segments (fractions 0 to 1 of the full width). Rows ask for one with @"meter" (a single comparison bar) or
+// @"meters" (labelled bars, one per line); cardForEntry draws them under the row's text so every screen shows numbers the same way.
+@interface MYBMeterBar:UIView
+@property(nonatomic,copy) NSArray<NSNumber *> *fractions;
+@property(nonatomic,copy) NSArray<UIColor *> *colors;
+@end
+@implementation MYBMeterBar{NSMutableArray<UIView *> *_segments;}
+- (instancetype)initWithFrame:(CGRect)f{
+ self=[super initWithFrame:f];self.backgroundColor=[UIColor colorWithWhite:1 alpha:.07];self.layer.cornerRadius=3;self.layer.masksToBounds=YES;self.userInteractionEnabled=NO;
+ _segments=[NSMutableArray array];self.isAccessibilityElement=NO;return self;
+}
+- (void)setFractions:(NSArray<NSNumber *> *)fractions{_fractions=[fractions copy];[self setNeedsLayout];}
+- (void)layoutSubviews{
+ [super layoutSubviews];
+ while(_segments.count<self.fractions.count){UIView *v=[UIView new];[self addSubview:v];[_segments addObject:v];}
+ CGFloat w=self.bounds.size.width,h=self.bounds.size.height,x=0,left=1;
+ for(NSUInteger i=0;i<_segments.count;i++){
+  UIView *v=_segments[i];
+  if(i>=self.fractions.count){v.hidden=YES;continue;}
+  CGFloat f=MAX(0,MIN(left,self.fractions[i].doubleValue));left-=f;
+  v.hidden=NO;v.backgroundColor=i<self.colors.count?self.colors[i]:MYBAccent();v.frame=CGRectMake(x,0,f*w,h);x+=f*w;
+ }
+}
+@end
 @implementation MYBMenuBase
 - (instancetype)init {return [super initWithStyle:UITableViewStyleGrouped];}
 - (UIViewController *)chrome{return self.chromeOwner?:self;}
@@ -283,6 +307,28 @@ static void MYBNavWatchBackground(void){
   cell.mybAccessoryView=right;
  }else if(entry[@"action"]&&[entry[@"action"] length]){
   cell.mybAccessoryType=UITableViewCellAccessoryDisclosureIndicator;
+ }
+ // Meters: one comparison bar, or labelled bars, drawn under the row's own text.
+ if(entry[@"meter"]||entry[@"meters"]){
+  UIStackView *words=(UIStackView *)cell.mybDetailLabel.superview;
+  if([words isKindOfClass:UIStackView.class]){
+   for(UIView *v in words.arrangedSubviews.copy)if(v.tag==9188){[words removeArrangedSubview:v];[v removeFromSuperview];}
+   if(entry[@"meter"]){
+    MYBMeterBar *bar=[[MYBMeterBar alloc] initWithFrame:CGRectZero];bar.tag=9188;bar.fractions=entry[@"meter"];
+    NSMutableArray *cs=[NSMutableArray array];for(NSNumber *t in entry[@"meterTones"]?:@[@(MYBToneRose),@(MYBToneGreen)])[cs addObject:MYBToneColor((MYBTone)t.integerValue)];bar.colors=cs;
+    [bar.heightAnchor constraintEqualToConstant:5].active=YES;[words addArrangedSubview:bar];[words setCustomSpacing:7 afterView:cell.mybDetailLabel];
+   }
+   if(entry[@"meters"]){
+    UIStackView *lines=[UIStackView new];lines.axis=UILayoutConstraintAxisVertical;lines.spacing=7;lines.tag=9188;
+    for(NSDictionary *m in entry[@"meters"]){
+     UILabel *name=[UILabel new];name.text=m[@"label"];name.font=MYBFont(12,UIFontWeightMedium);name.textColor=MYBMuted();[name.widthAnchor constraintEqualToConstant:64].active=YES;
+     MYBMeterBar *bar=[[MYBMeterBar alloc] initWithFrame:CGRectZero];bar.fractions=@[m[@"fraction"]];bar.colors=@[MYBToneColor((MYBTone)[m[@"tone"] integerValue])];[bar.heightAnchor constraintEqualToConstant:6].active=YES;
+     UILabel *count=[UILabel new];count.text=m[@"count"];count.font=MYBFont(12,UIFontWeightSemibold);count.textColor=[UIColor colorWithWhite:.95 alpha:1];count.textAlignment=NSTextAlignmentRight;[count.widthAnchor constraintEqualToConstant:34].active=YES;
+     UIStackView *line=[[UIStackView alloc] initWithArrangedSubviews:@[name,bar,count]];line.axis=UILayoutConstraintAxisHorizontal;line.spacing=8;line.alignment=UIStackViewAlignmentCenter;[lines addArrangedSubview:line];
+    }
+    [words addArrangedSubview:lines];[words setCustomSpacing:9 afterView:cell.mybDetailLabel];
+   }
+  }
  }
  BOOL actionable=[entry[@"action"] length]>0;
  cell.selectionStyle=actionable?UITableViewCellSelectionStyleDefault:UITableViewCellSelectionStyleNone;

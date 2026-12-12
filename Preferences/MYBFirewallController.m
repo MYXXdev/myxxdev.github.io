@@ -144,7 +144,7 @@ BOOL MYBShowRecentPicker(UIViewController *host,NSArray *hidden,void (^picked)(N
  NSDictionary *entry=MYBFWEntryForKey(MYBFirewallFile(),key);if(!entry)return;
  NSString *shown=MYBPCLabel(entry,MYBPCContactName(key),MYBFWRegionNow()),*stored=[entry objectForKey:@"d"]?:shown;
  __weak typeof(self) weak=self;
- MYBFWChooseAction(self,shown,@"What should happen when this number calls?",YES,@"Remove from Call Firewall",
+ MYBFWChooseAction(self,shown,@"What should happen when this number calls?",YES,@"Remove from Call Bouncer",
   ^(NSString *action){if(!MYBFWSaveEntry(key,stored,action,YES))MYBComplete(weak,NO,@"Couldn’t save",@"Your previous setting is kept.");[weak rebuildMenu];},
   ^{MYBConfirmWithButton(weak,@"Remove this number?",@"Its calls go through normally again. No call record is deleted or changed.",@"Remove",^{
     if(!MYBFWSaveEntry(key,stored,[entry objectForKey:@"a"],NO))MYBComplete(weak,NO,@"Couldn’t save",@"Your previous setting is kept.");[weak rebuildMenu];});});
@@ -678,7 +678,7 @@ static NSString *MYBBLWhoText(NSDictionary *entry,BOOL call){
 @interface MYBFirewallController : MYBTileListBase @end
 @implementation MYBFirewallController
 - (NSString *)heroTitle{return @"Protection Center";}
-- (NSString *)heroDetail{return [NSString stringWithFormat:@"Call Firewall and Message Firewall, together. %ld of %ld protections are on right now.",(long)self.protectionsOnCount,(long)self.protectionsTotalCount];}
+- (NSString *)heroDetail{return [NSString stringWithFormat:@"Call Bouncer and Spam Sweeper, together. %ld of %ld protections are on right now.",(long)self.protectionsOnCount,(long)self.protectionsTotalCount];}
 - (NSString *)heroSymbol{return @"shield.lefthalf.filled";}
 - (MYBTone)heroTone{return MYBToneGreen;}
 // Two real, all-time counters (Shared/MYBProtectionStats.h -- bumped once per call/message actually blocked, read
@@ -729,7 +729,7 @@ static NSString *MYBBLWhoText(NSDictionary *entry,BOOL call){
  NSUInteger senders=MYBMFEffective(MYBMessageFirewallFile(),MYB_MF_KEY_SENDERS).count,keywords=MYBMFEffective(MYBMessageFirewallFile(),MYB_MF_KEY_KEYWORDS).count;
 
  NSMutableArray *topRows=[NSMutableArray arrayWithObjects:
-  [NSDictionary dictionaryWithObjectsAndKeys:@"Call Firewall",@"title",@"Turns every rule on this screen on or off at once",@"detail",@"shield.lefthalf.filled",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneGreen],@"tone",MYB_FW_KEY_SWITCH,@"switch",nil],
+  [NSDictionary dictionaryWithObjectsAndKeys:@"Call Bouncer",@"title",@"Turns every rule on this screen on or off at once",@"detail",@"shield.lefthalf.filled",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneGreen],@"tone",MYB_FW_KEY_SWITCH,@"switch",nil],
   [NSDictionary dictionaryWithObjectsAndKeys:@"Allow List Mode",@"title",allowList?@"Only your own numbers ring":@"Off: the rules below apply on their own",@"detail",@"checklist",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneViolet],@"tone",MYB_FW_KEY_ALLOWLIST,@"switch",nil],
   [NSDictionary dictionaryWithObjectsAndKeys:@"Blocked Calls",@"title",MYBBLVisible(YES,MYBBlockLogFile()).count?[NSString stringWithFormat:@"%lu in the log",(unsigned long)MYBBLVisible(YES,MYBBlockLogFile()).count]:@"Nothing blocked yet",@"detail",@"phone.down.fill",@"icon",@"MYBBlockedCallsController",@"page",@"openPage",@"action",nil],nil];
  if(allowList)[topRows addObject:[NSDictionary dictionaryWithObjectsAndKeys:@"Everyone Else",@"title",MYBFWActionName([settings objectForKey:MYB_FW_KEY_DEFAULT_ACTION]),@"value",@"person.fill.questionmark",@"icon",@"chooseDefault",@"action",nil]];
@@ -751,7 +751,7 @@ static NSString *MYBBLWhoText(NSDictionary *entry,BOOL call){
 
  BOOL patternsJunkOn=MYBMFPatternCategoryOn(MYBMessageFirewallFile(),MYB_MF_KEY_PATTERNS_JUNK,YES);
  NSMutableArray *messageRows=[NSMutableArray arrayWithObjects:
-  [NSDictionary dictionaryWithObjectsAndKeys:@"Message Firewall",@"title",@"Turns sender blocking, keyword auto-delete and scam patterns on or off at once",@"detail",@"message.badge.filled.fill",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneGreen],@"tone",MYB_MF_KEY_SWITCH,@"switch",nil],
+  [NSDictionary dictionaryWithObjectsAndKeys:@"Spam Sweeper",@"title",@"Turns sender blocking, keyword auto-delete and scam patterns on or off at once",@"detail",@"message.badge.filled.fill",@"icon",@YES,@"accent",[NSNumber numberWithInteger:MYBToneGreen],@"tone",MYB_MF_KEY_SWITCH,@"switch",nil],
   [NSDictionary dictionaryWithObjectsAndKeys:@"Blocked Texts",@"title",MYBBLVisible(NO,MYBBlockLogFile()).count?[NSString stringWithFormat:@"%lu in the log",(unsigned long)MYBBLVisible(NO,MYBBlockLogFile()).count]:@"Nothing blocked yet",@"detail",@"message.badge.filled.fill",@"icon",@"MYBBlockedTextsController",@"page",@"openPage",@"action",nil],
   [NSDictionary dictionaryWithObjectsAndKeys:@"Blocked Senders",@"title",senders?[NSString stringWithFormat:@"%lu added",(unsigned long)senders]:@"None yet",@"detail",@"person.crop.circle.badge.xmark",@"icon",@"MYBMFSendersController",@"page",@"openPage",@"action",nil],
   [NSDictionary dictionaryWithObjectsAndKeys:@"Allowed Senders",@"title",MYBMFEffective(MYBMessageFirewallFile(),MYB_MF_KEY_ALLOWED).count?[NSString stringWithFormat:@"%lu added",(unsigned long)MYBMFEffective(MYBMessageFirewallFile(),MYB_MF_KEY_ALLOWED).count]:@"None yet",@"detail",@"person.crop.circle.badge.checkmark",@"icon",@"MYBMFAllowedController",@"page",@"openPage",@"action",nil],

@@ -10,6 +10,14 @@
 // Database size and personal rule counts live on the Call Screening and Message Filter overviews; this screen counts only actions.
 static NSString *ActivityLogFile(void){return MYBMobileFile(@"/var/mobile/Library/Preferences/one.myxxdev.mybloxx.blocklog.plist");}
 
+void MYBActivityToday(NSInteger *web,NSInteger *calls,NSInteger *texts){
+ double start=[NSCalendar.currentCalendar startOfDayForDate:NSDate.date].timeIntervalSince1970,now=NSDate.date.timeIntervalSince1970;
+ NSInteger c=0,t=0,w=0;
+ for(NSDictionary *e in MYBBLVisible(YES,ActivityLogFile()))if([e[@"t"] doubleValue]>=start)c+=MAX(1,[e[@"n"] integerValue]);
+ for(NSDictionary *e in MYBBLVisible(NO,ActivityLogFile()))if([e[@"t"] doubleValue]>=start)t+=MAX(1,[e[@"n"] integerValue]);
+ for(NSDictionary *h in MYBActivityList(MYBActivityFile(),now))w+=[h[@"b"] integerValue];
+ *web=w;*calls=c;*texts=t;
+}
 NSString *MYBActivitySummaryLine(void){
  double start=[NSCalendar.currentCalendar startOfDayForDate:NSDate.date].timeIntervalSince1970,now=NSDate.date.timeIntervalSince1970;
  NSInteger calls=0,texts=0,web=0;

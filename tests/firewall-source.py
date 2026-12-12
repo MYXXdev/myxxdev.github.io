@@ -63,7 +63,7 @@ need('No Caller ID' in ctrl and 'MYB_FW_KEY_UNKNOWN_ACTION' in ctrl,'the Unknown
 need('Block International Numbers' in ctrl and 'MYB_FW_KEY_INTL_BLOCK' in ctrl,'the International Block rule is exposed')
 need('Number Ranges' in ctrl and 'askRange' in ctrl and 'MYBFWValidRange' in ctrl,'number ranges can be added and are validated before being stored')
 need('askNumber' in ctrl and 'pickContacts' in ctrl,'a number can be added by hand or from Contacts, the same two ways Private Calls offers')
-need('Remove from Call Firewall' in ctrl,'a number can be removed again')
+need('Remove from Call Bouncer' in ctrl,'a number can be removed again')
 need('Allow' in ctrl and 'MYB_FW_ACTION_ALLOW' in ctrl,'a listed number can be exempted from every blanket rule with Allow')
 need('MYXXAuthenticate' not in ctrl,'the Firewall screen itself needs no extra authentication beyond Settings\' own PIN gate')
 # the Preferences bundle runs inside Settings.app, never inside Phone/Messages/Photos, so it can never call an MYXX*-prefixed function: those are

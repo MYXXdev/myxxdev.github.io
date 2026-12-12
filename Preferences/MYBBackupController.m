@@ -55,8 +55,8 @@ static NSString *MYBWhen(NSDate *date,NSString *none){return [date isKindOfClass
   @{@"title":@"UPDATES",@"rows":@[
     @{@"title":@"Automatic Updates",@"detail":@"Checks once a day",@"icon":@"arrow.triangle.2.circlepath",@"tone":@(MYBToneTeal),@"switch":@"automatic"},
     @{@"title":@"Protection Rules",@"detail":rulesLine,@"icon":@"shield.lefthalf.filled",@"tone":@(MYBToneViolet)},
-    @{@"title":@"Known Spam Callers",@"detail":[self updatedText:@"callers"],@"icon":@"phone.down.fill",@"tone":@(MYBToneRose)},
-    @{@"title":@"Spam Texts",@"detail":[self updatedText:@"sms"],@"icon":@"message.badge.filled.fill",@"tone":@(MYBToneAmber)},
+    @{@"title":@"Known Scammers",@"detail":[self updatedText:@"callers"],@"icon":@"phone.down.fill",@"tone":@(MYBToneRose)},
+    @{@"title":@"Known Scam Patterns",@"detail":[self updatedText:@"sms"],@"icon":@"message.badge.filled.fill",@"tone":@(MYBToneAmber)},
     @{@"title":self.busy?@"Checking Updates":@"Check for Updates",@"detail":[@"Last checked: " stringByAppendingString:MYBWhen(checked,@"not yet")],@"icon":@"arrow.down.circle",@"tone":@(MYBToneBlue),@"action":@"checkNow"}],
    @"footer":@"If an update does not pass its checks, the version you have keeps working. Your own rules are always kept."},
   @{@"title":@"BACK UP",@"rows":@[
@@ -105,8 +105,8 @@ static NSString *MYBWhen(NSDate *date,NSString *none){return [date isKindOfClass
   BOOL feedsReached=feedsResult.length&&![feedsResult isEqual:@"The update service could not be reached"]&&![feedsResult isEqual:@"The update could not be verified"]&&![feedsResult isEqual:@"The update was not in a recognised form"]&&![feedsResult isEqual:@"The update was older than one already applied"];
   NSMutableArray *lines=[NSMutableArray array];BOOL anyFailed=NO;
   if(feedsReached){
-   NSString *c1=[self checkNowOutcomeForComponent:@"callers" label:@"Known Spam Callers" failed:&anyFailed];
-   NSString *c2=[self checkNowOutcomeForComponent:@"sms" label:@"Spam Texts" failed:&anyFailed];
+   NSString *c1=[self checkNowOutcomeForComponent:@"callers" label:@"Known Scammers" failed:&anyFailed];
+   NSString *c2=[self checkNowOutcomeForComponent:@"sms" label:@"Known Scam Patterns" failed:&anyFailed];
    if(c1)[lines addObject:c1]; if(c2)[lines addObject:c2];
   }
   NSString *detail=lines.count?[lines componentsJoinedByString:@"\n"]:(feedsResult.length?feedsResult:(rc?[NSString stringWithFormat:@"The previous rules remain active (error %d). See control.log.",rc]:@"Nothing to report."));

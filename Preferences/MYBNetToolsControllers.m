@@ -103,7 +103,7 @@ static void MYBToolsBlockServer(UIViewController *owner,NSString *address,void(^
  for(NSDictionary *e in entries){
   NSArray *t=e[@"t"];BOOL isOff=[off containsObject:e[@"id"]];
   NSString *detail=[NSString stringWithFormat:@"Wi-Fi ↓ %@ ↑ %@  ·  Cellular ↓ %@ ↑ %@%@",MYBBytesText([t[0] doubleValue]),MYBBytesText([t[1] doubleValue]),MYBBytesText([t[2] doubleValue]),MYBBytesText([t[3] doubleValue]),isOff?@"  ·  Off":@""];
-  [rows addObject:@{@"title":e[@"name"],@"detail":detail,@"value":MYBBytesText([e[@"total"] doubleValue]),@"icon":[e[@"id"] length]?@"app.fill":@"gearshape.fill",@"accent":@YES,@"tone":@([e[@"id"] length]?MYBToneBlue:MYBToneSlate)}];
+  [rows addObject:@{@"title":e[@"name"],@"detail":detail,@"value":MYBBytesText([e[@"total"] doubleValue]),@"icon":[e[@"id"] length]?@"app.fill":@"gearshape.fill",@"accent":@YES,@"tone":@([e[@"id"] length]?MYBToneBlue:MYBToneSlate),@"meter":@[@([e[@"total"] doubleValue]/MAX(1.0,[[entries.firstObject objectForKey:@"total"] doubleValue]))],@"meterTones":@[@([e[@"id"] length]?MYBToneBlue:MYBToneSlate)]}];
  }
  NSString *note=MYBToolsMonitorNote();
  if(!rows.count)[rows addObject:@{@"title":note?@"Counter not ready":@"No traffic yet",@"detail":note?:@"Nothing was recorded in this period. Usage appears here as apps use the network.",@"icon":@"chart.bar.xaxis"}];

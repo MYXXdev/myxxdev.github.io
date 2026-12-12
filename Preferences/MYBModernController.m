@@ -205,6 +205,13 @@ static BOOL MYBProxyOverrideActive(void){
  return NO;
 }
 extern NSString *MYBActivitySummaryLine(void);
+extern void MYBActivityToday(NSInteger *web,NSInteger *calls,NSInteger *texts);
+// The Today card: what MYbloXX® One. stopped since midnight, as three bars scaled to the busiest of them.
+static NSDictionary *MYBTodayRow(void){
+ NSInteger w=0,c=0,t=0;MYBActivityToday(&w,&c,&t);double peak=MAX(1,MAX(w,MAX(c,t)));
+ return @{@"title":@"Stopped Today",@"detail":(w+c+t)?[NSString stringWithFormat:@"%ld in total, all kept on this iPhone",(long)(w+c+t)]:@"Nothing yet. It shows up here as it happens.",@"icon":@"chart.bar.xaxis",@"accent":@YES,@"tone":@(MYBToneViolet),@"page":@"MYBProtectionActivityController",@"action":@"openPage",
+  @"meters":@[@{@"label":@"Sites",@"fraction":@(w/peak),@"count":[NSString stringWithFormat:@"%ld",(long)w],@"tone":@(MYBToneViolet)},@{@"label":@"Calls",@"fraction":@(c/peak),@"count":[NSString stringWithFormat:@"%ld",(long)c],@"tone":@(MYBToneRose)},@{@"label":@"Texts",@"fraction":@(t/peak),@"count":[NSString stringWithFormat:@"%ld",(long)t],@"tone":@(MYBToneBlue)}]};
+}
 // The main screen: protection status, one compact activity row, and the destinations in four groups. Nothing here explains itself twice.
 - (NSArray *)buildSections{
  NSMutableArray *more=[NSMutableArray array];
@@ -224,6 +231,7 @@ extern NSString *MYBActivitySummaryLine(void);
   @{@"title":@"App Lock & Previews",@"icon":@"lock.shield.fill",@"page":@"MYBAppLockController",@"action":@"openPage"},
   @{@"title":@"Notification Privacy",@"icon":@"bell.slash.fill",@"page":@"MYBNotifPrivacyController",@"action":@"openPage"}];
  return @[
+ @{@"title":@"TODAY",@"rows":@[MYBTodayRow()]},
  @{@"title":@"BLOCKING",@"rows":protectionRows},
  @{@"title":@"APPS & NETWORK",@"rows":appRows},
  @{@"title":@"PRIVACY",@"rows":privacyRows},
