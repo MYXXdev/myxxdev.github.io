@@ -209,14 +209,13 @@ static void PulsePad(UIView *card,UIView *content,CGFloat pad){
 static NSString *MYBConnPath(void){return MYBMobileFile(@"/var/mobile/Library/Preferences/one.myxxdev.mybloxx.connectivity.plist");}
 - (void)rebuildMenu{
  self.title=@"Network";
- NSDictionary *line=[self guardLine];NSInteger offCount=(NSInteger)MYBNetOffRead().count,servers=(NSInteger)MYBServersRead().count;
+ NSDictionary *line=[self guardLine];NSInteger servers=(NSInteger)MYBServersRead().count;
  self.menuSections=@[
   @{@"title":@"NET GUARD",@"rows":@[
    @{@"title":@"Disable Internet",@"detail":line[@"detail"],@"icon":line[@"icon"],@"accent":@YES,@"tone":line[@"tone"]},
-   @{@"title":@"Pause Blocking",@"detail":@"Lets every app online again until you switch this off. Your choices are kept.",@"icon":@"pause.circle.fill",@"accent":@YES,@"tone":@(MYBToneAmber),@"switch":@"paused"}],
-   @"footer":@"Net Guard asks iOS itself to drop every connection made for an app set to Off, and every address you block, on Wi-Fi and cellular. Pause Blocking undoes all of it at once."},
-  @{@"title":@"APPS",@"rows":@[
-   @{@"title":@"App Network Choices",@"detail":offCount?[NSString stringWithFormat:@"%ld app%@ set to Off",(long)offCount,offCount==1?@"":@"s"]:@"Off, Wi-Fi only or Wi-Fi & Data for each app",@"icon":@"list.bullet.rectangle",@"accent":@YES,@"tone":@(MYBToneBlue),@"page":@"MYBAppNetworkController",@"action":@"openPage"},
+   @{@"title":@"Pause Blocking",@"detail":@"Lets every app online again until you switch this off. Your App Controls choices are kept.",@"icon":@"pause.circle.fill",@"accent":@YES,@"tone":@(MYBToneAmber),@"switch":@"paused"}],
+   @"footer":@"Net Guard asks iOS itself to drop every connection made for an app set to Off, and every address you block, on Wi-Fi and cellular. Choose per app in App Controls. Pause Blocking undoes all of it at once."},
+  @{@"title":@"USAGE",@"rows":@[
    @{@"title":@"App Usage",@"detail":@"Which apps used how much, and which worked while locked",@"icon":@"chart.bar.xaxis",@"accent":@YES,@"tone":@(MYBToneViolet),@"page":@"MYBNetAppsController",@"action":@"openPage"},
    @{@"title":@"Connections",@"detail":@"What each app connected to, open now and recent",@"icon":@"point.3.connected.trianglepath.dotted",@"accent":@YES,@"tone":@(MYBToneBlue),@"page":@"MYBNetConnectionsController",@"action":@"openPage"}],
    @"footer":@"Counted by the system, only as totals per app. Nothing leaves this iPhone."},

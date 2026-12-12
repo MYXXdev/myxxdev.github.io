@@ -8,6 +8,7 @@
 #import "../Shared/MYBNetOff.h"
 #import "../Shared/MYBBiometry.h"
 #import "../Shared/MYBAppLockState.h"
+#import "../Shared/MYBAccelerationPolicy.h"
 // App Lock & Previews (and the app picker it shares with Notification Privacy). Every switch starts OFF and no app is selected until the person chooses one.
 // Settings, phone and emergency interfaces, system services and the recovery apps are never listed (MYBLockEligible).
 static NSString *LockFile(void){return MYBMobileFile(@"/var/mobile/Library/Preferences/one.myxxdev.mybloxx.applock.plist");}
@@ -220,31 +221,36 @@ static void MYBApplyNetworkChoice(NSString *bid,NSInteger choice,void(^done0)(BO
 @property(nonatomic,strong) NSArray<NSDictionary *> *apps,*filtered;
 @property(nonatomic,strong) NSMutableDictionary<NSString *,NSNumber *> *choices;
 @property(nonatomic,strong) NSMutableSet<NSString *> *lockedApps;
+@property(nonatomic,strong) NSMutableDictionary *bypass; // speedyads.plist: enabled-<bundle id> = YES while blocking steps aside for that app
 @property(nonatomic,strong) UISearchController *search;
 @property(nonatomic,assign) BOOL loading,unavailable;
 @end
 @implementation MYBAppNetworkController
-- (NSString *)heroTitle{return @"App Network Choices";}
-- (NSString *)heroDetail{return @"Choose Off, Wi-Fi or Wi-Fi & Cellular Data for each app.";}
+// App Controls: one list of apps. Under each app, what it may reach (Off, Wi-Fi only, Wi-Fi & Data, kept by Net Guard and iOS) and whether
+// MYbloXX® One. website blocking steps aside while that app is open (Bypass Blocking, the FastTrax setting that used to be App Pause).
+static NSString *BypassFile(void){return MYBMobileFile(@"/var/mobile/Library/Preferences/one.myxxdev.mybloxx.speedyads.plist");}
+- (NSString *)heroTitle{return @"App Controls";}
+- (NSString *)heroDetail{return @"For each app: what it can reach, and when blocking steps aside.";}
 - (void)viewDidLoad{
- [super viewDidLoad];self.apps=@[];self.filtered=@[];self.choices=[NSMutableDictionary dictionary];self.lockedApps=[NSMutableSet set];
+ [super viewDidLoad];self.apps=@[];self.filtered=@[];self.choices=[NSMutableDictionary dictionary];self.lockedApps=[NSMutableSet set];self.bypass=[NSMutableDictionary dictionary];
  self.search=[[UISearchController alloc] initWithSearchResultsController:nil];self.search.searchResultsUpdater=self;self.search.obscuresBackgroundDuringPresentation=NO;self.search.searchBar.placeholder=@"Find an app";
  self.navigationItem.searchController=self.search;self.navigationItem.hidesSearchBarWhenScrolling=NO;self.definesPresentationContext=YES;
+ self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithTitle:@"Activity" style:UIBarButtonItemStylePlain target:self action:@selector(openBypassActivity)];
  [self reloadApps];
 }
+- (void)openBypassActivity{[self.navigationController pushViewController:[NSClassFromString(@"MYBAppSwitchActivityController") new] animated:YES];}
 - (void)viewWillAppear:(BOOL)animated{[super viewWillAppear:animated];[self rebuildMenu];}
-- (void)rebuildMenu{self.title=@"App Network Choices";[self.tableView reloadData];}
+- (void)rebuildMenu{self.title=@"App Controls";self.bypass=[[NSDictionary dictionaryWithContentsOfFile:BypassFile()] mutableCopy]?:[NSMutableDictionary dictionary];[self.tableView reloadData];}
 - (void)reloadApps{
  self.loading=YES;__weak typeof(self) weak=self;
  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
   NSArray *all=MYBSelectableApps();NSMutableSet *ids=[NSMutableSet set];for(NSDictionary *a in all)[ids addObject:a[@"id"]];
-  NSDictionary *policies=MYBNetworkPolicies(ids);NSMutableArray *apps=[NSMutableArray array];
-  for(NSDictionary *a in all)if(policies[a[@"id"]])[apps addObject:a];
+  NSDictionary *policies=MYBNetworkPolicies(ids);
   dispatch_async(dispatch_get_main_queue(),^{
    typeof(self) me=weak;if(!me)return;
    [me.choices removeAllObjects];[me.lockedApps removeAllObjects];
    for(NSString *bid in policies){me.choices[bid]=policies[bid][@"choice"];if([policies[bid][@"locked"] boolValue])[me.lockedApps addObject:bid];}
-   me.apps=apps;me.unavailable=!apps.count;me.loading=NO;[me applyFilter];
+   me.apps=all;me.unavailable=!policies.count;me.loading=NO;[me applyFilter];
   });
  });
 }
@@ -255,25 +261,37 @@ static void MYBApplyNetworkChoice(NSString *bid,NSInteger choice,void(^done0)(BO
  [self.tableView reloadData];
 }
 - (BOOL)placeholder{return self.loading||!self.filtered.count;}
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)t{(void)t;return 1;}
-- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s{(void)t;(void)s;return self.placeholder?1:(NSInteger)self.filtered.count;}
-- (NSString *)sectionHeaderTitle:(NSInteger)s{(void)s;return @"YOUR APPS";}
-- (NSString *)sectionFooterTitle:(NSInteger)s{(void)s;return @"Tap a button under an app. Same choice as iPhone Settings > Cellular, kept by iOS itself. Disable Internet blocks the app on Wi-Fi and cellular. Settings, phone and emergency screens, system services and recovery apps are not listed.";}
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)t{(void)t;return 2;}
+- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s{(void)t;if(s==0)return 1;return self.placeholder?1:(NSInteger)self.filtered.count;}
+- (NSString *)sectionHeaderTitle:(NSInteger)s{return s==0?@"":@"YOUR APPS";}
+- (NSString *)sectionFooterTitle:(NSInteger)s{
+ if(s==0)return @"FastTrax: with Bypass Blocking on for an app, ads can load in that app only, so it keeps working.";
+ return @"Disable Internet blocks the app on Wi-Fi and cellular. Wi-Fi Only and Wi-Fi & Data are the same choice as iPhone Settings > Cellular. Bypass Blocking pauses MYbloXX® One. website blocking for the whole phone while that app is in front, and blocking comes back when you leave it or lock the phone. Tap Activity to see when that happened. Settings, phone and emergency screens, system services and recovery apps are not listed.";
+}
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)p{
  MYBPrismCell *cell=[MYBPrismCell cellForTable:t];
  {UIView *words=cell.mybDetailLabel.superview;for(UIView *v in words.subviews)if(v.tag==9187){[(UIStackView *)words removeArrangedSubview:v];[v removeFromSuperview];}}
- if(self.placeholder){
-  cell.mybTitleLabel.text=self.loading?@"Loading apps...":(self.search.searchBar.text.length?@"No matching apps":(self.unavailable?@"Choices aren’t available":@"No apps found"));
-  cell.mybDetailLabel.text=self.loading?@"Reading your installed apps":(self.unavailable?[@"iOS did not return any app choices. " stringByAppendingString:MYBNetDiag]:@"");cell.mybDetailLabel.numberOfLines=0;
-  cell.mybIconView.image=[UIImage systemImageNamed:@"antenna.radiowaves.left.and.right"];cell.tone=MYBToneSlate;cell.selectionStyle=UITableViewCellSelectionStyleNone;[cell refreshContent];return cell;
+ if(p.section==0){
+  cell.mybTitleLabel.text=@"What is FastTrax?";cell.mybDetailLabel.text=@"How Bypass Blocking works";
+  cell.mybIconView.image=[UIImage systemImageNamed:@"bolt.fill"];cell.tone=MYBToneAmber;
+  cell.mybAccessoryView=nil;cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;cell.selectionStyle=UITableViewCellSelectionStyleDefault;
+  [cell refreshContent];return cell;
  }
- NSDictionary *app=self.filtered[p.row];NSString *bid=app[@"id"];NSInteger choice=self.choices[bid].integerValue;BOOL locked=[self.lockedApps containsObject:bid];
+ if(self.placeholder){
+  cell.mybTitleLabel.text=self.loading?@"Loading apps...":(self.search.searchBar.text.length?@"No matching apps":@"No apps found");
+  cell.mybDetailLabel.text=self.loading?@"Reading your installed apps":@"";cell.mybDetailLabel.numberOfLines=0;
+  cell.mybIconView.image=[UIImage systemImageNamed:@"app"];cell.tone=MYBToneSlate;cell.selectionStyle=UITableViewCellSelectionStyleNone;[cell refreshContent];return cell;
+ }
+ NSDictionary *app=self.filtered[p.row];NSString *bid=app[@"id"];BOOL hasChoice=self.choices[bid]!=nil;NSInteger choice=self.choices[bid].integerValue;BOOL locked=[self.lockedApps containsObject:bid];
+ BOOL bypassOn=[self.bypass[[@"enabled-" stringByAppendingString:bid]] boolValue];
  cell.mybTitleLabel.text=app[@"name"];cell.mybTitleLabel.numberOfLines=2;
- cell.mybDetailLabel.text=locked?@"Managed by your organization":nil;
- cell.mybIconView.image=[UIImage systemImageNamed:@"antenna.radiowaves.left.and.right"];cell.tone=MYBToneBlue;
+ cell.mybDetailLabel.text=locked?@"Network managed by your organization":nil;
+ cell.mybIconView.image=[UIImage systemImageNamed:@"app"];cell.tone=MYBToneBlue;
  UIImage *icon=LockIcon(bid);if(icon)cell.mybAppIcon=icon;
  cell.selectionStyle=UITableViewCellSelectionStyleNone;[cell refreshContent];
- if(!locked){
+ UIStackView *words=(UIStackView *)cell.mybDetailLabel.superview;
+ if(![words isKindOfClass:UIStackView.class])return cell;
+ if(hasChoice&&!locked){
   // Three small buttons side by side under the app's name; the one that is active is tinted.
   NSArray *labels=@[@"Disable Internet",@"Wi-Fi Only",@"Wi-Fi & Data"];NSArray *tones=@[@(MYBToneRose),@(MYBToneBlue),@(MYBToneGreen)];
   UIStackView *buttons=[UIStackView new];buttons.axis=UILayoutConstraintAxisHorizontal;buttons.distribution=UIStackViewDistributionFillEqually;buttons.spacing=6;buttons.tag=9187;
@@ -291,12 +309,31 @@ static void MYBApplyNetworkChoice(NSString *bid,NSInteger choice,void(^done0)(BO
    [button addAction:[UIAction actionWithHandler:^(__kindof UIAction *action){(void)action;typeof(self) me=weak;if(me&&value!=choice)[me choose:value forApp:bid name:name];}] forControlEvents:UIControlEventTouchUpInside];
    [buttons addArrangedSubview:button];
   }
-  UIStackView *words=(UIStackView *)cell.mybDetailLabel.superview;
-  if([words isKindOfClass:UIStackView.class]){[words addArrangedSubview:buttons];[words setCustomSpacing:8 afterView:cell.mybDetailLabel];}
+  [words addArrangedSubview:buttons];[words setCustomSpacing:8 afterView:cell.mybDetailLabel];
  }
+ // Bypass Blocking: one plain row with its own switch, under the network buttons.
+ UIStackView *bypassRow=[UIStackView new];bypassRow.axis=UILayoutConstraintAxisHorizontal;bypassRow.alignment=UIStackViewAlignmentCenter;bypassRow.spacing=8;bypassRow.tag=9187;
+ UILabel *caption=[UILabel new];caption.text=bypassOn?@"Bypass Blocking: on while open":@"Bypass Blocking";caption.font=MYBFont(12,UIFontWeightMedium);caption.textColor=bypassOn?MYBToneColor(MYBToneAmber):MYBMuted();
+ MYBPrismSwitch *toggle=[MYBPrismSwitch new];toggle.key=bid;toggle.on=bypassOn;toggle.onTintColor=MYBAccent();toggle.accessibilityLabel=[app[@"name"] stringByAppendingString:@", Bypass Blocking"];
+ [toggle addTarget:self action:@selector(bypassChanged:) forControlEvents:UIControlEventValueChanged];
+ [toggle.widthAnchor constraintEqualToConstant:56].active=YES;[toggle.heightAnchor constraintEqualToConstant:32].active=YES;
+ [bypassRow addArrangedSubview:caption];[bypassRow addArrangedSubview:toggle];
+ [words addArrangedSubview:bypassRow];[words setCustomSpacing:6 afterView:words.arrangedSubviews[words.arrangedSubviews.count-2]];
  return cell;
 }
-- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p{[t deselectRowAtIndexPath:p animated:YES];}
+- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)p{
+ [t deselectRowAtIndexPath:p animated:YES];
+ if(p.section==0&&self.navigationController)[self.navigationController pushViewController:[NSClassFromString(@"MYBFastTraxInfoController") new] animated:YES];
+}
+- (void)bypassChanged:(MYBPrismSwitch *)toggle{
+ NSString *bid=toggle.key;if(!bid.length)return;NSString *file=BypassFile();
+ NSDictionary *stored=[NSDictionary dictionaryWithContentsOfFile:file]?:@{};NSMutableDictionary *current=[MYBAppControlChoices(stored) mutableCopy];if(stored[@"Uninstalling"])current[@"Uninstalling"]=stored[@"Uninstalling"];current[[@"enabled-" stringByAppendingString:bid]]=@(toggle.on);
+ if(![current writeToFile:file atomically:YES]){[toggle setOn:!toggle.on animated:YES];MYBMessage(self,@"Couldn’t Save",@"Your previous app choices are unchanged.");return;}
+ self.bypass=current;notify_post("one.myxxdev.mybloxx.speedyads.changed");[self refreshFilesBackup];
+ // FastTrax loads only into the apps selected here: have the helper write that list. Bypass itself works without it, so a failure is reported but the choice is kept.
+ [self silentHelper:@[@"adsfilter"] completion:^(int rc){if(rc)MYBMessage(self,@"Saved, Acceleration Not Applied",[NSString stringWithFormat:@"Your choice is saved, but MYbloXX® One. could not update the list of apps that load ad acceleration (error %d). Use Repair MYbloXX® One. and try again.",rc]);}];
+ [self.tableView reloadData];
+}
 - (void)choose:(NSInteger)choice forApp:(NSString *)bid name:(NSString *)name{
  __weak typeof(self) weak=self;
  MYBApplyNetworkChoice(bid,choice,^(BOOL ok,NSString *detail){

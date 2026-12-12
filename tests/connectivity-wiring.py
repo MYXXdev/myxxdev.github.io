@@ -30,7 +30,7 @@ need('Turn Off Anyway' not in ui and 'adsfilter' not in R('Preferences/MYBAppLoc
 al=R('Preferences/MYBAppLockController.m')
 need('getLocalPolicies:error:' in al and 'setLocalPolicies:completion:' in al and '@interface MYBAppNetworkController' in al,'branded per-app list uses the same iOS calls as the stock screen')
 need('got==choice' in al,'a change is only reported after iOS reads it back')
-need('MYBAppNetworkController' in ui,'Network Settings opens the branded list')
+need('MYBAppNetworkController' in R('Preferences/MYBModernController.m') and 'Bypass Blocking' in al,'App Controls is on the main page and holds the Bypass Blocking switch')
 mk=R('Makefile');need('Companions/MYBConnectivity' in mk and 'Companions/MYBPrivatePhotos' in mk,'companions are built')
 ph=R('Companions/MYBPrivatePhotos/Tweak.x')
 need('DeletedSwitchOn() && HideChosen()' in ph,'hide needs the switch and the choice')

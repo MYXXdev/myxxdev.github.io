@@ -207,26 +207,28 @@ static BOOL MYBProxyOverrideActive(void){
 extern NSString *MYBActivitySummaryLine(void);
 // The main screen: protection status, one compact activity row, and the destinations in four groups. Nothing here explains itself twice.
 - (NSArray *)buildSections{
- NSMutableArray *settings=[NSMutableArray array];
- if(MYBProxyOverrideActive())[settings addObject:@{@"title":@"Proxy Override is On",@"detail":@"Web traffic goes through your own proxy. Tap to change or turn it off.",@"icon":@"network",@"accent":@YES,@"tone":@(MYBToneAmber),@"page":@"MYBProxyOverrideController",@"action":@"openPage"}];
- [settings addObjectsFromArray:@[
+ NSMutableArray *more=[NSMutableArray array];
+ if(MYBProxyOverrideActive())[more addObject:@{@"title":@"Proxy Override is On",@"detail":@"Web traffic goes through your own proxy. Tap to change or turn it off.",@"icon":@"network",@"accent":@YES,@"tone":@(MYBToneAmber),@"page":@"MYBProxyOverrideController",@"action":@"openPage"}];
+ [more addObjectsFromArray:@[
   @{@"title":@"Backup, Restore & Updates",@"icon":@"externaldrive.badge.timemachine",@"page":@"MYBBackupController",@"action":@"openPage"},
-  @{@"title":@"Network",@"detail":@"Speed, app usage, DNS, blocked servers",@"icon":@"antenna.radiowaves.left.and.right",@"page":@"MYBNetPulseController",@"action":@"openPage"},
-  @{@"title":@"Advanced Settings",@"icon":@"gearshape.2.fill",@"page":@"MYBAdvancedSettingsController",@"action":@"openPage"},
+  @{@"title":@"Advanced",@"detail":@"noXXX PIN, supervision, diagnostics",@"icon":@"gearshape.2.fill",@"page":@"MYBAdvancedSettingsController",@"action":@"openPage"},
   @{@"title":@"Help & Repair",@"icon":@"lifepreserver",@"page":@"MYBTroubleshootingController",@"action":@"openPage"}]];
+ // Order: what blocks (AdTrax, browsers), what each app may do, the connection itself, what stays private, the battery, then the housekeeping.
  NSMutableArray *protectionRows=[[self adBlockRows] mutableCopy];
- [protectionRows addObjectsFromArray:@[
-  @{@"title":@"App Pause",@"icon":@"bolt.fill",@"page":@"MYBAppControlController",@"action":@"openPage"},
-  @{@"title":@"MYXX Shield",@"detail":@"Calls, texts and private items in one place",@"icon":@"shield.lefthalf.filled",@"page":@"MYBShieldController",@"action":@"openPage"},
-  @{@"title":@"Browser Controls",@"icon":@"safari",@"page":@"MYBBrowserControlsController",@"action":@"openPage"}]];
+ [protectionRows addObject:@{@"title":@"Browser Controls",@"detail":@"Pop-ups, redirects, Safari cleanup",@"icon":@"safari",@"page":@"MYBBrowserControlsController",@"action":@"openPage"}];
+ NSArray *appRows=@[
+  @{@"title":@"App Controls",@"detail":@"Per app: internet access and Bypass Blocking",@"icon":@"square.grid.2x2.fill",@"page":@"MYBAppNetworkController",@"action":@"openPage"},
+  @{@"title":@"Network",@"detail":@"Speed, usage, DNS, blocked servers",@"icon":@"antenna.radiowaves.left.and.right",@"page":@"MYBNetPulseController",@"action":@"openPage"}];
  NSArray *privacyRows=@[
+  @{@"title":@"MYXX Shield",@"detail":@"Calls, texts and private items",@"icon":@"shield.lefthalf.filled",@"page":@"MYBShieldController",@"action":@"openPage"},
   @{@"title":@"App Lock & Previews",@"icon":@"lock.shield.fill",@"page":@"MYBAppLockController",@"action":@"openPage"},
   @{@"title":@"Notification Privacy",@"icon":@"bell.slash.fill",@"page":@"MYBNotifPrivacyController",@"action":@"openPage"}];
  return @[
- @{@"title":@"PROTECTION",@"rows":protectionRows},
- @{@"title":@"PRIVACY TOOLS",@"rows":privacyRows},
- @{@"title":@"SETTINGS & SUPPORT",@"rows":settings},
- @{@"title":@"BATTERY",@"rows":[self reserveRows],@"footer":@"Tap the bar to choose the battery level. SleepTrax delays a dead battery, it does not prevent one. Plug in power to wake your phone."}];
+ @{@"title":@"BLOCKING",@"rows":protectionRows},
+ @{@"title":@"APPS & NETWORK",@"rows":appRows},
+ @{@"title":@"PRIVACY",@"rows":privacyRows},
+ @{@"title":@"BATTERY",@"rows":[self reserveRows],@"footer":@"Tap the bar to choose the battery level. SleepTrax delays a dead battery, it does not prevent one. Plug in power to wake your phone."},
+ @{@"title":@"MORE",@"rows":more}];
 }
 // AdTrax: ad and tracker blocking, folded into one expandable bar with the shared purple switch (same pattern as
 // SleepTrax below). Collapsed, it is the on/off switch plus the current mode. Opened, it holds everything that used

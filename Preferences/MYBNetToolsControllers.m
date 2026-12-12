@@ -130,9 +130,9 @@ static void MYBToolsBlockServer(UIViewController *owner,NSString *address,void(^
  if(p.section!=0||p.row>=(NSInteger)self.entries.count)return;
  NSDictionary *e=self.entries[(NSUInteger)p.row];NSString *bid=e[@"id"];
  if(!bid.length){MYBMessage(self,e[@"name"],@"This is a system service, not an app you can switch off here.");return;}
- if([MYBNetOffRead() containsObject:bid]){MYBMessage(self,e[@"name"],@"This app is already set to Off. Change it under App Network Choices.");return;}
+ if([MYBNetOffRead() containsObject:bid]){MYBMessage(self,e[@"name"],@"This app is already set to Off. Change it in App Controls.");return;}
  __weak typeof(self) weak=self;
- MYBConfirmWithButton(self,[NSString stringWithFormat:@"Disable Internet for %@?",e[@"name"]],@"It will not be able to use Wi-Fi or cellular until you change this under App Network Choices. Close it and open it again if it still connects.",@"Disable Internet",^{
+ MYBConfirmWithButton(self,[NSString stringWithFormat:@"Disable Internet for %@?",e[@"name"]],@"It will not be able to use Wi-Fi or cellular until you change this in App Controls. Close it and open it again if it still connects.",@"Disable Internet",^{
   if(MYBNetOffSet(bid,YES))notify_post(MYB_NETOFF_NOTIFY);[weak rebuildMenu];
  });
 }

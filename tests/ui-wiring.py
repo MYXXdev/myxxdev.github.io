@@ -8,11 +8,11 @@ def need(ok,msg):
     if not ok:bad.append(msg)
 modern=R('Preferences/MYBModernController.m');body=modern[modern.index('- (NSArray *)buildSections{'):modern.index('- (void)rebuildMenu{')]
 more=R('Preferences/MYBMoreSettingsController.m');netui=R('Preferences/MYBNetPulseController.m')
-order=[body.index(x) for x in ('@"PROTECTION"','@"PRIVACY TOOLS"','@"SETTINGS & SUPPORT"','@"BATTERY"')]
-need(order==sorted(order),'main screen groups are Protection, Privacy Tools, Settings & Support, Battery')
-need('@"title":@"PROTECTION",@"rows":protectionRows' in body,'the merged AdTrax bar and the rest of Protection are one section')
-need(body.index('[self adBlockRows]')<body.index('@"title":@"App Pause"'),'protectionRows opens with the AdTrax bar (ad and tracker blocking, merged with the old Protection switch), ahead of App Pause')
-for name in ['AdTrax','App Pause','MYXX Shield','Browser Controls','App Lock & Previews','Notification Privacy','Backup, Restore & Updates','Network','Advanced Settings','Help & Repair','SleepTrax']:
+order=[body.index(x) for x in ('@"BLOCKING"','@"APPS & NETWORK"','@"PRIVACY"','@"BATTERY"','@"MORE"')]
+need(order==sorted(order),'main screen groups are Blocking, Apps & Network, Privacy, Battery, More')
+need('@"title":@"BLOCKING",@"rows":protectionRows' in body,'the merged AdTrax bar and the rest of Protection are one section')
+need(body.index('[self adBlockRows]')<body.index('@"title":@"App Controls"'),'protectionRows opens with the AdTrax bar (ad and tracker blocking, merged with the old Protection switch), ahead of App Controls')
+for name in ['AdTrax','App Controls','MYXX Shield','Browser Controls','App Lock & Previews','Notification Privacy','Backup, Restore & Updates','Network','Advanced','Help & Repair','SleepTrax']:
     need(('@"title":@"%s"'%name) in body,'main menu row: '+name)
 for gone in ['Protection Center','More Settings','Backup & Updates','Extra Privacy Protection','PROTECTION CENTER','Pop-Up Control','Ad & Tracker Blocking','Supervision','MYXX Block']:
     need(('@"title":@"%s"'%gone) not in body and gone not in body,'not on the main screen any more: '+gone)
@@ -21,9 +21,9 @@ ad=modern[modern.index('- (NSArray *)adBlockExpandedRows{'):]
 for name in ['Blocking Mode','Custom Rules','In-App Ad Blocking','Protection Activity']:
     need(('@"title":@"%s"'%name) in ad,'the AdTrax bar holds '+name)
 need(ad.index('@"title":@"Blocking Mode"')<ad.index('@"title":@"Custom Rules"'),'Blocking Mode expands inline and Custom Rules follows it directly')
-for name in ['Disable Internet','Pause Blocking','App Network Choices','App Usage','Connections','DNS Servers','Blocked Servers','This Network','Proxy Override','Keep Personal Hotspot Active']:
+for name in ['Disable Internet','Pause Blocking','App Usage','Connections','DNS Servers','Blocked Servers','This Network','Proxy Override','Keep Personal Hotspot Active']:
     need(('@"title":@"%s"'%name) in netui,'Network screen row: '+name)
-for name in ['noXXX PIN','Supervision & Legacy Mode']:
+for name in ['noXXX PIN','Supervision & Legacy Mode','Advanced Diagnostics']:
     need(('@"title":@"%s"'%name) in more.split('@interface MYBAdvancedSettingsController')[1],'Advanced Settings row: '+name)
 # a row that names a page must be opened by the base class, so no screen can silently ignore it again
 base=R('Preferences/MYBMenuBase.m');did=base[base.index('didSelectRowAtIndexPath:(NSIndexPath *)p {'):]

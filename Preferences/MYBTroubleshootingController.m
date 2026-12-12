@@ -43,9 +43,7 @@
   @{@"title":@"GUIDES & SUPPORT",@"rows":@[
    @{@"title":@"Guides & Support",@"detail":@"Discord, Telegram, test pages and how-it-works guides",@"icon":@"questionmark.circle.fill",@"expander":@YES,@"action":@"toggleMore"}]}]];
  if(self.moreExpanded)sections[1]=@{@"title":@"GUIDES & SUPPORT",@"rows":[@[sections[1][@"rows"][0]] arrayByAddingObjectsFromArray:[self moreRows]],@"footer":@"Test pages open only when you tap them."};
- [sections addObject:@{@"title":@"ADVANCED",@"rows":@[
-   @{@"title":@"Advanced Diagnostics",@"detail":@"Logs, raw traces, the PAC script and low-level checks",@"icon":@"terminal",@"page":@"MYBDiagnosticsController",@"action":@"openPage"},
-   @{@"title":@"Release",@"value":@MYB_RELEASE_LABEL,@"icon":@"info.circle"}]}];
+ [sections addObject:@{@"title":@"",@"rows":@[@{@"title":@"Release",@"value":@MYB_RELEASE_LABEL,@"icon":@"info.circle"}]}];
  self.menuSections=sections;
  [self.tableView reloadData];
 }

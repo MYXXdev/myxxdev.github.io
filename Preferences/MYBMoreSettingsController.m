@@ -5,10 +5,10 @@
 #import "../Shared/MYBPrivateCallsStore.h"
 #import "MYBTips.h"
 #import <notify.h>
-// Advanced Settings: the two things most people never need. The noXXX PIN guards protection settings; Supervision & Legacy Mode is for older installs.
+// Advanced: the things most people never need. The noXXX PIN guards protection settings; Supervision & Legacy Mode is for older installs.
 @interface MYBAdvancedSettingsController : MYBMenuBase @end
 @implementation MYBAdvancedSettingsController
-- (NSString *)heroTitle{return @"Advanced Settings";}
+- (NSString *)heroTitle{return @"Advanced";}
 - (NSString *)heroDetail{return @"Most people never need these.";}
 - (NSString *)supervisionLine{
  NSDictionary *state=[NSDictionary dictionaryWithContentsOfFile:MYBMobileFile(@"/var/mobile/Library/Preferences/one.myxxdev.mybloxx.supervision.plist")]?:@{};
@@ -18,12 +18,13 @@
  return [sup stringByAppendingString:@" · Native protection"];
 }
 - (void)rebuildMenu{
- self.title=@"Advanced Settings";
+ self.title=@"Advanced";
  BOOL profile=[MYBInstalledMYbloXXProfile()[@"installed"] boolValue];
  NSMutableDictionary *legacy=[@{@"title":@"Supervision & Legacy Mode",@"detail":[self supervisionLine],@"icon":@"lock.shield",@"page":@"MYBLegacyController",@"action":@"openPage"} mutableCopy];
  if(profile){legacy[@"accent"]=@YES;legacy[@"tone"]=@(MYBToneAmber);}
  self.menuSections=@[@{@"title":@"",@"rows":@[
-   @{@"title":@"noXXX PIN",@"detail":@"Ask for a PIN before protection can be weakened",@"icon":@"lock.fill",@"page":@"MYBPinController",@"action":@"openPage"},legacy]}];
+   @{@"title":@"noXXX PIN",@"detail":@"Ask for a PIN before protection can be weakened",@"icon":@"lock.fill",@"page":@"MYBPinController",@"action":@"openPage"},legacy,
+   @{@"title":@"Advanced Diagnostics",@"detail":@"Logs, raw traces, the PAC script and low-level checks",@"icon":@"terminal",@"page":@"MYBDiagnosticsController",@"action":@"openPage"}]}];
  [self.tableView reloadData];
 }
 - (void)viewWillAppear:(BOOL)animated{
