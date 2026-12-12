@@ -9,7 +9,7 @@
 #import <string.h>
 #import <errno.h>
 #import <time.h>
-extern int proc_pidpath(int pid,void *buffer,uint32_t buffersize);
+extern "C" int proc_pidpath(int pid,void *buffer,uint32_t buffersize);
 #define PROC_PIDPATHINFO_MAXSIZE 4096
 #import <pthread.h>
 #import <dlfcn.h>
