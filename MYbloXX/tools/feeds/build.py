@@ -97,26 +97,24 @@ def gz_artifact(out, name, file, plain, kind):
     a["decodedSize"] = len(plain); a["decodedSha256"] = F.sha256_hex(plain)
     return a
 
+def _failed(report):
+    return any(isinstance(report.get(k), dict) and report[k].get("error") for k in ("callers", "sms", "pac"))
+
+def _source_due(state, now):
+    fetched = state["meta"].get("fetched", {})
+    return [fetched[n] + spec[0] * 86400 - 3600 for n, spec in S.SOURCES.items() if n in fetched]
+
 def build(state_dir, out_dir, blob, master, fetch=http_get, pb_fetch="env", now=None, log=print):
     now = now or time.time(); today = datetime.fromtimestamp(now, timezone.utc)
     settings = json.loads(SETTINGS_PATH.read_text())
     state = unpack_state(blob, master, Path(state_dir)); out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
     _load_working_set(state["dir"])
-    # A branch holding the published feed can vanish by accident (infra mishap, a bad cleanup, anything outside this
-    # script). If it does, the next build must not silently start the sequence back at 0: every device already holds a
-    # higher one from before, and MYBFeedVerifiedManifest refuses anything not strictly newer than what it last applied --
-    # so a reset to 0 here would quietly lock every device out of updates until this is noticed again. Floor it at the
-    # current time in seconds instead: far above any real sequence this feed has ever reached, so a lost branch
-    # recovers on its own instead of regressing trust.
     prev_manifest = json.loads((out / "manifest.json").read_text()) if (out / "manifest.json").exists() else {"sequence": int(now), "components": {}}
-    # Same reasoning if a stale, already-low sequence got published while the branch was missing (as happened once, before
-    # this floor existed): a small counter so far below the current time cannot be a legitimate value for a feed that has
-    # been live for a long time, so treat it the same as a missing manifest rather than trust it and increment from it.
     sequence_corrected = prev_manifest.get("sequence", 0) < 1_000_000
     if sequence_corrected: prev_manifest["sequence"] = int(now)
-    components = dict(prev_manifest["components"]); report = {}
+    components = dict(prev_manifest["components"]); report = {}; caller_ai = {}
     try:
-        junk, reported, info = ledger.build(state, fetch, lookup_fetcher() if pb_fetch == "env" else pb_fetch, settings, now, log)
+        junk, reported, info = ledger.build(state, fetch, lookup_fetcher() if pb_fetch == "env" else pb_fetch, settings, now, log, review=_caller_review(state["dir"], now, log, caller_ai))
         digest = F.sha256_hex(F.build_index(junk, reported, 0))
         version, changed = next_version(state["meta"], "callers", digest, today)
         community = sorted(reported - junk)
@@ -133,7 +131,8 @@ def build(state_dir, out_dir, blob, master, fetch=http_get, pb_fetch="env", now=
         log(f"callers: build failed; the previous version stays published ({error})"); report["callers"] = {"error": str(error)[:160]}
     try:
         import synth
-        report["authoring"] = synth.author(state["dir"], fetch=fetch, key=os.environ.get("GITHUB_TOKEN", "").strip() or None, log=log)
+        os.environ["MYB_STATE_DIR"] = str(state["dir"])
+        report["authoring"] = synth.author(state["dir"], fetch=fetch, log=log)
     except Exception as error:
         log(f"entry synthesis skipped ({error})"); report["authoring"] = {"error": str(error)[:160]}
     try:
@@ -151,13 +150,32 @@ def build(state_dir, out_dir, blob, master, fetch=http_get, pb_fetch="env", now=
         report["sms"] = {"rules": entry_report, "urls": url_sources, "simply": content.upstream_delta(state, fetch, log)}
     except Exception as error:
         log(f"sms: build failed; the previous version stays published ({error})"); report["sms"] = {"error": str(error)[:160]}
+    pac_commit = None; pac_queue = None
+    if os.environ.get("MYB_PAC_COMPONENT") == "1":
+        try:
+            import pacfeed
+            result = pacfeed.build(state["dir"], os.environ.get("MYB_PAC_BASE") or Path(__file__).resolve().parent.parent.parent / "MYbloXX.json", now, log,
+                                   feeds_dir=os.environ.get("MYB_PAC_FEEDS_DIR") or None)
+            if result.get("error"): report["pac"] = {"error": result["error"]}
+            else:
+                pac_commit = result["commit"]; pac_queue = result.get("queue")
+                if result.get("unchanged"): report["pac"] = {"status": "unchanged"}
+                else:
+                    version, changed = next_version(state["meta"], "pac", result["sha256"], today)
+                    if changed or "pac" not in components:
+                        components["pac"] = {"version": version, "counts": {"stamp": result["stamp"], "changes": result["report"]["changes"]},
+                                             "artifacts": [gz_artifact(out, "rules-gz", f"pac-rules-{version}.json.gz", result["canonical"], "pac-rules-gz")]}
+                    report["pac"] = {"status": "new rules", "version": version, "stamp": result["stamp"], "report": result["report"]}
+        except Exception as error:
+            log(f"pac: build failed; the previous version stays published ({error})"); report["pac"] = {"error": str(error)[:160]}
     body = {"format": 1, "components": components}
-    # A sequence correction above must reach devices even when nothing else changed -- otherwise it is computed
-    # and then silently thrown away right here, exactly as before.
     if body["components"] == prev_manifest.get("components") and prev_manifest.get("format") == 1 and not sequence_corrected:
+        if pac_commit: pac_commit()
+        try: report["ai"] = ai_roles(state["dir"], report, now, log, pac_queue, caller_ai)
+        except Exception as error: log(f"ai: skipped ({error})"); report["ai"] = {"error": str(error)[:160]}
         _save_working_set(state["dir"])
         pack_state(state, blob, master) if blob else None
-        return {"changed": False, "report": report}
+        return {"changed": False, "report": report, "source_due": _source_due(state, now), "failed": _failed(report)}
     manifest = {**body, "sequence": prev_manifest["sequence"] + 1, "generated": today.strftime("%Y-%m-%dT%H:%M:%SZ")}
     data = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
     F.atomic_write(out / "manifest.json", data)
@@ -166,17 +184,69 @@ def build(state_dir, out_dir, blob, master, fetch=http_get, pb_fetch="env", now=
     for path in out.iterdir():
         if path.is_file() and path.name not in keep and not path.name.startswith("."): path.unlink()
     F.atomic_write(out / "NOTICE.md", notice(settings).encode())
+    if pac_commit: pac_commit()
+    try: report["ai"] = ai_roles(state["dir"], report, now, log, pac_queue, caller_ai)
+    except Exception as error: log(f"ai: skipped ({error})"); report["ai"] = {"error": str(error)[:160]}
     _save_working_set(state["dir"])
     if blob: pack_state(state, blob, master)
-    return {"changed": True, "report": report, "manifest": manifest}
+    return {"changed": True, "report": report, "manifest": manifest, "source_due": _source_due(state, now), "failed": _failed(report)}
+
+def _caller_review(state_dir, now, log, record):
+    def review(health):
+        import reviewer as A
+        lines = [f"{n}: {v.get('count')} entries, {v.get('added', 0)} added, {v.get('removed', 0)} removed, {v.get('status')}" for n, v in health.items()
+                 if isinstance(v, dict) and "count" in v][:A.MAX_EVIDENCE]
+        if not lines: return set()
+        status, value = A.Backend(state_dir, now=now, log=log).ask("callers", lines, lambda ev: A.CALLERS_PROMPT % "\n".join(f"- {n}" for n in ev), A.valid_callers)
+        record["status"] = status
+        if status not in ("ok", "cached"): return set()
+        flagged = {f["source"] for f in value.get("conflicts", []) if f["source"] in S.SOURCES}
+        record["flagged"] = sorted(flagged)
+        return flagged
+    return review
+
+def ai_roles(state_dir, report, now, log, pac_queue=None, caller_ai=None):
+    import reviewer as A
+    backend = A.Backend(state_dir, now=now, log=log); out = {"backend": backend.available}
+    if pac_queue and (pac_queue.get("hosts") or pac_queue.get("families")):
+        fams = [f["domain"] for f in pac_queue["families"]][:10]; room = max(0, A.MAX_EVIDENCE - len(fams))
+        hosts = [h["host"] for h in pac_queue["hosts"]][:room]
+        lines = [f"host {h['host']} (listed by: {', '.join(h['feeds'])})" for h in pac_queue["hosts"][:room]] + [f"family {f['domain']} (hosts: {', '.join(f['hosts'])})" for f in pac_queue["families"][:10]]
+        status, value = backend.ask("pac", lines, lambda ev: A.PAC_PROMPT % "\n".join(f"- {n}" for n in ev), lambda v: A.valid_pac_review(v, set(hosts), set(fams)))
+        out["pac"] = status
+        if status in ("ok", "cached"):
+            path = Path(state_dir) / "pac" / "ai-review.json"
+            try: cur = json.loads(path.read_text())
+            except Exception: cur = {"propose": [], "hold": [], "scoped": {}}
+            cur.setdefault("decided", {})
+            for d in value["decisions"]:
+                cur["decided"][d["name"]] = d["verdict"]
+                if d["verdict"] == "block" and d["kind"] == "host": cur["propose"] = sorted(set(cur["propose"]) | {d["name"]})[:600]
+                elif d["verdict"] == "block" and d["kind"] == "family":
+                    cur["scoped"][d["name"]] = ("Reviewed automatically: " + d["reason"])[:200]
+                    offered = next((f["hosts"] for f in pac_queue["families"] if f["domain"] == d["name"]), [])
+                    cur["propose"] = sorted(set(cur["propose"]) | set(offered))[:600]
+                elif d["verdict"] == "hold": cur["hold"] = sorted(set(cur["hold"]) | {d["name"]})[:600]
+            cur["scoped"] = dict(sorted(cur["scoped"].items())[:200]); cur["decided"] = dict(sorted(cur["decided"].items())[-2000:])
+            out["pac_review"] = {"block": sum(d["verdict"] == "block" for d in value["decisions"]), "hold": sum(d["verdict"] == "hold" for d in value["decisions"])}
+            (Path(state_dir) / "pac").mkdir(exist_ok=True); F.atomic_write(path, json.dumps(cur, indent=1, sort_keys=True).encode())
+    if caller_ai: out["callers"] = caller_ai
+    out["queued"] = backend.pending()
+    return out
 
 def notice(settings):
     return "# MYbloXX feed data\n\nGenerated by MYbloXX. This component is rebuilt and re-signed on each run.\n"
 
 def main():
     p = argparse.ArgumentParser(); p.add_argument("--state-dir", required=True); p.add_argument("--out-dir", required=True); p.add_argument("--state-blob")
+    p.add_argument("--due-dir", help="where due.json is written (the feed-state checkout), so the next tick can skip early")
     a = p.parse_args(); master = F.master_key_from_env()
     result = build(a.state_dir, a.out_dir, a.state_blob, master)
+    if a.due_dir:
+        import due
+        ai = result["report"].get("ai") or {}
+        due.write(a.due_dir, time.time(), result["source_due"], failed=result["failed"], ai_waiting=bool(ai.get("queued")),
+                  ai_budget_resets=(int(time.time() // 86400 + 1) * 86400) if ai.get("backend") else None)
     print(json.dumps({"changed": result["changed"], "report": result["report"]}, indent=1, default=str))
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f: f.write("### Per-source account\n" + summary(result["report"]) + "\n")

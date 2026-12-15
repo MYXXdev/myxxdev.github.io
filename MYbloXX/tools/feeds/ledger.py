@@ -18,6 +18,7 @@ def refresh_endpoints(state, fetch, now, log):
     for name, spec in S.SOURCES.items():
         path = state["dir"] / "sources" / (name + ".txt"); days, url = spec[0], spec[1]; opts = S.OPTIONS.get(name, {})
         before = _load_state_set(path); had_file = path.exists()
+        state.setdefault("_prev", {})[name] = (before, fetched.get(name), had_file)
         entry = {"distribution": spec[3], "tier": opts.get("tier", "junk"), "added": 0, "removed": 0}
         if had_file and now - fetched.get(name, 0) < days * 86400 - 3600:
             entry.update(status="fresh", count=len(before)); health[name] = entry; continue
@@ -41,6 +42,29 @@ def refresh_endpoints(state, fetch, now, log):
         health[name] = entry
     return health
 
+def revalidate(state, name, fetch, now, log):
+    spec = S.SOURCES[name]; path = state["dir"] / "sources" / (name + ".txt")
+    before, when, had_file = state["_prev"][name]; first = _load_state_set(path); reasons = []
+    try:
+        url = spec[1]
+        if url == "ftc:": return True, ["cumulative source: no re-fetch needed"]
+        second = S.parse_feed(spec, fetch(url() if callable(url) else url))
+        if not second: reasons.append("re-fetch parsed to nothing")
+        if not all(S.E164.fullmatch(n) for n in second): reasons.append("re-fetch has numbers that do not normalise")
+        if had_file and before and not S.OPTIONS.get(name, {}).get("cumulative"):
+            if len(second) < 0.7 * len(before): reasons.append("fewer than 70% of the last good entries")
+            if len(before) >= 100 and len(second) > 3 * len(before): reasons.append("more than three times the last good size")
+        if first and second and len(first & second) / len(first | second) < 0.95: reasons.append("the two fetches disagree with each other")
+        if not reasons: F.write_numbers(path, second)
+    except Exception as error: reasons.append(f"re-fetch failed ({str(error)[:80]})")
+    if reasons:
+        if had_file: F.write_numbers(path, before)
+        elif path.exists(): path.unlink()
+        if when is None: state["meta"].get("fetched", {}).pop(name, None)
+        else: state["meta"].setdefault("fetched", {})[name] = when
+        log(f"{name}: flagged as unusual and failed the re-check; kept the last good snapshot ({'; '.join(reasons)})")
+    return not reasons, reasons
+
 def sync_lookup(state, fetch_lookup, now, log):
     path = state["dir"] / "lookup.json"
     old = json.loads(path.read_text()) if path.exists() else None
@@ -54,9 +78,21 @@ def sync_lookup(state, fetch_lookup, now, log):
         log(f"lookup: unavailable; kept last good snapshot ({error})")
         return old, "unavailable-kept-last"
 
-def build(state, fetch, fetch_lookup, settings, now, log=print):
+def build(state, fetch, fetch_lookup, settings, now, log=print, review=None):
     seed = _load_state_set(state["dir"] / "seed.txt")
     health = refresh_endpoints(state, fetch, now, log)
+    for name in (sorted(review(health)) if review else []):
+        entry = health.get(name)
+        if not entry or entry.get("status") != "updated": continue
+        ok, reasons = revalidate(state, name, fetch, now, log)
+        entry["revalidation"] = "accepted" if ok else "kept last good snapshot"
+        if reasons: entry["revalidation_reasons"] = reasons
+        if not ok:
+            before = state["_prev"][name][0]
+            entry.update(status="anomaly-kept-last", count=len(before), added=0, removed=0)
+        elif os.path.exists(state["dir"] / "sources" / (name + ".txt")):
+            now_set = _load_state_set(state["dir"] / "sources" / (name + ".txt")); before = state["_prev"][name][0]
+            entry.update(count=len(now_set), added=len(now_set - before), removed=len(before - now_set))
     snaps = {n: _load_state_set(state["dir"] / "sources" / (n + ".txt")) for n in S.SOURCES}
     attr = {n: _load_state_set(state["dir"] / "seedattr" / (n + ".txt")) for n in S.SOURCES}
     blocked = {n for n in S.SOURCES if settings.get("sources", {}).get(n, "allowed") == "blocked"}

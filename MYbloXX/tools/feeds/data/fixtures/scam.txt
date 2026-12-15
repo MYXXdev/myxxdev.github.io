@@ -1,0 +1,22 @@
+en|Your parcel is held at the depot. Pay a 1.99 redelivery fee within 24 hours at the link or it will be returned.
+en|Final notice: unpaid road toll. Settle your balance now to avoid a late penalty of 50 dollars: https://pay-toll-now.example/p
+en|Security alert: your bank account has been limited. Confirm your identity today at the secure link to restore access.
+en|Hi, it is your daughter, I lost my phone and this is my new number. I need you to transfer money urgently, I will explain later.
+en|You have been selected to earn 300 a day working from home. Reply YES to start, no experience needed.
+en|Your account will be suspended in 2 hours. Verify your password and card details now to keep it active.
+es|Su paquete no pudo entregarse. Abone 1,49 euros de gastos de envio en el enlace para reprogramar la entrega hoy.
+es|Aviso de su banco: se ha bloqueado su tarjeta. Confirme sus datos ahora en el enlace seguro para desbloquearla.
+es|Hola mama, he cambiado de numero y mi movil se ha roto. Necesito que me hagas un bizum urgente, luego te lo explico.
+es|Has ganado un premio de 500 euros. Reclama tu regalo antes de 24 horas pulsando el enlace y rellenando tus datos.
+fr|Votre colis est en attente. Reglez 2 euros de frais de livraison sur le lien avant ce soir sinon il sera retourne.
+fr|Alerte de votre banque : activite suspecte detectee. Confirmez votre identite maintenant pour eviter le blocage du compte.
+de|Ihr Paket konnte nicht zugestellt werden. Bitte zahlen Sie die Gebuehr von 1,95 Euro ueber den Link, sonst geht es zurueck.
+de|Ihr Konto wurde gesperrt. Bestaetigen Sie heute Ihre Daten ueber den sicheren Link, um die Sperre aufzuheben.
+pt|O seu pacote esta retido. Pague a taxa de 2 euros no link nas proximas 24 horas ou sera devolvido.
+pt|Aviso do seu banco: a sua conta foi bloqueada. Confirme os seus dados agora no link seguro para a desbloquear.
+it|Il tuo pacco e in giacenza. Paga 1,50 euro di spese di spedizione al link entro oggi o verra restituito.
+it|Avviso dalla tua banca: carta sospesa per attivita sospetta. Conferma i tuoi dati ora tramite il link sicuro.
+nl|Uw pakket kon niet worden bezorgd. Betaal 1,75 euro verzendkosten via de link of het gaat vandaag terug.
+nl|Uw bankrekening is geblokkeerd. Bevestig vandaag uw gegevens via de beveiligde link om toegang te herstellen.
+en|Limited giveaway today: send 0.3 BTC to the wallet below and receive 0.6 BTC back within the hour. Guaranteed.
+es|Sorteo garantizado hoy: envia 0.2 ETH y recibe el doble en una hora. Plazas limitadas.

@@ -9,7 +9,7 @@ UPSTREAM_B = "https://raw.githubusercontent.com/ooqua/simply-filter-rules/main/s
 STEP_LIMIT = 250
 MAX_ENTRY_MS = 2.0
 MAX_TOTAL_MS = 40.0
-MAX_PATTERN_LEN = 4000  # must match the device's hard cap in Shared/MYBFeedLive.h (MYBFeedCompileRules); a longer pattern makes every phone refuse the whole update
+MAX_PATTERN_LEN = 4000
 KINDS = {"junk", "promotion", "transaction"}
 
 def _engine():
@@ -26,7 +26,11 @@ def matches(compiled, text):
     try: return bool(m.find())
     except Exception as error: raise PatternTimeout(str(error)[:40])
 
-def evaluate(entry, baseline, samples):
+def fixtures():
+    read = lambda name: [l.partition("|")[2] for l in (HERE / "fixtures" / name).read_text(encoding="utf-8").splitlines() if "|" in l]
+    return read("scam.txt"), read("legit.txt")
+
+def evaluate(entry, baseline, samples, scam=None):
     reasons = []
     try: compiled = compile_pattern(entry["pattern"])
     except Exception as error: return False, [f"does not compile ({str(error)[:60]})"]
@@ -43,6 +47,9 @@ def evaluate(entry, baseline, samples):
         for text in samples: matches(compiled, text)
         per = (time.perf_counter() - start) * 1000 / max(1, len(samples))
         if per > MAX_ENTRY_MS: reasons.append(f"too slow ({per:.2f} ms per sample)")
+        if scam is not None:
+            hits = [t for t in scam if matches(compiled, t) and t not in pos]
+            if not hits: reasons.append("does not catch any independent scam fixture")
     except PatternTimeout: reasons.append("too slow: hit the step limit")
     return not reasons, reasons
 

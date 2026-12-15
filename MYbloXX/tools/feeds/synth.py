@@ -1,10 +1,10 @@
 import difflib, hashlib, json, os, re, sys, urllib.request
+import reviewer
 from pathlib import Path
 import content as C
 
 HERE = Path(__file__).resolve().parent
 ENTRIES = HERE / "data" / "entries"
-MODEL = "openai/gpt-4o-mini"
 ADVISORIES = ["https://www.ic3.gov/PSA/RSS", "https://www.malwarebytes.com/blog/feed/index.xml", "https://www.bleepingcomputer.com/feed/", "https://krebsonsecurity.com/feed/", "https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml"]
 SCAM_WORDS = re.compile(r"smish|sms|text message|texting|phish|scam|fraud|impersonat|fake", re.I)
 INBOX = HERE / "data" / "pending"
@@ -19,6 +19,8 @@ structure. Return only JSON:
 Existing ids: %s
 Signals:
 %s"""
+
+SCAM, LEGIT = C.fixtures()
 
 def get(url, headers=None, data=None):
     req = urllib.request.Request(url, data=data, headers={"User-Agent": "MYbloXX-feeds", **(headers or {})})
@@ -57,11 +59,10 @@ def too_close(entry, upstream):
         if ex.strip().lower() in up: return "reuses an upstream text"
     return None
 
-def model_call(prompt, key):
-    body = json.dumps({"model": MODEL, "max_tokens": 6000, "messages": [{"role": "user", "content": prompt}]}).encode()
-    out = json.loads(get("https://models.github.ai/inference/chat/completions",
-                          {"Authorization": f"Bearer {key}", "Content-Type": "application/json", "X-GitHub-Api-Version": "2022-11-28"}, body))
-    return out["choices"][0]["message"]["content"]
+def model_call(prompt, key=None):
+    backend = reviewer.Backend(os.environ.get("MYB_STATE_DIR", "."))
+    if not backend.available: raise RuntimeError("no local AI backend configured")
+    return backend._http(prompt)
 
 def take_pending(ids, upstream, baseline, samples):
     out = {"written": [], "rejected": {}}
@@ -71,7 +72,7 @@ def take_pending(ids, upstream, baseline, samples):
         except Exception: out["rejected"][path.name] = ["not valid JSON"]; continue
         why = None if re.fullmatch(r"auto-[a-z0-9-]{3,40}", rid) and rid not in ids else "bad or duplicate id"
         why = why or too_close(entry, upstream)
-        ok, reasons = (False, [why]) if why else C.evaluate(entry, baseline, samples)
+        ok, reasons = (False, [why]) if why else C.evaluate(entry, baseline, samples, SCAM)
         if not ok: out["rejected"][rid or path.name] = reasons; continue
         (ENTRIES / f"{rid}.json").write_text(json.dumps(entry, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"); path.unlink(); ids.add(rid); out["written"].append(rid)
     return out
@@ -86,26 +87,31 @@ def author(state_dir, fetch=get, model=model_call, key=None, log=print):
     seen = set(json.loads(seen_path.read_text())) if not first else set()
     first = first and not os.environ.get("FEED_SIMULATE_NEW_UPSTREAM")
     base0, extra0 = C.load_entries(); ids0 = {e["id"] for e in base0 + extra0}
-    baseline0 = [l for l in (C.HERE / "negatives.txt").read_text(encoding="utf-8").splitlines() if l.strip()]
+    baseline0 = [l for l in (C.HERE / "negatives.txt").read_text(encoding="utf-8").splitlines() if l.strip()] + LEGIT
     report["inbox"] = take_pending(ids0, upstream, baseline0, C.timing_samples(baseline0))
     report["written"] += report["inbox"]["written"]
     if first:
         seen_path.write_text(json.dumps(sorted(k for _, _, k in leads))); report["first_run"] = True; return report
     if not leads: return report
-    if not key: report["status"] = "no model key: leads kept for the next run"; return report
     base, extra = C.load_entries()
     ids = {e["id"] for e in base + extra}
-    text = model(PROMPT % (", ".join(sorted(ids)), "\n".join(f"- [{k}] {t}" for k, t, _ in leads[:MAX_LEADS])), key)
-    try: proposed = json.loads(text[text.index("{"):text.rindex("}") + 1])["rules"][:MAX_NEW]
-    except Exception: report["status"] = "model reply was not usable; leads kept"; return report
-    baseline = [l for l in (C.HERE / "negatives.txt").read_text(encoding="utf-8").splitlines() if l.strip()]
+    evidence = [t for _, t, _ in leads[:MAX_LEADS]]
+    backend = reviewer.Backend(state_dir, transport=(lambda prompt: model(prompt, key)) if model is not model_call else None, log=log)
+    status, value = backend.ask("sms", evidence, lambda ev: PROMPT % (", ".join(sorted(ids)), "\n".join(f"- {t}" for t in ev)), reviewer.valid_sms)
+    if status != "ok" and status != "cached":
+        report["status"] = {"no-backend": "no local AI backend: leads queued for a later run", "budget": "AI budget used up: leads queued for a later run",
+                            "unavailable": "AI backend did not answer: leads queued for a later run", "bad-output": "model reply was not usable; leads kept",
+                            "refused": "evidence refused by the privacy filter"}.get(status, status)
+        return report
+    proposed = value["rules"][:MAX_NEW]
+    baseline = [l for l in (C.HERE / "negatives.txt").read_text(encoding="utf-8").splitlines() if l.strip()] + LEGIT
     samples = C.timing_samples(baseline)
     for entry in proposed:
         rid = str(entry.get("id", ""))
         if not re.fullmatch(r"auto-[a-z0-9-]{3,40}", rid) or rid in ids: report["rejected"][rid or "?"] = ["bad or duplicate id"]; continue
         why = too_close(entry, upstream)
         if why: report["rejected"][rid] = [why]; continue
-        ok, reasons = C.evaluate(entry, baseline, samples)
+        ok, reasons = C.evaluate(entry, baseline, samples, SCAM)
         if not ok: report["rejected"][rid] = reasons; continue
         keep = {k: entry[k] for k in ("id", "category", "languages", "pattern", "positives", "negatives") if k in entry}
         (ENTRIES / f"{rid}.json").write_text(json.dumps(keep, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"); ids.add(rid); report["written"].append(rid)
@@ -114,4 +120,4 @@ def author(state_dir, fetch=get, model=model_call, key=None, log=print):
 
 if __name__ == "__main__":
     state = sys.argv[1]; Path(state).mkdir(parents=True, exist_ok=True)
-    print(json.dumps(author(state, key=os.environ.get("GITHUB_TOKEN", "").strip() or None), indent=1))
+    print(json.dumps(author(state), indent=1))

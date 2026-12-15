@@ -1,0 +1,20 @@
+en|Your appointment is confirmed for Tuesday at 10:30. Reply C to cancel or call the clinic if you need to change it.
+en|Your order has shipped and will arrive on Thursday. Track it in the app any time.
+en|Your one-time passcode is 552901. It expires in 10 minutes. We will never ask you to share it.
+en|Reminder: your electricity bill of 62.40 was paid automatically on the 5th. Thank you.
+en|Hi, running ten minutes late, save me a seat. See you soon!
+en|Your bank statement for November is ready to view in the mobile app.
+es|Tu cita en la clinica esta confirmada para el martes a las 10:30. Responde C para cancelarla.
+es|Tu pedido ha salido del almacen y llegara el jueves. Puedes seguirlo desde la app.
+es|Tu codigo de verificacion es 193847. No lo compartas con nadie, caduca en 10 minutos.
+es|Hola mama, llego a casa a las ocho, no te preocupes por la cena, compro algo de camino.
+fr|Votre rendez-vous est confirme mardi a 10 h 30. Repondez C pour l'annuler.
+fr|Votre commande a ete expediee et sera livree jeudi. Suivez-la dans l'application.
+de|Ihr Termin ist am Dienstag um 10:30 Uhr bestaetigt. Antworten Sie C zum Absagen.
+de|Ihre Bestellung wurde versendet und kommt am Donnerstag an. Verfolgen Sie sie in der App.
+pt|A sua consulta esta confirmada para terca as 10:30. Responda C para cancelar.
+pt|A sua encomenda foi enviada e chega na quinta-feira. Acompanhe na aplicacao.
+it|Il tuo appuntamento e confermato martedi alle 10:30. Rispondi C per annullare.
+it|Il tuo ordine e stato spedito e arrivera giovedi. Seguilo nell'app.
+nl|Uw afspraak is bevestigd voor dinsdag om 10:30. Antwoord C om te annuleren.
+nl|Uw bestelling is verzonden en komt donderdag aan. Volg hem in de app.

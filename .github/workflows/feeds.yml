@@ -1,45 +1,85 @@
 name: Update
 on:
   schedule:
-    - cron: '23 4,16 * * *'
+    - cron: '2-57/5 * * * *'
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Build and report only; publish nothing'
+        description: 'Build and report only; publish nothing (the preview is kept for one day)'
         type: boolean
         default: false
 permissions:
   contents: write
   issues: write
-  models: read
 concurrency:
   group: feeds
   cancel-in-progress: false
 jobs:
-  build:
+  gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 3
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          path: src
+          sparse-checkout: 'MYbloXX/tools/feeds/due.py'
+          sparse-checkout-cone-mode: false
+      - name: Anything due?
+        id: check
+        run: |
+          mkdir feed-state
+          if git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" feed-state >/dev/null; then
+            git clone --quiet --depth 1 --branch feed-state "https://github.com/${GITHUB_REPOSITORY}.git" feed-state
+          fi
+          python3 src/MYbloXX/tools/feeds/due.py check feed-state "${{ github.event_name }}" | tee "$RUNNER_TEMP/gate.txt"
+          grep '^run=' "$RUNNER_TEMP/gate.txt" >> "$GITHUB_OUTPUT"
+          echo "Gate: $(cat "$RUNNER_TEMP/gate.txt" | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
+  build:
+    needs: gate
+    if: needs.gate.outputs.run == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
-        with: { ref: master, path: src }
+        with:
+          ref: ${{ github.ref }}
+          path: src
       - name: Fetch
         run: |
           for b in feeds feed-state; do
             if git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" "$b" >/dev/null; then
               git clone --quiet --depth 1 --branch "$b" "https://github.com/${GITHUB_REPOSITORY}.git" "$b"
-            else mkdir "$b"; fi
+              git -C "$b" rev-parse HEAD > "$RUNNER_TEMP/$b.head"
+            else mkdir "$b"; : > "$RUNNER_TEMP/$b.head"; fi
+            cp -a "$b" "$RUNNER_TEMP/$b.orig"
           done
       - name: Install
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libicu-dev pkg-config
           pip install --quiet pyicu cryptography
+      - name: Cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mybloxx-ai
+          key: mybloxx-ai-${{ github.run_id }}
+          restore-keys: mybloxx-ai-
       - name: Checks
         run: |
           python3 src/MYbloXX/tools/feeds/sigtest.py
           python3 src/MYbloXX/tools/feeds/fulltest.py
+      - name: Environment
+        run: |
+          {
+            echo "MYB_REVIEW_LAUNCH=python3 $GITHUB_WORKSPACE/src/MYbloXX/tools/feeds/engine.py serve $GITHUB_WORKSPACE/feed-state {port}"
+            echo "MYB_REVIEW_LOCK=$GITHUB_WORKSPACE/feed-state/model.lock.json"
+            echo "MYB_REVIEW_MODEL=pinned-by-lock"
+          } >> "$GITHUB_ENV"
       - name: Probe
         if: ${{ inputs.dry_run }}
         env: { DNC_KEY: "${{ secrets.DNC_KEY }}" }
@@ -56,21 +96,44 @@ jobs:
           FEED_SECRET_KEY: ${{ secrets.FEED_SECRET_KEY || env.REHEARSAL_KEY }}
           LOOKUP_KEY: ${{ secrets.LOOKUP_KEY }}
           DNC_KEY: ${{ secrets.DNC_KEY }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          FEED_SIMULATE_NEW_UPSTREAM: ${{ inputs.dry_run && '4' || '' }}
+          MYB_PAC_COMPONENT: '1'
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          python3 src/MYbloXX/tools/feeds/build.py --state-dir "$RUNNER_TEMP/state" --out-dir feeds --state-blob feed-state/state.enc | tee "$RUNNER_TEMP/result.txt"
+          for attempt in 1 2 3; do
+            rm -rf "$RUNNER_TEMP/state"
+            if python3 src/MYbloXX/tools/feeds/build.py --state-dir "$RUNNER_TEMP/state" --out-dir feeds --state-blob feed-state/state.enc --due-dir feed-state | tee "$RUNNER_TEMP/result.txt"; then break; fi
+            [ "$attempt" = 3 ] && exit 1
+            echo "attempt $attempt failed; restoring the untouched copies and retrying"; sleep $((attempt * 20))
+            rm -rf feeds feed-state; cp -a "$RUNNER_TEMP/feeds.orig" feeds; cp -a "$RUNNER_TEMP/feed-state.orig" feed-state
+          done
           echo "publish=$(grep '^PUBLISH=' "$RUNNER_TEMP/result.txt" | cut -d= -f2)" >> "$GITHUB_OUTPUT"
           { echo '### Build'; sed -n '1,/^PUBLISH=/p' "$RUNNER_TEMP/result.txt" | head -c 60000; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the preview for one day
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: feeds-preview
+          path: |
+            feeds
+            ${{ runner.temp }}/result.txt
+          retention-days: 1
       - name: Publish
         if: steps.build.outputs.publish == 'yes' && !inputs.dry_run
         run: |
           cd feeds && rm -rf .git && git init -q && git checkout -q -b feeds && git add -A
           git -c user.name=mybloxx-feeds -c user.email=mybloxx-feeds-bot@users.noreply.github.com commit -q -m "Update"
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" feeds:feeds
+          git push -q "--force-with-lease=feeds:$(cat "$RUNNER_TEMP/feeds.head")" "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" feeds:feeds
       - name: Publish state
         if: ${{ !inputs.dry_run }}
         run: |
           cd feed-state && rm -rf .git && git init -q && git checkout -q -b feed-state && git add -A
           git -c user.name=mybloxx-feeds -c user.email=mybloxx-feeds-bot@users.noreply.github.com commit -q -m "Update"
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" feed-state:feed-state
+          git push -q "--force-with-lease=feed-state:$(cat "$RUNNER_TEMP/feed-state.head")" "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" feed-state:feed-state
+      - name: Back off after a failure
+        if: ${{ failure() && !inputs.dry_run }}
+        run: |
+          rm -rf feed-state && cp -a "$RUNNER_TEMP/feed-state.orig" feed-state
+          python3 src/MYbloXX/tools/feeds/due.py fail feed-state
+          cd feed-state && rm -rf .git && git init -q && git checkout -q -b feed-state && git add -A
+          git -c user.name=mybloxx-feeds -c user.email=mybloxx-feeds-bot@users.noreply.github.com commit -q -m "Back off"
+          git push -q "--force-with-lease=feed-state:$(cat "$RUNNER_TEMP/feed-state.head")" "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" feed-state:feed-state || true
