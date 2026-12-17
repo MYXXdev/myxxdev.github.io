@@ -3,6 +3,8 @@ import json, os, sys, tempfile, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 import core as F, ledger, content, endpoints as S, build as B
+# The tests of the pending-source policy use one source that is held back on purpose, whatever the live list says.
+S.SOURCES["FR1"] = S.SOURCES["FR1"][:3] + ("pending",)
 
 FAILS = []
 def need(cond, msg):
