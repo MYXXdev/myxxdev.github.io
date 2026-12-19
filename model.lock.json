@@ -1,0 +1,15 @@
+{
+ "engine": {
+  "asset": "llama-b13331-bin-ubuntu-x64.tar.gz",
+  "sha256": "08fc96b1721f3ab3126757ed58be1ffee2761411e1b2e439040fad1b5098e3cf",
+  "tag": "b13331",
+  "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13331/llama-b13331-bin-ubuntu-x64.tar.gz"
+ },
+ "model": {
+  "file": "granite-4.1-3b-Q4_K_M.gguf",
+  "repo": "ibm-granite/granite-4.1-3b-GGUF",
+  "revision": "ab4701481089b58a082ef63cc1cee738887293ff",
+  "sha256": "662b0626cd58f443baea23559b469df6576a81d349649c59413b36a9fb32eb29",
+  "size": 2099501664
+ }
+}
