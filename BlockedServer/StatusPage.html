@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><meta name="referrer" content="no-referrer"><title>Status · MYbloXX® One.</title>
+<style>
+/*MBX_TOKENS*/
+/*MBX_GLASS*/
+:root{--bg:#04040A;--card:#121221;--edge:rgba(179,134,237,.30);--line:rgba(255,255,255,.09);--ink:#F2F4FA;--dim:#9AA1B8;--violet:#B386ED;--good:#66E0AD;--warn:#FFC25C;--bad:#FF7A8F;--tone:var(--violet)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100svh;background:radial-gradient(120% 60% at 50% -10%,rgba(120,100,255,.22),transparent 70%),var(--bg);color:var(--ink);font:400 1rem/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.page{position:relative;max-width:520px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:.7rem;padding:.2rem .1rem 1rem}
+.brand{width:34px;height:34px;border-radius:22.37%;border:.75px solid rgba(255,255,255,.24);flex:none}
+.wordmark{font:700 1.06rem/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.02em}.wordmark sup{font-size:.55em;margin-left:1px}
+.kicker{margin-left:auto;font:600 .66rem/1 -apple-system,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--violet);background:rgba(158,143,255,.14);border:.5px solid var(--edge);border-radius:999px;padding:.3rem .6rem}
+.card{background:var(--card);border:.8px solid var(--edge);border-radius:26px;box-shadow:0 24px 60px -30px rgba(90,70,255,.55)}
+.hero{padding:1.6rem 1.25rem 1.3rem;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.55rem}
+.badge{position:relative;width:5rem;height:5rem;border-radius:22px;display:grid;place-items:center;color:var(--tone);background:color-mix(in srgb,var(--tone) 16%,transparent);border:1px solid color-mix(in srgb,var(--tone) 40%,transparent);transition:color .4s,background-color .4s,border-color .4s}
+.badge svg{width:2.4rem;height:2.4rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.badge.live:after{content:"";position:absolute;inset:-3px;border-radius:25px;border:1.5px solid var(--tone);opacity:0;animation:ring 2.6s ease-out infinite}
+@keyframes ring{0%{transform:scale(.94);opacity:.5}80%,100%{transform:scale(1.22);opacity:0}}
+h1{margin:.6rem 0 0;font:750 1.55rem/1.15 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.025em;overflow-wrap:anywhere}
+.lede{margin:0;color:var(--dim);font-size:.95rem;line-height:1.5;overflow-wrap:anywhere;max-width:30ch}
+.btn{appearance:none;-webkit-appearance:none;margin-top:.7rem;min-height:46px;padding:.6rem 1.4rem;border-radius:14px;border:.8px solid rgba(255,255,255,.28);background:var(--violet);color:#07070F;font:650 .98rem/1 -apple-system,sans-serif;cursor:pointer;transition:transform .16s,opacity .2s}
+.btn:active{transform:scale(.97)}.btn:disabled{opacity:.55}.btn:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
+.stamp{color:var(--dim);font-size:.76rem;margin-top:.1rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-top:.8rem}
+.tile{padding:.95rem .95rem .9rem;border-radius:20px;background:var(--card);border:.8px solid var(--line);min-width:0;animation:rise .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*60ms)}
+.tile .ic{width:2rem;height:2rem;border-radius:11px;display:grid;place-items:center;color:var(--tone);background:color-mix(in srgb,var(--tone) 16%,transparent);margin-bottom:.55rem}
+.tile .ic svg{width:1.05rem;height:1.05rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tile b{display:block;font:700 1.12rem/1.15 -apple-system,sans-serif;letter-spacing:-.01em;overflow-wrap:anywhere}
+.tile span{display:block;color:var(--dim);font-size:.78rem;margin-top:.15rem}
+.list{margin:.8rem 0 0;padding:.2rem 1rem}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.8rem 0;font-size:.94rem}.row+.row{border-top:.5px solid var(--line)}
+.row dt{color:var(--dim);flex:none}.row dd{margin:0;text-align:right;min-width:0;overflow-wrap:anywhere}
+.row dd[data-t="good"]{color:var(--good)}.row dd[data-t="warn"]{color:var(--warn)}
+.help{margin:.9rem .2rem 0;padding:.85rem 1rem;border-radius:18px;background:rgba(255,194,92,.09);border:.5px solid rgba(255,194,92,.32);font-size:.88rem;line-height:1.5}
+.err{margin:.8rem 0 0;padding:.8rem 1rem;border-radius:18px;background:rgba(255,122,143,.1);border:.5px solid rgba(255,122,143,.35);font-size:.88rem}
+footer{text-align:center;color:var(--dim);font:600 .64rem/1 -apple-system,sans-serif;letter-spacing:.18em;padding:1.4rem 0 .2rem}
+@keyframes rise{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+@media(max-width:340px){h1{font-size:1.3rem}.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body><div class="page">
+<header><img class="brand" src="data:image/png;base64,{{MBX_BRAND}}" alt=""><span class="wordmark">MYbloXX<sup>®</sup> One.</span><span class="kicker">Status</span></header>
+<main>
+<section class="card hero" aria-labelledby="title">
+ <div class="badge" id="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.4 2.9 7.4 7 9.5 4.1-2.1 7-5.1 7-9.5V6Z"/><path id="mark" d="M12 9v3.4M12 15.4v.1"/></svg></div>
+ <h1 id="title" role="status" aria-live="polite">Checking...</h1>
+ <p class="lede" id="detail">Looking at your protection.</p>
+ <button class="btn" id="refresh" type="button">Check Again</button>
+ <div class="stamp" id="stamp"></div>
+</section>
+<div class="err" id="error" role="alert" hidden></div>
+<div class="grid" id="tiles"></div>
+<dl class="card list" id="rows"></dl>
+<div class="help" id="help" hidden></div>
+</main>
+<footer>MYXXdev™</footer></div>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);},last=null,busy=false;
+var ICON={shield:'<path d="M12 3 5 6v5.5c0 4.4 2.9 7.4 7 9.5 4.1-2.1 7-5.1 7-9.5V6Z"/>',window:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 9h18"/>',sliders:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',refresh:'<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/>'};
+var TONE={good:'var(--good)',warn:'var(--warn)',bad:'var(--bad)',info:'var(--violet)'};
+function ago(sec){if(sec==null)return 'Not yet';sec=Math.max(0,sec);if(sec<10)return 'Just now';if(sec<60)return Math.round(sec)+' seconds ago';if(sec<3600)return Math.round(sec/60)+' min ago';if(sec<86400)return Math.round(sec/3600)+' hours ago';return Math.round(sec/86400)+' days ago';}
+function summary(d){
+ var r=d.runtime||{},pub=r.publishedAt!=null?d.now-r.publishedAt:null,QUESTION='M12 9v3.4M12 15.4v.1',CROSS='M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6';
+ if(!d.known)return {tone:'info',mark:QUESTION,title:'Not set up yet',detail:'Open MYbloXX® One. in Settings to finish setting up.'};
+ if(d.paused)return {tone:'warn',mark:'M10 9v6M14 9v6',title:'Paused for an app',detail:'Ad blocking is paused for the app in front and comes back when you leave it.'};
+ if(!d.enabled)return {tone:'info',mark:CROSS,title:'Ad blocking is off',detail:'Nothing is blocked and your internet is unchanged.'};
+ if(pub==null||!r.state)return {tone:'warn',mark:QUESTION,title:'Can’t confirm yet',detail:'Protection is turned on, but it hasn’t reported back. Give it a moment, then check again.',help:true};
+ if(r.state==='configured'){
+  if(pub>180)return {tone:'warn',mark:QUESTION,title:'Status is out of date',detail:'The last check was '+ago(pub).toLowerCase()+'.',help:true};
+  if(r.verification==='not-applied')return {tone:'bad',mark:CROSS,title:'Not active yet',detail:'Your settings are saved but iOS isn’t using them yet. This usually fixes itself within a minute.',help:true};
+  if(r.verification==='applied'||r.verification==='identity-unavailable')return {tone:'good',mark:'M8.8 12.2l2.4 2.4 4.2-4.6',title:'Protection is active',detail:'Your ad blocking is on and working.',live:true};
+  return {tone:'info',mark:QUESTION,title:'Almost ready',detail:'Protection is being switched on.'};
+ }
+ if(r.state==='experiment'||r.state==='foreign'||r.state==='legacy-url')return {tone:'warn',mark:QUESTION,title:'Another setup is in control',detail:'A different proxy setup is on this iPhone, so MYbloXX® One. left it alone.'};
+ return {tone:'bad',mark:CROSS,title:'Protection needs repair',detail:'Ad blocking is turned on but isn’t running.',help:true};
+}
+function tile(i,tone,icon,big,small){return '<div class="tile" style="--i:'+i+';--tone:'+TONE[tone]+'"><div class="ic"><svg viewBox="0 0 24 24">'+ICON[icon]+'</svg></div><b>'+big+'</b><span>'+small+'</span></div>';}
+function render(d){
+ last=d;var s=summary(d),badge=$('badge');
+ badge.style.setProperty('--tone',TONE[s.tone]);badge.classList.toggle('live',!!s.live);
+ if($('mark').getAttribute('d')!==s.mark)$('mark').setAttribute('d',s.mark);
+ $('title').textContent=s.title;$('detail').textContent=s.detail;
+ var up=d.updates||{},pop=d.popups||{},r=d.runtime||{};
+ var tiles=tile(1,d.known&&d.enabled?'good':'info','shield',d.known&&d.enabled?'On':'Off','Ad blocking')
+  +tile(2,'info','sliders',d.mode||'Default','Blocking mode')
+  +tile(3,pop.on?'good':'info','window',pop.on?'On':'Off','Pop-up control')
+  +tile(4,up.known&&up.automatic?'good':'info','refresh',up.known?(up.automatic?'Automatic':'Manual'):'Not set','Rule updates');
+ if($('tiles').dataset.k!==tiles){$('tiles').dataset.k=tiles;$('tiles').innerHTML=tiles;}
+ var rows=[['Protection checked',r.publishedAt!=null?ago(d.now-r.publishedAt):'Not yet',r.publishedAt!=null&&d.now-r.publishedAt<=180?'good':'warn'],
+  ['Rules last updated',up.lastAttempt!=null?ago(d.now-up.lastAttempt):'Not yet',''],
+  ['Sites always blocked',String(pop.blocked||0),''],['Sites allowed to pop up',String(pop.allowed||0),''],
+  ['noXXX PIN',d.pin?'On':'Off',''],['Version',d.release||'','']];
+ var html=rows.map(function(x){return '<div class="row"><dt>'+x[0]+'</dt><dd'+(x[2]?' data-t="'+x[2]+'"':'')+'>'+x[1]+'</dd></div>';}).join('');
+ if($('rows').dataset.k!==html){$('rows').dataset.k=html;$('rows').innerHTML=html;}
+ var help=$('help');help.hidden=!s.help;if(s.help)help.textContent='If this stays like this, open Settings, tap Help, then Repair MYbloXX® One.';
+ $('error').hidden=true;
+ $('stamp').textContent='Checked '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+}
+async function load(manual){
+ if(busy)return;busy=true;if(manual===true)$('refresh').disabled=true;
+ var ctl=typeof AbortController!=='undefined'?new AbortController():null,timeout=ctl?setTimeout(function(){ctl.abort();},8000):null;
+ try{var r=await fetch('/mybloxx-status',{cache:'no-store',signal:ctl?ctl.signal:undefined});if(!r.ok)throw new Error('x');render(await r.json());}
+ catch(e){var er=$('error');er.hidden=false;er.textContent=last?'Can’t reach MYbloXX® One. right now. What you see may be out of date.':'Can’t reach MYbloXX® One. on this iPhone. Open Settings, tap Help, then Repair MYbloXX® One.';}
+ finally{if(timeout)clearTimeout(timeout);busy=false;$('refresh').disabled=false;}
+}
+$('refresh').addEventListener('click',function(){load(true);});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)load();});
+setInterval(function(){if(!document.hidden)load();},10000);
+load();
+})();</script></body></html>

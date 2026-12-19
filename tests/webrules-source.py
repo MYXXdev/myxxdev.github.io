@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Source guards for the web view blocking layer (Companions/InAppAds/WebRules/Module.m). WebKit cannot run on CI; the pattern maker has its own native test (tests/webkit-pattern.*)."""
+import re,sys
+src=open('Companions/InAppAds/WebRules/Module.m').read()
+mk=open('Companions/InAppAds/Makefile').read()
+disp=open('Companions/InAppAds/Dispatcher.m').read()
+pat=open('Shared/MBXWebKitPattern.h').read()
+bad=[]
+def need(c,m):
+    if not c: bad.append(m)
+need('MBXAdSDKSelected(prefs,bundle)' in src,'only apps the person selected may load it')
+need('WebRules/Module.m' in mk and 'WebKit' in mk,'Makefile builds the module and links WebKit')
+need('MBXWebRulesStart();' in disp,'dispatcher starts it')
+need('if-domain' not in src and 'if-domain' not in pat,'no if-domain destination allow')
+need('ignore-previous-rules' in src,'allowed domains are ignore-previous-rules')
+need(src.index('for(NSString *d in blocked)')<src.index('for(NSString *d in allowed)'),'block rules come before the allow rules that cancel them')
+need('mine!=gGeneration' in src,'a late compile result is dropped by generation')
+need('gGeneration++' in src,'generation bumps on change')
+need('enabled-' in src and 'this app is on Bypass Blocking' in src,'Bypass Blocking detaches the list')
+need('protection is off' in src,'protection off detaches the list')
+need('MBXWebsiteLiveDomains' in src,'live temporary allows are honoured')
+need('removeContentRuleList:' in src and 'MBX_WR_PREFIX' in src,'only our own lists are removed')
+need('class_addMethod' in src,'swizzle never edits the superclass')
+need('initWithCoder:' in src and 'initWithFrame:configuration:' in src,'programmatic and coder-created web views')
+need('weakObjectsHashTable' in src,'controllers tracked weakly')
+need('compile failed' in src and 'Apply(nil)' in src,'failed compile leaves no extra blocking')
+need('@"document"' not in src,'never blocks the page itself')
+need('MBX_WK_FORMAT' in src,'cache is keyed by format version')
+need('com.apple.' in src,'system apps excluded')
+for m in bad: print('FAIL: webrules-source: '+m)
+print('webrules-source: '+('FAILED' if bad else 'all checks passed'));sys.exit(1 if bad else 0)

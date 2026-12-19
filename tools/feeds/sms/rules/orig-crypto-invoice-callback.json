@@ -1,0 +1,21 @@
+{
+ "id": "orig-crypto-invoice-callback",
+ "tactic": "Fake crypto purchase or invoice text that tells the victim to phone a support number to cancel",
+ "languages": [
+  "en",
+  "es"
+ ],
+ "pattern": "(?i)\\A(?=[\\s\\S]*?(?:\\b(?:bitcoin|btc|ethereum|eth|crypto|usdt|criptomonedas?)\\b))(?=[\\s\\S]*?(?:\\b(?:purchase|order|charge|invoice|payment|compra|pedido|cargo|factura|pago)\\b))(?=[\\s\\S]*?(?:(?:[$€£]\\s?\\d[\\d.,]*|\\b\\d[\\d.,]*\\s?(?:usd|eur|euros?|d[oó]lares)\\b)))(?=[\\s\\S]*?(?:\\b(?:cancel|dispute|refund|not\\s+you|wasn['’]?t\\s+you|cancela|disputa|reembolso|no\\s+fuiste\\s+t[uú]|no\\s+has\\s+sido\\s+t[uú])\\b))(?=[\\s\\S]*?(?:\\b(?:call|dial|contact|llama|llame|contacta)\\b[\\s\\S]{0,40}?\\+?\\d[\\d().\\s-]{7,18}\\d))[\\s\\S]",
+ "positives": [
+  "Your crypto order of $1,249.00 in Bitcoin has been processed. If this was not you, call +1 (844) 555-0192 to cancel.",
+  "Cargo de 899 euros por compra de criptomonedas. Si no fuiste tú, llama al +34 910 000 123 para cancelar.",
+  "Invoice: purchase of 0.4 BTC, total $2,990. To dispute this charge call 1-888-555-0143 today."
+ ],
+ "negatives": [
+  "Coinbase: you bought $50 of Bitcoin. View the receipt in the app.",
+  "Your electricity invoice of 89 euros is ready. Call us on 900 123 456 if you have questions.",
+  "I bought 0.1 BTC today for $4,000, the exchange was fast. Call me when you can: 555-0101",
+  "Pedido enviado: cargo de 25 euros. Si no has sido tú contacta con soporte en la app."
+ ],
+ "category": "junk"
+}

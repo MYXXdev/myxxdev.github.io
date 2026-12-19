@@ -1,0 +1,48 @@
+"""Source wiring for Advanced > Connectivity and Extra Privacy Protection. Reads real files; nothing here is a device check."""
+import sys
+from pathlib import Path
+root=Path(__file__).resolve().parent.parent
+R=lambda p:(root/p).read_text()
+bad=[]
+def need(ok,msg):
+    if not ok:bad.append(msg)
+tw=R('Companions/MBXConnectivity/Tweak.xm')
+need('sf_isChina' not in tw and 'SettingsGate' not in tw and 'com.apple.Preferences' not in R('Companions/MBXConnectivity/MBXConnectivity.plist'),'the China-region gate is gone from the connectivity companion')
+need('sf_isChina' not in R('Companions/MBXDataPlus/Tweak.xm') and 'CUTTelephonyManager' in R('Companions/MBXDataPlus/Tweak.xm'),'Data+ is rebuilt from source without the China-region hook')
+need(not (root/'Companions/MBXNetOff').exists() and 'MBXNetOff' not in R('Makefile'),'the in-app Off library is gone')
+need('MBXNetPulseController' in R('Preferences/Makefile') and 'MBXNetCounters.h' in R('NetGuard/main.m') and 'MBXNetPausedRead' in R('NetGuard/main.m'),'Network Pulse and the traffic sampler are wired')
+need('MBXNetToolsControllers.m' in R('Preferences/Makefile') and 'MBXMonitor.m' in R('NetGuard/Makefile') and 'MBXLan.m' in R('NetGuard/Makefile') and 'MBXMonitorStart' in R('NetGuard/main.m'),'monitor, connections, network scan and blocked servers are wired')
+need('MBXDNS.m' in R('NetGuard/Makefile') and 'MBXNetDNSController' in R('Preferences/MBXNetToolsControllers.m'),'DNS watch companion, reader and DNS Servers are wired')
+for cls in ('MBXNetAppsController',):
+    need('@interface '+cls in R('Preferences/MBXNetToolsControllers.m') and 'usageSectionsForRange' in R('Preferences/MBXProtectionActivity.m'),cls+' exists and feeds the Data tab in Protection Activity')
+need('MobileGestalt' not in tw.replace('MobileGestalt, the device region','').replace('//',''),'no MobileGestalt override')
+need('isEqual:@"com.apple.springboard"' in tw and 'startHotspotWatcher' in tw,'hotspot watcher only in SpringBoard')
+need('NetworkClientActive' in tw and 'TimeoutSeconds' in tw,'self-expiring assertion')
+need('PreventUserIdleSystemSleep' not in tw and 'PreventSystemSleep' not in tw,'no sleep prevention assertion')
+need('MBXHotspotShouldHold(on,up,devices)' in tw,'hold decision is the tested rule')
+need('dropAssertion();holding=NO;' in tw,'assertion released when the rule stops holding')
+need('MBXConnFlag' in R('Shared/MBXConnectivity.h') and 'return switchOn&&hotspotUp&&clients>0' in R('Shared/MBXConnectivity.h'),'shared model')
+ui=R('Preferences/MBXExtrasController.m')
+need('MBXConnectivityController' not in ui and 'NETWORK_MENU' not in ui and 'MBX_CONN_KEY_HOTSPOT' in ui and not (root/'Preferences/MBXDNSController.m').exists(),'the hotspot switch lives in Extras, and the old DNS Profiles and Network Settings screens are gone')
+need('MBXAdvancedController.m' in R('Preferences/Makefile'),'controller is in the Preferences Makefile')
+need('MBXNetPulseController' not in R('Preferences/MBXModernController.m') and 'MBXPulseView' in R('Preferences/MBXNetPulseController.m') and '@"Data"' in R('Preferences/MBXProtectionActivity.m'),'the Network screen is gone; speed and usage live in Protection Activity > Data')
+need('Turn Off Anyway' not in ui and 'adsfilter' not in R('Preferences/MBXAppLockController.m').split('(void)choose:(NSInteger)choice')[1].split('\n}')[0],'the old network-menu warning and the in-app apply step are gone')
+al=R('Preferences/MBXAppLockController.m')
+need('getLocalPolicies:error:' in al and 'setLocalPolicies:completion:' in al and '@interface MBXAppNetworkController' in al,'branded per-app list uses the same iOS calls as the stock screen')
+need('got==choice' in al,'a change is only reported after iOS reads it back')
+need('MBXAppNetworkController' in R('Preferences/MBXModernController.m') and 'Bypass Blocking' in al,'App Controls is on the main page and holds the Bypass Blocking button')
+mk=R('Makefile');need('Companions/MBXConnectivity' in mk and 'Companions/MBXPrivatePhotos' in mk,'companions are built')
+ph=R('Companions/MBXPrivatePhotos/Tweak.x')
+need('DeletedSwitchOn() && HideChosen()' in ph,'hide needs the switch and the choice')
+need('!AlbumSwitchOn()' in ph and 'DeletedSwitchOn() &&' in ph,'both gestures follow their switch')
+need('MBXEmptyRecentlyDeleted' in ph,'double hook guard')
+pa=R('Companions/MBXPrivatePhotos/PrivateAlbum.m')
+need('The original is still in Photos.' in pa and 'Permanent removal failed' not in pa,'Move failure wording')
+need('remaining) success = NO' in pa,'Moved is claimed only after the originals are confirmed gone')
+need('NSURLFileSizeKey' in pa,'copy size is checked')
+ctl=R('control');need('com.myxxdev.emptyrecentlydeleted' in ctl.split('Conflicts:')[1].split('\n')[0] and 'Replaces:' in ctl,'package replaces the standalone Private Photos')
+need('connectivity' in R('Helper/MBXDefaults.inc') and 'privacy' in R('Helper/MBXDefaults.inc'),'restore defaults turns the switches off')
+need('Privacy Tools' in R('Shared/MBXHelp.h'),'Help covers the new tools')
+if bad:
+    print('\n'.join('FAIL: '+b for b in bad));sys.exit(1)
+print('Connectivity wiring checks passed')
