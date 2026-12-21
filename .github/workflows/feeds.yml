@@ -8,6 +8,10 @@ on:
         description: 'Build and report only; publish nothing (the preview is kept for one day)'
         type: boolean
         default: false
+      replay_state_ref:
+        description: 'Replay: build from this earlier saved state (commit id of the feed-state branch) and publish nothing'
+        type: string
+        default: ''
 permissions:
   contents: write
   issues: write
@@ -77,6 +81,10 @@ jobs:
             else mkdir "$b"; : > "$RUNNER_TEMP/$b.head"; fi
             cp -a "$b" "$RUNNER_TEMP/$b.orig"
           done
+          if [ -n "${{ inputs.replay_state_ref }}" ]; then
+            git -C feed-state fetch -q --depth 1 origin "${{ inputs.replay_state_ref }}" && git -C feed-state checkout -q FETCH_HEAD
+            cp -a feed-state "$RUNNER_TEMP/feed-state.orig.replay"; rm -rf "$RUNNER_TEMP/feed-state.orig"; mv "$RUNNER_TEMP/feed-state.orig.replay" "$RUNNER_TEMP/feed-state.orig"
+          fi
           cp src/MYbloXX/tools/feeds/model.lock.json feed-state/model.lock.json
       - name: Install
         run: |
@@ -128,20 +136,29 @@ jobs:
           echo "publish=$(grep '^PUBLISH=' "$RUNNER_TEMP/result.txt" | cut -d= -f2)" >> "$GITHUB_OUTPUT"
           echo "Build finished"
       - name: Publish
-        if: steps.build.outputs.publish == 'yes' && !inputs.dry_run
+        if: steps.build.outputs.publish == 'yes' && !inputs.dry_run && inputs.replay_state_ref == ''
         run: |
           cd feeds && rm -rf .git && git init -q && git checkout -q -b feeds && git add -A
           git -c user.name=mybloxx-feeds -c user.email=mybloxx-feeds-bot@users.noreply.github.com commit -q -m "Update"
           git push -q "--force-with-lease=feeds:$(cat "$RUNNER_TEMP/feeds.head")" "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" feeds:feeds
+      - name: Account
+        if: ${{ always() }}
+        run: |
+          python3 - "$RUNNER_TEMP/result.txt" <<'PY'
+          import json,sys
+          t=open(sys.argv[1]).read(); t=t[:t.rfind("PUBLISH=")]
+          r=json.loads(t).get("report",{}); c=r.get("callers",{})
+          print(json.dumps({"callers":c,"sms_urls":r.get("sms",{}).get("urls")},indent=1,default=str)[:20000])
+          PY
       - name: Publish state
-        if: ${{ !inputs.dry_run }}
+        if: ${{ !inputs.dry_run && inputs.replay_state_ref == '' }}
         run: |
           rm -f feed-state/model.lock.json
           cd feed-state && rm -rf .git && git init -q && git checkout -q -b feed-state && git add -A
           git -c user.name=mybloxx-feeds -c user.email=mybloxx-feeds-bot@users.noreply.github.com commit -q -m "Update"
           git push -q "--force-with-lease=feed-state:$(cat "$RUNNER_TEMP/feed-state.head")" "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" feed-state:feed-state
       - name: Back off after a failure
-        if: ${{ failure() && !inputs.dry_run }}
+        if: ${{ failure() && !inputs.dry_run && inputs.replay_state_ref == '' }}
         run: |
           rm -rf feed-state && cp -a "$RUNNER_TEMP/feed-state.orig" feed-state
           rm -f feed-state/model.lock.json
