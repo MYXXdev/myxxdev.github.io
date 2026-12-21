@@ -8,6 +8,10 @@ on:
         description: 'Build and report only; publish nothing (the preview is kept for one day)'
         type: boolean
         default: false
+      restore_state_ref:
+        description: 'One time: also restore the stored lists of the released sources from this earlier saved state (commit id of the feed-state branch)'
+        type: string
+        default: ''
       replay_state_ref:
         description: 'Replay: build from this earlier saved state (commit id of the feed-state branch) and publish nothing'
         type: string
@@ -85,6 +89,9 @@ jobs:
             git -C feed-state fetch -q --depth 1 origin "${{ inputs.replay_state_ref }}" && git -C feed-state checkout -q FETCH_HEAD
             cp -a feed-state "$RUNNER_TEMP/feed-state.orig.replay"; rm -rf "$RUNNER_TEMP/feed-state.orig"; mv "$RUNNER_TEMP/feed-state.orig.replay" "$RUNNER_TEMP/feed-state.orig"
           fi
+          if [ -n "${{ inputs.restore_state_ref }}" ]; then
+            mkdir restore-state && git -C restore-state init -q && git -C restore-state fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "${{ inputs.restore_state_ref }}" && git -C restore-state checkout -q FETCH_HEAD
+          fi
           cp src/MYbloXX/tools/feeds/model.lock.json feed-state/model.lock.json
       - name: Install
         run: |
@@ -128,7 +135,7 @@ jobs:
         run: |
           for attempt in 1 2 3; do
             rm -rf "$RUNNER_TEMP/state"
-            if python3 src/MYbloXX/tools/feeds/build.py --state-dir "$RUNNER_TEMP/state" --out-dir feeds --state-blob feed-state/state.enc --due-dir feed-state > "$RUNNER_TEMP/result.txt" 2>"$RUNNER_TEMP/err.txt"; then break; fi
+            if python3 src/MYbloXX/tools/feeds/build.py --state-dir "$RUNNER_TEMP/state" --out-dir feeds --state-blob feed-state/state.enc --due-dir feed-state ${{ inputs.restore_state_ref != '' && '--restore-blob restore-state/state.enc' || '' }} > "$RUNNER_TEMP/result.txt" 2>"$RUNNER_TEMP/err.txt"; then break; fi
             [ "$attempt" = 3 ] && exit 1
             echo "attempt $attempt failed; restoring the untouched copies and retrying"; sleep $((attempt * 20))
             rm -rf feeds feed-state; cp -a "$RUNNER_TEMP/feeds.orig" feeds; cp -a "$RUNNER_TEMP/feed-state.orig" feed-state
@@ -141,17 +148,22 @@ jobs:
           cd feeds && rm -rf .git && git init -q && git checkout -q -b feeds && git add -A
           git -c user.name=mybloxx-feeds -c user.email=mybloxx-feeds-bot@users.noreply.github.com commit -q -m "Update"
           git push -q "--force-with-lease=feeds:$(cat "$RUNNER_TEMP/feeds.head")" "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" feeds:feeds
-      - name: Account
+      - name: Private report
         if: ${{ always() }}
+        continue-on-error: true
+        env:
+          PRIVATE_REPO_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
         run: |
-          python3 - "$RUNNER_TEMP/result.txt" <<'PY'
+          python3 - "$RUNNER_TEMP/result.txt" "$RUNNER_TEMP/report.json" <<'PY'
           import json,sys
           t=open(sys.argv[1]).read(); t=t[:t.rfind("PUBLISH=")]
           i=t.find('{\n "changed"')
-          print(t[:i] if i>0 else "")
-          r=json.loads(t[i:]).get("report",{}) if i>=0 else {}; c=r.get("callers",{})
-          print(json.dumps({"callers":c,"sms_urls":r.get("sms",{}).get("urls")},indent=1,default=str)[:20000])
+          r=json.loads(t[i:]).get("report",{}) if i>=0 else {}
+          json.dump({"log":(t[:i] if i>0 else ""),"callers":r.get("callers"),"sms_urls":r.get("sms",{}).get("urls"),"pac":r.get("pac")},open(sys.argv[2],"w"),indent=1,default=str)
           PY
+          rm -rf rep && git clone -q --depth 1 --branch feed-reports "https://x-access-token:${PRIVATE_REPO_TOKEN}@github.com/MYXXdev/MYbloXX-2.git" rep 2>/dev/null || { mkdir rep && git -C rep init -q -b feed-reports && git -C rep remote add origin "https://x-access-token:${PRIVATE_REPO_TOKEN}@github.com/MYXXdev/MYbloXX-2.git"; }
+          cp "$RUNNER_TEMP/report.json" "rep/report-${GITHUB_RUN_ID}.json"
+          git -C rep add -A && git -C rep -c user.name=MYXXdev -c user.email=imikeyb303@gmail.com commit -q -m "Report [skip ci]" && git -C rep push -q origin HEAD:feed-reports
       - name: Publish state
         if: ${{ !inputs.dry_run && inputs.replay_state_ref == '' }}
         run: |
