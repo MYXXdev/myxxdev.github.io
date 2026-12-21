@@ -147,7 +147,9 @@ jobs:
           python3 - "$RUNNER_TEMP/result.txt" <<'PY'
           import json,sys
           t=open(sys.argv[1]).read(); t=t[:t.rfind("PUBLISH=")]
-          r=json.loads(t).get("report",{}); c=r.get("callers",{})
+          i=t.find('{\n "changed"')
+          print(t[:i] if i>0 else "")
+          r=json.loads(t[i:]).get("report",{}) if i>=0 else {}; c=r.get("callers",{})
           print(json.dumps({"callers":c,"sms_urls":r.get("sms",{}).get("urls")},indent=1,default=str)[:20000])
           PY
       - name: Publish state
