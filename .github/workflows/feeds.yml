@@ -39,7 +39,7 @@ jobs:
           path: priv
       - name: Place the builder
         run: |
-          mkdir -p src/MYbloXX/tools && rm -rf src/MYbloXX/tools/feeds && cp -a priv/tools/feeds src/MYbloXX/tools/feeds && rm -rf priv
+          mkdir -p src/MYbloXX/tools && rm -rf src/MYbloXX/tools/feeds src/MYbloXX/tools/pac && cp -a priv/tools/feeds src/MYbloXX/tools/feeds && cp -a priv/tools/pac src/MYbloXX/tools/pac && rm -rf priv
       - name: Anything due?
         id: check
         run: |
@@ -71,7 +71,7 @@ jobs:
           path: priv
       - name: Place the builder
         run: |
-          mkdir -p src/MYbloXX/tools && rm -rf src/MYbloXX/tools/feeds && cp -a priv/tools/feeds src/MYbloXX/tools/feeds && rm -rf priv
+          mkdir -p src/MYbloXX/tools && rm -rf src/MYbloXX/tools/feeds src/MYbloXX/tools/pac && cp -a priv/tools/feeds src/MYbloXX/tools/feeds && cp -a priv/tools/pac src/MYbloXX/tools/pac && rm -rf priv
       - name: Fetch
         run: |
           for b in feeds feed-state; do
