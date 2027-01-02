@@ -1,0 +1,36 @@
+name: engine
+on:
+  push:
+    branches: [build-engine]
+jobs:
+  gecko:
+    runs-on: macos-26-intel
+    timeout-minutes: 355
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: prepare
+        run: |
+          newest=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          for x in /Applications/Xcode*.app; do [ "$(cd "$x" && pwd -P)" = "$(cd "$newest" && pwd -P)" ] || sudo rm -rf "$x"; done
+          sudo xcrun simctl runtime delete all || true
+          rm -rf "$HOME/Library/Android" || true
+          rustup toolchain install stable --profile minimal && rustup default stable && rustup target add aarch64-apple-ios
+          df -h .; xcodebuild -version
+      - name: source
+        run: git clone -q --depth 1 -b FIREFOX_162_0_2_RELEASE https://github.com/mozilla-firefox/firefox.git "$HOME/ff"
+      - name: build
+        run: |
+          cd "$HOME/ff"
+          printf '%s\n' 'ac_add_options --enable-application=mobile/ios' 'ac_add_options --target=aarch64-apple-ios' 'ac_add_options --enable-optimize' 'ac_add_options --disable-debug' 'ac_add_options --disable-debug-symbols' 'ac_add_options --disable-tests' 'ac_add_options --enable-bootstrap' > .mozconfig
+          MOZ_NOSPAM=1 ./mach build > "$HOME/build.log" 2>&1; echo "exit $?" >> "$HOME/build.log"
+      - if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/o
+          { tail -150 "$HOME/build.log"; echo ----; grep -m60 -iE 'error[: ]' "$HOME/build.log"; echo ----; df -h .; find "$HOME/ff" -name XUL -type f -path '*obj-*' -exec ls -l {} + ; du -sh "$HOME"/ff/obj-*/dist/bin 2>/dev/null; } > /tmp/o/log.txt || true
+          cd /tmp/o; git init -q -b o; git add -A; git -c user.name=build -c user.email=build@example.invalid commit -qm build
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" o:build-engine-out
