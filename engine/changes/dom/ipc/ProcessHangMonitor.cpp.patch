@@ -1,0 +1,26 @@
+diff --git a/dom/ipc/ProcessHangMonitor.cpp b/dom/ipc/ProcessHangMonitor.cpp
+index 9fc339b9d276..e9dd4c752127 100644
+--- a/dom/ipc/ProcessHangMonitor.cpp
++++ b/dom/ipc/ProcessHangMonitor.cpp
+@@ -45,8 +45,9 @@
+ #  include <windows.h>
+ #endif
+ 
+-#ifdef XP_MACOSX
++#if defined(XP_MACOSX) || defined(XP_IOS)
+ // for qos controls
++#  include <pthread/qos.h>
+ #  include <sys/qos.h>
+ #endif
+ 
+@@ -1129,8 +1130,8 @@ ProcessHangMonitor::ProcessHangMonitor() : mReplyTimeout(false) {
+   if (NS_FAILED(NS_NewNamedThread("ProcessHangMon", getter_AddRefs(mThread)))) {
+     mThread = nullptr;
+   }
+-#ifdef XP_MACOSX
+-  // On MacOS, ensure the priority is high enough to handle dispatches at
++#if defined(XP_MACOSX) || defined(XP_IOS)
++  // On Darwin, ensure the priority is high enough to handle dispatches at
+   // high cpu load. USER_INITIATED class threads are prioritized just below
+   // the main thread.
+   mThread->Dispatch(NS_NewRunnableFunction(

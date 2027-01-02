@@ -1,0 +1,65 @@
+diff --git a/dom/base/Document.cpp b/dom/base/Document.cpp
+index 0e2f89ffd00e..6a70910e89e6 100644
+--- a/dom/base/Document.cpp
++++ b/dom/base/Document.cpp
+@@ -17566,12 +17566,13 @@ void Document::RequestFullscreenInContentProcess(
+   }
+ 
+   auto fullscreenKeyboardLock = aRequest->mFullscreenKeyboardLock;
++  RefPtr<Element> element = aRequest->Element();
+   PendingFullscreenChangeList::Add(std::move(aRequest));
+   // If we are not the top level process, dispatch an event to make
+   // our parent process go fullscreen first.
+   Dispatch(NS_NewRunnableFunction(
+       "Document::RequestFullscreenInContentProcess",
+-      [self = RefPtr{this}, fullscreenKeyboardLock] {
++      [self = RefPtr{this}, element, fullscreenKeyboardLock] {
+         if (!self->HasPendingFullscreenRequests()) {
+           return;
+         }
+@@ -17591,7 +17592,14 @@ void Document::RequestFullscreenInContentProcess(
+                                /* aCancelable */ false, detail);
+         event->SetTrusted(true);
+         event->WidgetEventPtr()->mFlags.mOnlyChromeDispatch = true;
+-        self->DispatchEvent(*event);
++
++        // Dispatch from the element so chrome knows what goes fullscreen,
++        // unless the element left the document and can't reach chrome.
++        if (element->GetComposedDoc() == self) {
++          element->DispatchEvent(*event);
++        } else {
++          self->DispatchEvent(*event);
++        }
+       }));
+ }
+ 
+@@ -17681,9 +17689,29 @@ void Document::AddPendingFullscreenEvent(
+ // https://fullscreen.spec.whatwg.org/#run-the-fullscreen-steps
+ void Document::RunFullscreenSteps() {
+   auto events = std::move(mPendingFullscreenEvents);
++#ifdef MOZ_WIDGET_UIKIT
++  const bool hasFullscreenChange = std::any_of(
++      events.cbegin(), events.cend(), [](const auto& aEvent) {
++        return aEvent->Type() == FullscreenEventType::Change;
++      });
++#endif
+   for (auto& event : events) {
+     event->Dispatch(this);
+   }
++#ifdef MOZ_WIDGET_UIKIT
++  if (hasFullscreenChange) {
++    // UIKit resizes the viewport before fullscreenchange, while Android's
++    // immersive layout also produces a resize after the transition.
++    RefPtr<PresShell> presShell = GetPresShell();
++    NS_DispatchToCurrentThread(NS_NewRunnableFunction(
++        "Document::ScheduleUIKitFullscreenResizeEvent",
++        [presShell = std::move(presShell)]() {
++          if (presShell) {
++            presShell->ScheduleResizeEventIfNeeded();
++          }
++        }));
++  }
++#endif
+ }
+ 
+ bool Document::HasPendingFullscreenRequests() {

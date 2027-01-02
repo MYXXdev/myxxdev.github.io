@@ -1,0 +1,275 @@
+diff --git a/dom/ipc/BrowserChild.cpp b/dom/ipc/BrowserChild.cpp
+index 028fc5185bfc..772cee950ead 100644
+--- a/dom/ipc/BrowserChild.cpp
++++ b/dom/ipc/BrowserChild.cpp
+@@ -11,6 +11,7 @@
+ 
+ #include "BrowserParent.h"
+ #include "ContentChild.h"
++#include "ContentEventHandler.h"
+ #include "EventStateManager.h"
+ #include "MMPrinter.h"
+ #include "PuppetWidget.h"
+@@ -227,6 +228,13 @@ PresShell* BrowserChild::GetTopLevelPresShell() const {
+   return nullptr;
+ }
+ 
++void BrowserChild::UpdateBackgroundColor(const nscolor& aColor) {
++  if (!IPCOpen() || mDestroyed) {
++    return;
++  }
++  SendUpdateBackgroundColor(aColor);
++}
++
+ bool BrowserChild::UpdateFrame(const RepaintRequest& aRequest) {
+   MOZ_ASSERT(aRequest.GetScrollId() != ScrollableLayerGuid::NULL_SCROLL_ID);
+ 
+@@ -343,6 +351,7 @@ BrowserChild::BrowserChild(ContentChild* aManager, const TabId& aTabId,
+       mLayersId{0},
+       mEffectsInfo{EffectsInfo::FullyHidden()},
+       mDynamicToolbarMaxHeight(0),
++      mDynamicToolbarMinHeight(0),
+       mKeyboardHeight(0),
+       mUniqueId(aTabId),
+       mDidFakeShow(false),
+@@ -1229,8 +1238,9 @@ mozilla::ipc::IPCResult BrowserChild::RecvUpdateRemoteStyle(
+ }
+ 
+ mozilla::ipc::IPCResult BrowserChild::RecvDynamicToolbarMaxHeightChanged(
+-    const ScreenIntCoord& aHeight) {
++    const ScreenIntCoord& aHeight, const ScreenIntCoord& aMinHeight) {
+   mDynamicToolbarMaxHeight = aHeight;
++  mDynamicToolbarMinHeight = aMinHeight;
+ 
+   RefPtr<Document> document = GetTopLevelDocument();
+   if (!document) {
+@@ -1238,20 +1248,20 @@ mozilla::ipc::IPCResult BrowserChild::RecvDynamicToolbarMaxHeightChanged(
+   }
+ 
+   if (RefPtr<nsPresContext> presContext = document->GetPresContext()) {
+-    presContext->SetDynamicToolbarMaxHeight(aHeight);
++    presContext->SetDynamicToolbarMaxHeight(aHeight, aMinHeight);
+   }
+   return IPC_OK();
+ }
+ 
+ mozilla::ipc::IPCResult BrowserChild::RecvDynamicToolbarOffsetChanged(
+-    const ScreenIntCoord& aOffset) {
++    const ScreenIntCoord& aOffset, const bool& aIsAnimating) {
+   RefPtr<Document> document = GetTopLevelDocument();
+   if (!document) {
+     return IPC_OK();
+   }
+ 
+   if (nsPresContext* presContext = document->GetPresContext()) {
+-    presContext->UpdateDynamicToolbarOffset(aOffset);
++    presContext->UpdateDynamicToolbarOffset(aOffset, aIsAnimating);
+   }
+   return IPC_OK();
+ }
+@@ -2445,6 +2455,12 @@ void BrowserChild::UpdateRepeatedKeyEventEndTime(
+ 
+ mozilla::ipc::IPCResult BrowserChild::RecvRealKeyEvent(
+     const WidgetKeyboardEvent& aEvent, const nsID& aUUID) {
++  return HandleRealKeyEvent(aEvent, aUUID);
++}
++
++mozilla::ipc::IPCResult BrowserChild::HandleRealKeyEvent(
++    const WidgetKeyboardEvent& aEvent, const nsID& aUUID,
++    bool* aDefaultPrevented, bool* aDefaultPreventedByContent) {
+   MOZ_ASSERT_IF(aEvent.mMessage == eKeyPress,
+                 aEvent.AreAllEditCommandsInitialized());
+ 
+@@ -2586,6 +2602,11 @@ mozilla::ipc::IPCResult BrowserChild::RecvRealKeyEvent(
+     localEvent.StopPropagation();
+   }
+ 
++  if (aDefaultPrevented) {
++    *aDefaultPrevented = localEvent.DefaultPrevented();
++    *aDefaultPreventedByContent = localEvent.DefaultPreventedByContent();
++  }
++
+   // If we don't need to send a rely for the given keyboard event, we do nothing
+   // anymore here.
+   if (!aEvent.WantReplyFromContentProcess()) {
+@@ -2614,6 +2635,13 @@ mozilla::ipc::IPCResult BrowserChild::RecvNormalPriorityRealKeyEvent(
+   return RecvRealKeyEvent(aEvent, aUUID);
+ }
+ 
++mozilla::ipc::IPCResult BrowserChild::RecvNativeKeyEvent(
++    const WidgetKeyboardEvent& aEvent, const nsID& aUUID,
++    bool* aDefaultPrevented, bool* aDefaultPreventedByContent) {
++  return HandleRealKeyEvent(aEvent, aUUID, aDefaultPrevented,
++                            aDefaultPreventedByContent);
++}
++
+ mozilla::ipc::IPCResult BrowserChild::RecvCompositionEvent(
+     const WidgetCompositionEvent& aEvent) {
+   WidgetCompositionEvent localEvent(aEvent);
+@@ -2629,11 +2657,23 @@ mozilla::ipc::IPCResult BrowserChild::RecvNormalPriorityCompositionEvent(
+   return RecvCompositionEvent(aEvent);
+ }
+ 
++mozilla::ipc::IPCResult BrowserChild::RecvNativeCompositionEvent(
++    const WidgetCompositionEvent& aEvent) {
++  return RecvCompositionEvent(aEvent);
++}
++
+ mozilla::ipc::IPCResult BrowserChild::RecvSelectionEvent(
+     const WidgetSelectionEvent& aEvent) {
++  bool succeeded;
++  return RecvNativeSelectionEvent(aEvent, &succeeded);
++}
++
++mozilla::ipc::IPCResult BrowserChild::RecvNativeSelectionEvent(
++    const WidgetSelectionEvent& aEvent, bool* aSucceeded) {
+   WidgetSelectionEvent localEvent(aEvent);
+   localEvent.mWidget = mPuppetWidget;
+   DispatchWidgetEventViaAPZ(localEvent);
++  *aSucceeded = localEvent.mSucceeded;
+   (void)SendOnEventNeedingAckHandled(aEvent.mMessage, 0u);
+   return IPC_OK();
+ }
+@@ -2643,6 +2683,118 @@ mozilla::ipc::IPCResult BrowserChild::RecvNormalPrioritySelectionEvent(
+   return RecvSelectionEvent(aEvent);
+ }
+ 
++void mozilla::dom::NotifyNativeTextInputPositionChanged(Document& aDocument) {
++#ifdef MOZ_WIDGET_UIKIT
++  if (BrowserChild* browser = BrowserChild::GetFrom(aDocument.GetDocShell())) {
++    browser->NotifyNativeTextInputPositionChanged();
++  }
++#endif
++}
++
++void BrowserChild::NotifyNativeTextInputPositionChanged() {
++#ifdef MOZ_WIDGET_UIKIT
++  if (IPCOpen() && mPuppetWidget &&
++      !mPuppetWidget->GetInputContext().mIMEState.IsEditable()) {
++    SendNativeTextInputPositionChanged();
++  }
++#endif
++}
++
++void BrowserChild::NotifyNativeTextInputStateChanged(bool aHasFocus) {
++  NativeTextInputReply state;
++  if (aHasFocus) {
++    RecvQueryNativeTextInput(NativeTextInputRequest(), &state);
++    AppendNativeTextInputLineBoundaries(state);
++  }
++
++  state.mSequence = ++mNativeTextInputSequence;
++  SendNativeTextInputStateChanged(state);
++}
++
++void BrowserChild::AppendNativeTextInputLineBoundaries(
++    NativeTextInputReply& aState) {
++  if (!aState.mSucceeded || aState.mSelectionStart == UINT32_MAX) {
++    return;
++  }
++
++  const uint32_t start = aState.mSelectionStart;
++  const uint32_t end = start + aState.mSelectionLength;
++  AutoTArray<uint32_t, 6> offsets;
++  for (uint32_t edge : {start, end}) {
++    for (uint32_t offset : {edge - 1, edge, edge + 1}) {
++      if (offset <= aState.mText.Length() && !offsets.Contains(offset)) {
++        offsets.AppendElement(offset);
++      }
++    }
++  }
++
++  for (uint32_t offset : offsets) {
++    for (bool associateWithNext : {false, true}) {
++      for (bool backward : {true, false}) {
++        NativeTextInputRequest request;
++        request.mQuery = NativeTextInputQuery::LineBoundary;
++        request.mOffset = offset;
++        request.mAssociateWithNext = associateWithNext;
++        request.mDirection = backward ? NativeTextInputDirection::Backward
++                                      : NativeTextInputDirection::Forward;
++        NativeTextInputReply reply;
++        RecvQueryNativeTextInput(request, &reply);
++        if (reply.mSucceeded) {
++          aState.mLineBoundaries.AppendElement(NativeTextInputLineBoundary{
++              offset, associateWithNext, backward, reply.mOffset,
++              reply.mAssociateWithNext});
++        }
++      }
++    }
++  }
++}
++
++mozilla::ipc::IPCResult BrowserChild::RecvQueryNativeTextInput(
++    const NativeTextInputRequest& aRequest, NativeTextInputReply* aReply) {
++  RefPtr<Document> document = GetTopLevelDocument();
++  nsCOMPtr<nsPIDOMWindowOuter> focusedWindow;
++  if (document) {
++    nsFocusManager::GetFocusedDescendant(document->GetWindow(),
++                                         nsFocusManager::eIncludeAllDescendants,
++                                         getter_AddRefs(focusedWindow));
++    if (focusedWindow && focusedWindow->GetDoc()) {
++      document = focusedWindow->GetDoc();
++    }
++  }
++
++  RefPtr<PresShell> shell = document ? document->GetPresShell() : nullptr;
++  if (shell && shell->GetPresContext()) {
++    ContentEventHandler handler(shell->GetPresContext());
++    if (NS_FAILED(handler.QueryNativeTextInput(aRequest, *aReply))) {
++      *aReply = NativeTextInputReply();
++    }
++  }
++
++  aReply->mSequence = mNativeTextInputSequence;
++  return IPC_OK();
++}
++
++mozilla::ipc::IPCResult BrowserChild::RecvSetNativeTextInputWritingDirection(
++    const NativeTextInputDirection& aDirection) {
++  NativeTextInputRequest request;
++  request.mQuery = NativeTextInputQuery::SetWritingDirection;
++  request.mDirection = aDirection;
++  NativeTextInputReply reply;
++  return RecvQueryNativeTextInput(request, &reply);
++}
++
++mozilla::ipc::IPCResult BrowserChild::RecvStartNativeTextDrag(
++    const LayoutDeviceIntPoint& aPoint,
++    StartNativeTextDragResolver&& aResolve) {
++  NativeTextInputRequest request;
++  request.mQuery = NativeTextInputQuery::StartTextDrag;
++  request.mPoint = aPoint;
++  NativeTextInputReply reply;
++  RecvQueryNativeTextInput(request, &reply);
++  aResolve(reply.mSucceeded);
++  return IPC_OK();
++}
++
+ mozilla::ipc::IPCResult BrowserChild::RecvSimpleContentCommandEvent(
+     const EventMessage& aMessage) {
+   WidgetContentCommandEvent localEvent(true, aMessage, mPuppetWidget);
+@@ -2658,6 +2810,11 @@ BrowserChild::RecvNormalPrioritySimpleContentCommandEvent(
+   return RecvSimpleContentCommandEvent(aMessage);
+ }
+ 
++mozilla::ipc::IPCResult BrowserChild::RecvNativeSimpleContentCommandEvent(
++    const EventMessage& aMessage) {
++  return RecvSimpleContentCommandEvent(aMessage);
++}
++
+ mozilla::ipc::IPCResult BrowserChild::RecvInsertText(
+     const nsAString& aStringToInsert) {
+   // Use normal event path to reach focused document.
+@@ -2675,6 +2832,11 @@ mozilla::ipc::IPCResult BrowserChild::RecvNormalPriorityInsertText(
+   return RecvInsertText(aStringToInsert);
+ }
+ 
++mozilla::ipc::IPCResult BrowserChild::RecvNativeInsertText(
++    const nsAString& aStringToInsert) {
++  return RecvInsertText(aStringToInsert);
++}
++
+ mozilla::ipc::IPCResult BrowserChild::RecvReplaceText(
+     const nsString& aReplaceSrcString, const nsString& aStringToInsert,
+     uint32_t aOffset, PreventSetSelection aPreventSetSelection) {

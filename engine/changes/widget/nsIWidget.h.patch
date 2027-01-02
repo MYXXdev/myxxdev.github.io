@@ -1,0 +1,72 @@
+diff --git a/widget/nsIWidget.h b/widget/nsIWidget.h
+index b515729bd3ff..071d6c6d3d47 100644
+--- a/widget/nsIWidget.h
++++ b/widget/nsIWidget.h
+@@ -1266,10 +1266,10 @@ class nsIWidget : public nsSupportsWeakReference {
+    */
+   virtual void ReportSwipeStarted(uint64_t aInputBlockId, bool aStartSwipe);
+ 
+-  void TrackScrollEventAsSwipe(const mozilla::PanGestureInput& aSwipeStartEvent,
+-                               uint32_t aAllowedDirections,
+-                               uint64_t aInputBlockId,
+-                               mozilla::SwipeInputSource aInputSource);
++  virtual void TrackScrollEventAsSwipe(
++      const mozilla::PanGestureInput& aSwipeStartEvent,
++      uint32_t aAllowedDirections, uint64_t aInputBlockId,
++      mozilla::SwipeInputSource aInputSource);
+   struct SwipeInfo {
+     bool wantsSwipe;
+     uint32_t allowedDirections;
+@@ -1634,8 +1634,8 @@ class nsIWidget : public nsSupportsWeakReference {
+     NUMERIC_KEY_PAD = 0x01000000,  // when the key is coming from the keypad
+ 
+     ALL_BITS = CAPS_LOCK | NUM_LOCK | SHIFT_L | SHIFT_R | CTRL_L | CTRL_R |
+-               ALT_L | ALT_R | COMMAND_L | COMMAND_R | HELP | ALTGRAPH |
+-               FUNCTION | NUMERIC_KEY_PAD
++        ALT_L | ALT_R | COMMAND_L | COMMAND_R | HELP | ALTGRAPH | FUNCTION |
++        NUMERIC_KEY_PAD
+   };
+ 
+   /**
+@@ -2354,20 +2354,39 @@ class nsIWidget : public nsSupportsWeakReference {
+   virtual void NotifyCompositorScrollUpdates(
+       const nsTArray<mozilla::layers::CompositorScrollUpdate>& aUpdates) {}
+ 
++  virtual void OnUiCompositorControllerOpen() {}
++
++  /**
++   * DidComposite is called when the compositor has rendered a transaction sent
++   * by this widget's window renderer.
++   */
++  virtual void DidComposite(mozilla::layers::TransactionId aTransactionId) {}
++
++  /**
++   * RemoteFramePaintRetainedChanged is called when a remote frame in this
++   * widget starts or stops painting a previous page while waiting for the
++   * page it switched to.
++   */
++  virtual void RemoteFramePaintRetainedChanged(bool aRetained) {}
++
+ #if defined(MOZ_WIDGET_ANDROID)
+   /**
+    * RecvToolbarAnimatorMessageFromCompositor receive message from compositor
+    * thread.
+    *
+-   * @param aMessage message being sent to Android UI thread.
++   * @param aMessage message being sent to the UI thread.
+    */
+   virtual void RecvToolbarAnimatorMessageFromCompositor(int32_t aMessage) {}
++#endif
+ 
+   virtual void UpdateDynamicToolbarMaxHeight(mozilla::ScreenIntCoord aHeight) {}
+   virtual mozilla::ScreenIntCoord GetDynamicToolbarMaxHeight() const {
+     return 0;
+   }
+-#endif
++  // The height the dynamic toolbar keeps when collapsed.
++  virtual mozilla::ScreenIntCoord GetDynamicToolbarMinHeight() const {
++    return 0;
++  }
+ 
+   void EnsureLocalesChangedObserver();
+   virtual void LocalesChanged() {}

@@ -1,0 +1,14 @@
+diff --git a/dom/system/mac/CoreLocationLocationProvider.mm b/dom/system/mac/CoreLocationLocationProvider.mm
+index ebe805eb84e7..f38b108960dd 100644
+--- a/dom/system/mac/CoreLocationLocationProvider.mm
++++ b/dom/system/mac/CoreLocationLocationProvider.mm
+@@ -19,9 +19,6 @@
+ #include <CoreLocation/CLLocationManager.h>
+ #include <CoreLocation/CLLocationManagerDelegate.h>
+ 
+-#include <objc/objc-runtime.h>
+-#include <objc/objc.h>
+-
+ #include <memory>
+ 
+ #include "nsObjCExceptions.h"

@@ -1,0 +1,27 @@
+diff --git a/xpfe/appshell/AppWindow.cpp b/xpfe/appshell/AppWindow.cpp
+index 25995df7d138..91b913b13fbd 100644
+--- a/xpfe/appshell/AppWindow.cpp
++++ b/xpfe/appshell/AppWindow.cpp
+@@ -4,6 +4,7 @@
+ 
+ #include "ErrorList.h"
+ #include "mozilla/MathAlgorithms.h"
++#include "mozilla/LookAndFeel.h"
+ 
+ // Local includes
+ #include "AppWindow.h"
+@@ -214,7 +215,14 @@ nsresult AppWindow::Initialize(nsIAppWindow* aParent, nsIAppWindow* aOpener,
+   LayoutDeviceIntRect r = mWindow->GetClientBounds();
+   // Match the default background color of content. Previously important on
+   // Windows, but no longer has any effect there.
++#ifdef XP_IOS
++  mWindow->SetBackgroundColor(mozilla::LookAndFeel::Color(
++      mozilla::LookAndFeel::ColorID::Window,
++      mozilla::LookAndFeel::SystemColorScheme(),
++      mozilla::LookAndFeel::UseStandins::No, NS_RGB(255, 255, 255)));
++#else
+   mWindow->SetBackgroundColor(NS_RGB(255, 255, 255));
++#endif
+ 
+   // All Chrome BCs exist within the same BrowsingContextGroup, so we don't need
+   // to pass in the opener window here. The opener is set later, if needed, by

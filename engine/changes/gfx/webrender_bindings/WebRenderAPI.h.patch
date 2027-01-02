@@ -1,0 +1,23 @@
+diff --git a/gfx/webrender_bindings/WebRenderAPI.h b/gfx/webrender_bindings/WebRenderAPI.h
+index 072946427b0b..f5de8ceb6767 100644
+--- a/gfx/webrender_bindings/WebRenderAPI.h
++++ b/gfx/webrender_bindings/WebRenderAPI.h
+@@ -218,7 +218,8 @@ class TransactionBuilder final {
+   void AddRawFont(wr::FontKey aKey, wr::Vec<uint8_t>& aBytes, uint32_t aIndex);
+ 
+   void AddFontDescriptor(wr::FontKey aKey, wr::Vec<uint8_t>& aBytes,
+-                         uint32_t aIndex);
++                         uint32_t aIndex, bool aIsSystemFont,
++                         uint32_t aSystemFontTraits);
+ 
+   void DeleteFont(wr::FontKey aKey);
+ 
+@@ -271,6 +272,8 @@ class TransactionWrapper final {
+   void AddMinimapData(const wr::ExternalScrollId& aScrollId,
+                       const MinimapData& aMinimapData);
+ 
++  void Notify(wr::Checkpoint aWhen, UniquePtr<NotificationHandler> aHandler);
++
+  private:
+   Transaction* mTxn;
+ };

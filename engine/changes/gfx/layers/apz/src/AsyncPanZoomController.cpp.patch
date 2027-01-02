@@ -1,0 +1,601 @@
+diff --git a/gfx/layers/apz/src/AsyncPanZoomController.cpp b/gfx/layers/apz/src/AsyncPanZoomController.cpp
+index 1f48743cce4e..f03702fcc66d 100644
+--- a/gfx/layers/apz/src/AsyncPanZoomController.cpp
++++ b/gfx/layers/apz/src/AsyncPanZoomController.cpp
+@@ -41,9 +41,10 @@
+ #include "mozilla/EventForwards.h"      // for nsEventStatus_*
+ #include "mozilla/EventStateManager.h"  // for EventStateManager
+ #include "mozilla/MouseEvents.h"        // for WidgetWheelEvent
+-#include "mozilla/Preferences.h"        // for Preferences
+-#include "mozilla/RecursiveMutex.h"     // for RecursiveMutexAutoLock, etc
+-#include "mozilla/RefPtr.h"             // for RefPtr
++#include "mozilla/NativeTextInput.h"
++#include "mozilla/Preferences.h"     // for Preferences
++#include "mozilla/RecursiveMutex.h"  // for RecursiveMutexAutoLock, etc
++#include "mozilla/RefPtr.h"          // for RefPtr
+ #include "mozilla/ScrollTypes.h"
+ #include "mozilla/ServoStyleConsts.h"  // for StyleComputedTimingFunction
+ #include "mozilla/StaticPrefs_apz.h"
+@@ -883,6 +884,10 @@ AsyncPanZoomController::AsyncPanZoomController(
+       mLastSampleTime(GetFrameTime()),
+       mLastCheckerboardReport(GetFrameTime()),
+       mOverscrollEffect(std::make_unique<OverscrollEffect>(*this)),
++#ifdef MOZ_WIDGET_UIKIT
++      mRootContentOverscrollEffect(
++          std::make_unique<UIKitRootOverscrollEffect>(*this)),
++#endif
+       mState(NOTHING),
+       mX(this),
+       mY(this),
+@@ -1149,11 +1154,15 @@ nsEventStatus AsyncPanZoomController::HandleDragEvent(
+                     aDragMetrics.mScrollbarDragOffset;
+   }
+ 
+-  OuterCSSCoord maxThumbPos = scrollbarData.mScrollTrackLength;
++  const auto [unobscuredStart, unobscuredEnd] =
++      GetUnobscuredScrollTrack(scrollbarData);
++  OuterCSSCoord maxThumbPos = unobscuredEnd - unobscuredStart;
+   maxThumbPos -= scrollbarData.mThumbLength;
+ 
+   float scrollPercent =
+-      maxThumbPos.value == 0.0f ? 0.0f : (float)(thumbPosition / maxThumbPos);
++      maxThumbPos.value == 0.0f
++          ? 0.0f
++          : (float)((thumbPosition - unobscuredStart) / maxThumbPos);
+   APZC_LOG("%p scrollbar dragged to %f percent\n", this, scrollPercent);
+ 
+   CSSCoord minScrollPosition =
+@@ -2065,6 +2074,33 @@ OuterCSSCoord AsyncPanZoomController::ConvertScrollbarPoint(
+          aThumbData.mScrollTrackStart;
+ }
+ 
++std::pair<OuterCSSCoord, OuterCSSCoord>
++AsyncPanZoomController::GetUnobscuredScrollTrack(
++    const ScrollbarData& aThumbData) const {
++  RecursiveMutexAutoLock lock(mRecursiveMutex);
++
++  const OuterCSSCoord trackLength = aThumbData.mScrollTrackLength;
++  if (Metrics().GetZoom() == CSSToParentLayerScale(0)) {
++    return {OuterCSSCoord(0), trackLength};
++  }
++
++  ParentLayerRect bounds = Metrics().GetCompositionBounds();
++  bounds.Deflate(ParentLayerMargin(Metrics().GetObscuredTopInset(), 0,
++                                   mObscuredBottomInset, 0));
++  const OuterCSSRect unobscuredBounds =
++      bounds / Metrics().GetZoom() * Metrics().GetCSSToOuterCSSScale();
++
++  const ScrollDirection direction = *aThumbData.mDirection;
++  const OuterCSSCoord trackOrigin =
++      GetAxisStart(direction,
++                   Metrics().CalculateCompositionBoundsInOuterCssPixels()) +
++      aThumbData.mScrollTrackStart;
++  return {std::max(OuterCSSCoord(0),
++                   GetAxisStart(direction, unobscuredBounds) - trackOrigin),
++          std::min(trackLength,
++                   GetAxisEnd(direction, unobscuredBounds) - trackOrigin)};
++}
++
+ static bool AllowsScrollingMoreThanOnePage(double aMultiplier) {
+   return StaticPrefs::mousewheel_allow_scrolling_more_than_one_page() ||
+          Abs(aMultiplier) >=
+@@ -2494,12 +2530,21 @@ bool AsyncPanZoomController::CanScroll(ScrollDirection aDirection) const {
+     case ScrollDirection::eHorizontal:
+       return mX.CanScroll();
+     case ScrollDirection::eVertical:
+-      return mY.CanScroll();
++      return mY.CanScroll() || AlwaysBouncesVertically();
+   }
+   MOZ_ASSERT_UNREACHABLE("Invalid value");
+   return false;
+ }
+ 
++bool AsyncPanZoomController::AlwaysBouncesVertically() const {
++#ifdef MOZ_WIDGET_UIKIT
++  RecursiveMutexAutoLock lock(mRecursiveMutex);
++  return IsRootContent() && !BlocksPullToRefreshForOverflowHidden();
++#else
++  return false;
++#endif
++}
++
+ bool AsyncPanZoomController::CanVerticalScrollWithDynamicToolbar() const {
+   MOZ_ASSERT(IsRootContent());
+ 
+@@ -2815,6 +2860,7 @@ nsEventStatus AsyncPanZoomController::OnPanMayBegin(
+   APZC_LOG_DETAIL("got a pan-maybegin in state %s\n", this,
+                   ToString(mState).c_str());
+ 
++  mPanGestureMayStartTime = Some(aEvent.mTimeStamp);
+   StartTouch(aEvent.mLocalPanStartPoint, aEvent.mTimeStamp);
+   MOZ_ASSERT(GetCurrentPanGestureBlock());
+   GetCurrentPanGestureBlock()->GetOverscrollHandoffChain()->CancelAnimations(
+@@ -2830,6 +2876,7 @@ nsEventStatus AsyncPanZoomController::OnPanCancelled(
+ 
+   mX.CancelGesture();
+   mY.CancelGesture();
++  mPanGestureMayStartTime = Nothing();
+ 
+   MOZ_ASSERT(GetCurrentPanGestureBlock());
+   GetCurrentPanGestureBlock()
+@@ -2851,6 +2898,13 @@ nsEventStatus AsyncPanZoomController::OnPanBegin(
+   GetCurrentPanGestureBlock()->GetOverscrollHandoffChain()->CancelAnimations(
+       ExcludeOverscroll);
+ 
++  if (aEvent.mType == PanGestureInput::PANGESTURE_START) {
++    mTouchStartRestingTimeBeforePan =
++        mPanGestureMayStartTime ? aEvent.mTimeStamp - *mPanGestureMayStartTime
++                                : TimeDuration();
++    mPanGestureMayStartTime = Nothing();
++    mMinimumVelocityDuringPan = Nothing();
++  }
+   StartTouch(aEvent.mLocalPanStartPoint, aEvent.mTimeStamp);
+   mPanGestureEventBuffer.clear();
+ 
+@@ -3117,9 +3171,17 @@ nsEventStatus AsyncPanZoomController::OnPan(
+                                     aEvent.mTimeStamp);
+   }
+ 
++  auto currentVelocity = GetVelocityVector().Length();
++  if (aFingersOnTouchpad == FingersOnTouchpad::Yes &&
++      currentVelocity > ParentLayerCoord(0)) {
++    mMinimumVelocityDuringPan = Some(std::min(
++        mMinimumVelocityDuringPan.valueOr(currentVelocity), currentVelocity));
++  }
++
+   if (aFingersOnTouchpad == FingersOnTouchpad::No) {
+     if (IsOverscrolled() && GetState() != OVERSCROLL_ANIMATION) {
+-      StartOverscrollAnimation(velocity, GetOverscrollSideBits());
++      GetOverscrollEffect().RelieveOverscroll(velocity,
++                                              GetOverscrollSideBits());
+     } else if (!consumed) {
+       // If there is unconsumed scroll and we're in the momentum part of the
+       // pan gesture, terminate the momentum scroll. This prevents momentum
+@@ -3159,6 +3221,9 @@ nsEventStatus AsyncPanZoomController::OnPanEnd(const PanGestureInput& aEvent) {
+   // Use HandleEndOfPan for fling on platforms that don't
+   // emit momentum events (Gtk).
+   if (aEvent.mSimulateMomentum) {
++    if (!aEvent.mAllowFlingAcceleration) {
++      mFlingAccelerator.Reset();
++    }
+     return HandleEndOfPan();
+   }
+ 
+@@ -3277,6 +3342,7 @@ nsEventStatus AsyncPanZoomController::OnPanInterrupted(
+   APZC_LOG_DETAIL("got a pan-interrupted in state %s\n", this,
+                   ToString(mState).c_str());
+ 
++  mPanGestureMayStartTime = Nothing();
+   CancelAnimation();
+ 
+   return nsEventStatus_eIgnore;
+@@ -3574,7 +3640,7 @@ bool AsyncPanZoomController::IsInOverscrollGutter(
+ }
+ 
+ bool AsyncPanZoomController::IsOverscrolled() const {
+-  return mOverscrollEffect->IsOverscrolled();
++  return GetOverscrollEffect().IsOverscrolled();
+ }
+ 
+ bool AsyncPanZoomController::IsPhysicallyOverscrolled() const {
+@@ -3918,6 +3984,7 @@ bool AsyncPanZoomController::AttemptScroll(
+         mScrollMetadata.GetDisregardedDirection() ==
+             Some(ScrollDirection::eHorizontal);
+ 
++    GetOverscrollEffect().ConsumeOverscrollReversal(displacement);
+     bool yChanged =
+         mY.AdjustDisplacement(displacement.y, adjustedDisplacement.y,
+                               overscroll.y, forcesVerticalOverscroll);
+@@ -4061,7 +4128,8 @@ ScrollDirections AsyncPanZoomController::GetOverscrollableDirections() const {
+     result += ScrollDirection::eHorizontal;
+   }
+ 
+-  if (mY.CanScroll() && mY.OverscrollBehaviorAllowsOverscrollEffect()) {
++  if (CanScroll(ScrollDirection::eVertical) &&
++      mY.OverscrollBehaviorAllowsOverscrollEffect()) {
+     result += ScrollDirection::eVertical;
+   }
+ 
+@@ -4084,7 +4152,17 @@ void AsyncPanZoomController::OverscrollBy(ParentLayerPoint& aOverscroll) {
+     overscrollableDirections -= ScrollDirection::eVertical;
+   }
+ 
+-  mOverscrollEffect->ConsumeOverscroll(aOverscroll, overscrollableDirections);
++  GetOverscrollEffect().ConsumeOverscroll(aOverscroll,
++                                          overscrollableDirections);
++}
++
++OverscrollEffectBase& AsyncPanZoomController::GetOverscrollEffect() const {
++#ifdef MOZ_WIDGET_UIKIT
++  if (IsRootContent()) {
++    return *mRootContentOverscrollEffect;
++  }
++#endif
++  return *mOverscrollEffect;
+ }
+ 
+ RefPtr<const OverscrollHandoffChain>
+@@ -4109,7 +4187,7 @@ ParentLayerPoint AsyncPanZoomController::AttemptFling(
+ 
+   RecursiveMutexAutoLock lock(mRecursiveMutex);
+ 
+-  if (!IsPannable()) {
++  if (!IsPannable() && !AlwaysBouncesVertically()) {
+     return aHandoffState.mVelocity;
+   }
+ 
+@@ -4122,7 +4200,7 @@ ParentLayerPoint AsyncPanZoomController::AttemptFling(
+     mX.SetVelocity(mX.GetVelocity() + aHandoffState.mVelocity.x);
+     residualVelocity.x = 0;
+   }
+-  if (mY.CanScroll()) {
++  if (CanScroll(ScrollDirection::eVertical)) {
+     mY.SetVelocity(mY.GetVelocity() + aHandoffState.mVelocity.y);
+     residualVelocity.y = 0;
+   }
+@@ -4220,7 +4298,8 @@ void AsyncPanZoomController::HandleFlingOverscroll(
+         treeManagerLocal->DispatchFling(this, handoffState);
+     FLING_LOG("APZC %p left with residual velocity %s\n", this,
+               ToString(residualVelocity).c_str());
+-    if (!IsZero(residualVelocity) && IsPannable() &&
++    if (!IsZero(residualVelocity) &&
++        (IsPannable() || AlwaysBouncesVertically()) &&
+         StaticPrefs::apz_overscroll_enabled()) {
+       // Obey overscroll-behavior.
+       RecursiveMutexAutoLock lock(mRecursiveMutex);
+@@ -4250,8 +4329,8 @@ void AsyncPanZoomController::HandleFlingOverscroll(
+         if (mState == OVERSCROLL_ANIMATION) {
+           CancelAnimation(ExcludeOverscroll);
+         }
+-        mOverscrollEffect->RelieveOverscroll(residualVelocity,
+-                                             aOverscrollSideBits);
++        GetOverscrollEffect().RelieveOverscroll(residualVelocity,
++                                                aOverscrollSideBits);
+       }
+ 
+       // Additionally snap back any other APZC in the handoff chain
+@@ -4526,7 +4605,7 @@ void AsyncPanZoomController::CancelAnimation(CancelAnimationFlags aFlags) {
+ }
+ 
+ void AsyncPanZoomController::ClearOverscroll() {
+-  mOverscrollEffect->ClearOverscroll();
++  GetOverscrollEffect().ClearOverscroll();
+ }
+ 
+ void AsyncPanZoomController::ClearPhysicalOverscroll() {
+@@ -4820,7 +4899,7 @@ bool AsyncPanZoomController::SnapBackIfOverscrolledForMomentum(
+   // animation - if so, don't start a new one.
+   if (IsOverscrolled() && mState != OVERSCROLL_ANIMATION) {
+     APZC_LOG("%p is overscrolled, starting snap-back\n", this);
+-    mOverscrollEffect->RelieveOverscroll(aVelocity, GetOverscrollSideBits());
++    GetOverscrollEffect().RelieveOverscroll(aVelocity, GetOverscrollSideBits());
+     return true;
+   }
+   return false;
+@@ -4931,6 +5010,22 @@ void AsyncPanZoomController::RequestContentRepaint(
+   RepaintRequest request(Metrics(), aDisplayportMargins, aUpdateType,
+                          animationType, mScrollGeneration, mLastSnapTargetIds,
+                          IsInScrollingGesture());
++  if (Metrics().IsRootContent() &&
++      (!Metrics().IsSoftwareKeyboardVisible() ||
++       Metrics().GetInteractiveWidget() ==
++           dom::InteractiveWidget::ResizesContent)) {
++    const ScreenMargin margins =
++        mCompositorFixedLayerMargins -
++        mLastContentPaintMetrics.GetFixedLayerMargins();
++    request.SetFixedPositionMargins(Some(CSSMargin(
++        ToCSSPixels(ViewAs<ParentLayerPixel>(
++            margins.top, PixelCastJustification::ScreenIsParentLayerForRoot)),
++        0,
++        ToCSSPixels(ViewAs<ParentLayerPixel>(
++            margins.bottom,
++            PixelCastJustification::ScreenIsParentLayerForRoot)),
++        0)));
++  }
+ 
+   if (request.IsRootContent() && request.GetZoom() != mLastNotifiedZoom &&
+       mState != PINCHING && mState != ANIMATING_ZOOM) {
+@@ -4946,6 +5041,10 @@ void AsyncPanZoomController::RequestContentRepaint(
+           mLastPaintRequestMetrics.GetDisplayPortMargins(), EPSILON) &&
+       request.GetVisualScrollOffset().WithinEpsilonOf(
+           mLastPaintRequestMetrics.GetVisualScrollOffset(), EPSILON) &&
++      request.GetFixedPositionMargins() ==
++          mLastPaintRequestMetrics.GetFixedPositionMargins() &&
++      request.GetObscuredTopInset() ==
++          mLastPaintRequestMetrics.GetObscuredTopInset() &&
+       request.GetPresShellResolution() ==
+           mLastPaintRequestMetrics.GetPresShellResolution() &&
+       request.GetZoom() == mLastPaintRequestMetrics.GetZoom() &&
+@@ -5334,6 +5433,42 @@ CSSToParentLayerScale AsyncPanZoomController::GetEffectiveZoom(
+   return Metrics().GetZoom();
+ }
+ 
++#ifdef MOZ_WIDGET_UIKIT
++NativeTextInputScrollUpdate
++AsyncPanZoomController::GetNativeTextInputScrollUpdate() const {
++  RecursiveMutexAutoLock lock(mRecursiveMutex);
++  NativeTextInputScrollUpdate update;
++  update.mGuid = GetGuid();
++  update.mGeneration = Metrics().GetScrollGeneration();
++  update.mVisualOffset = GetEffectiveScrollOffset(eForCompositing, lock);
++  update.mLayoutOffset =
++      GetEffectiveLayoutViewport(eForCompositing, lock).TopLeft();
++  update.mZoom = GetEffectiveZoom(eForCompositing, lock).scale;
++
++  // Use the same scale as WebRender's scroll offsets.
++  const CSSToParentLayerScale overscrollScale =
++      Metrics().LayersPixelsPerCSSPixel() * LayerToParentLayerScale(1.0f);
++  const CSSPoint overscrollOffset = GetOverscrollTransform(eForCompositing)
++                                        .TransformPoint(ParentLayerPoint()) /
++                                    overscrollScale;
++
++  // Shift both offsets so fixed content stays still during the bounce.
++  update.mVisualOffset -= overscrollOffset;
++  update.mLayoutOffset -= overscrollOffset;
++  update.mScrolling =
++      IsTransformingState(mState) || overscrollOffset != CSSPoint();
++
++  if (!update.mScrolling) {
++    const auto transform = GetCurrentAsyncTransform(
++        eForCompositing, {AsyncTransformComponent::eLayout});
++    update.mScrolling =
++        gfx::RoundedToInt(transform.mTranslation) != ParentLayerIntPoint();
++  }
++
++  return update;
++}
++#endif
++
+ void AsyncPanZoomController::AdvanceToNextSample() {
+   AssertOnSamplerThread();
+   RecursiveMutexAutoLock lock(mRecursiveMutex);
+@@ -5660,12 +5795,18 @@ void AsyncPanZoomController::NotifyMainThreadTransaction(
+   // XXX Suspicious comparison between layout and visual scroll offsets.
+   // This may not do the right thing when we're zoomed in.
+   CSSPoint lastScrollOffset = mLastContentPaintMetrics.GetLayoutScrollOffset();
++  // The root layout viewport starts below the toolbar covering the top.
++  const CSSPoint scrollOffset =
++      Metrics().GetVisualScrollOffset() + Metrics().GetObscuredTopOffset();
+   bool userScrolled =
+-      !FuzzyEqualsCoordinate(Metrics().GetVisualScrollOffset().x,
+-                             lastScrollOffset.x) ||
+-      !FuzzyEqualsCoordinate(Metrics().GetVisualScrollOffset().y,
+-                             lastScrollOffset.y);
+-
++      !FuzzyEqualsCoordinate(scrollOffset.x, lastScrollOffset.x) ||
++      !FuzzyEqualsCoordinate(scrollOffset.y, lastScrollOffset.y);
++
++  // Recompute the remaining margins when layout absorbs toolbar movement.
++  const bool fixedMarginsChanged =
++      aScrollMetadata.DidContentGetPainted() &&
++      aLayerMetrics.GetFixedLayerMargins() !=
++          mLastContentPaintMetrics.GetFixedLayerMargins();
+   if (aScrollMetadata.DidContentGetPainted()) {
+     mLastContentPaintMetadata = aScrollMetadata;
+   }
+@@ -5720,7 +5861,7 @@ void AsyncPanZoomController::NotifyMainThreadTransaction(
+   // TODO if we're in a drag and scrollOffsetUpdated is set then we want to
+   // ignore it
+ 
+-  bool needContentRepaint = false;
++  bool needContentRepaint = fixedMarginsChanged;
+   RepaintUpdateType contentRepaintType = RepaintUpdateType::eNone;
+   bool viewportSizeUpdated = false;
+   bool needToReclampScroll = false;
+@@ -5768,6 +5909,11 @@ void AsyncPanZoomController::NotifyMainThreadTransaction(
+ 
+     mExpectedGeckoMetrics.UpdateFrom(aLayerMetrics);
+ 
++    if (Metrics().IsRootContent() && Metrics().GetObscuredTopInset() > 0) {
++      needContentRepaint = true;
++      contentRepaintType = RepaintUpdateType::eVisualUpdate;
++    }
++
+     for (auto& sampledState : mSampledState) {
+       sampledState.UpdateScrollProperties(Metrics());
+       sampledState.UpdateZoomProperties(Metrics());
+@@ -5793,6 +5939,9 @@ void AsyncPanZoomController::NotifyMainThreadTransaction(
+     // If we're not taking the aLayerMetrics wholesale we still need to pull
+     // in some things into our local Metrics() because these things are
+     // determined by Gecko and our copy in Metrics() may be stale.
++    const bool wasAtTopInset = Metrics().GetContentTopInset() > 0 &&
++                               Metrics().GetVisualScrollOffset().y <=
++                                   Metrics().GetTopEdgeScrollOffset();
+ 
+     if (Metrics().GetLayoutViewport().Size() !=
+         aLayerMetrics.GetLayoutViewport().Size()) {
+@@ -5881,6 +6030,20 @@ void AsyncPanZoomController::NotifyMainThreadTransaction(
+           aLayerMetrics.GetCompositionSizeWithoutDynamicToolbar());
+       needToReclampScroll = true;
+     }
++
++    if (wasAtTopInset && Metrics().GetZoom() != oldZoom) {
++      // Keep the toolbar inset fixed in screen pixels when resizing changes
++      // zoom.
++      CSSPoint offset = Metrics().GetVisualScrollOffset();
++      offset.y = Metrics().GetTopEdgeScrollOffset();
++      Metrics().SetVisualScrollOffset(offset);
++      Metrics().RecalculateLayoutViewportOffset();
++      for (auto& sampledState : mSampledState) {
++        sampledState.UpdateScrollProperties(Metrics());
++      }
++      needContentRepaint = true;
++    }
++
+     if (Metrics().IsRootContent()) {
+       // If the composition size changed, the compositor's layout viewport
+       // offset may have changed (to keep the layout viewport enclosing the
+@@ -5997,7 +6160,8 @@ void AsyncPanZoomController::NotifyMainThreadTransaction(
+                    "Smooth relative update should never happen");
+         APZC_LOG("%p smooth scrolling to %s\n", this,
+                  ToString(scrollUpdate.GetDestination()).c_str());
+-        destination = scrollUpdate.GetDestination();
++        destination = Metrics().AdjustScrollDestinationForTopInset(
++            scrollUpdate.GetDestination() - Metrics().GetObscuredTopOffset());
+       }
+ 
+       ScrollAnimationKind animationKind =
+@@ -6214,7 +6378,8 @@ void AsyncPanZoomController::NotifyMainThreadTransaction(
+              ToString(aLayerMetrics.GetVisualDestination()).c_str(),
+              (int)aLayerMetrics.GetVisualScrollUpdateType());
+     bool offsetChanged = Metrics().ClampAndSetVisualScrollOffset(
+-        aLayerMetrics.GetVisualDestination());
++        Metrics().AdjustScrollDestinationForTopInset(
++            aLayerMetrics.GetVisualDestination()));
+ 
+     // If this is the first time we got metrics for this content (isDefault) and
+     // the update type was none and the offset didn't change then we don't have
+@@ -6312,10 +6477,12 @@ bool CompositorScrollUpdate::Metrics::operator==(const Metrics& aOther) const {
+   // when rounded to the nearest screen pixel. This avoids spurious updates
+   // due to small rounding errors, which consumers do not care about because
+   // if the scroll offset does not change in screen pixels, what is composited
+-  // should not change either.
++  // should not change either. The root content's size is compared too, so
++  // that consumers learn about it without a scroll.
+   return RoundedToInt(mVisualScrollOffset * mZoom) ==
+              RoundedToInt(aOther.mVisualScrollOffset * aOther.mZoom) &&
+-         mZoom == aOther.mZoom;
++         mZoom == aOther.mZoom && mScrollableSize == aOther.mScrollableSize &&
++         mCompositionHeight == aOther.mCompositionHeight;
+ }
+ 
+ bool CompositorScrollUpdate::operator==(
+@@ -6333,7 +6500,19 @@ AsyncPanZoomController::GetCompositorScrollUpdates() {
+ CompositorScrollUpdate::Metrics
+ AsyncPanZoomController::GetCurrentMetricsForCompositorScrollUpdate(
+     const RecursiveMutexAutoLock& aProofOfApzcLock) const {
+-  return {Metrics().GetVisualScrollOffset(), Metrics().GetZoom()};
++  const RefPtr<SmoothScrollAnimation> smoothScroll =
++      mAnimation ? mAnimation->AsSmoothScrollAnimation() : nullptr;
++  const bool isSmoothScrolling =
++      smoothScroll && (smoothScroll->Kind() == ScrollAnimationKind::Smooth ||
++                       smoothScroll->Kind() == ScrollAnimationKind::SmoothMsd);
++  return {Metrics().GetVisualScrollOffset(),
++          Metrics().GetZoom(),
++          Metrics().GetScrollableRect().Size(),
++          Metrics().GetCompositionBounds().Height(),
++          Metrics().GetCompositionSizeWithoutDynamicToolbar().Height(),
++          GetVelocityVector(),
++          mScrollMetadata.GetSnapInfo().HasSnapPositions(),
++          isSmoothScrolling};
+ }
+ 
+ wr::MinimapData AsyncPanZoomController::GetMinimapData() const {
+@@ -6841,6 +7020,9 @@ void AsyncPanZoomController::DispatchStateChangeNotification(
+                !IsTransformingState(aNewState)) {
+       controller->NotifyAPZStateChange(GetGuid(),
+                                        APZStateChange::eTransformEnd);
++      if (IsRootContent()) {
++        controller->NotifyRootContentTransformEnd(GetGuid());
++      }
+     }
+   }
+ }
+@@ -7017,12 +7199,17 @@ Maybe<CSSSnapDestination> AsyncPanZoomController::FindSnapPointNear(
+   APZC_LOG("%p scroll snapping near %s\n", this,
+            ToString(aDestination).c_str());
+   CSSRect scrollRange = Metrics().CalculateScrollRange();
++  // Snap positions are relative to the page's visual viewport, which starts
++  // below the toolbar covering the top.
++  const CSSPoint obscuredTopOffset = Metrics().GetObscuredTopOffset();
+   if (auto snapDestination = ScrollSnapUtils::GetSnapPointForDestination(
+           mScrollMetadata.GetSnapInfo(), aUnit, aSnapFlags,
+-          CSSRect::ToAppUnits(scrollRange),
+-          CSSPoint::ToAppUnits(Metrics().GetVisualScrollOffset()),
+-          CSSPoint::ToAppUnits(aDestination))) {
+-    CSSPoint cssSnapPoint = CSSPoint::FromAppUnits(snapDestination->mPosition);
++          CSSRect::ToAppUnits(scrollRange + obscuredTopOffset),
++          CSSPoint::ToAppUnits(Metrics().GetVisualScrollOffset() +
++                               obscuredTopOffset),
++          CSSPoint::ToAppUnits(aDestination + obscuredTopOffset))) {
++    CSSPoint cssSnapPoint =
++        CSSPoint::FromAppUnits(snapDestination->mPosition) - obscuredTopOffset;
+     // GetSnapPointForDestination() can produce a destination that's outside
+     // of the scroll frame's scroll range. Clamp it here (this matches the
+     // behaviour of the main-thread code path, which clamps it in
+@@ -7300,9 +7487,84 @@ ScreenMargin AsyncPanZoomController::GetFixedLayerMargins(
+   return mCompositorFixedLayerMargins;
+ }
+ 
+-void AsyncPanZoomController::SetFixedLayerMargins(const ScreenMargin& aMargin) {
++void AsyncPanZoomController::SetFixedLayerMargins(
++    const ScreenMargin& aMargin, ScreenCoord aTopInset,
++    ScreenCoord aBottomInset, ScreenCoord aObscuredTopInset,
++    ScreenCoord aObscuredBottomInset, DynamicToolbarAnchor aAnchor) {
+   RecursiveMutexAutoLock lock(mRecursiveMutex);
++  const bool marginsChanged = mCompositorFixedLayerMargins != aMargin;
+   mCompositorFixedLayerMargins = aMargin;
++  mObscuredBottomInset = ViewAs<ParentLayerPixel>(
++      aObscuredBottomInset, PixelCastJustification::ScreenIsParentLayerForRoot);
++  const ParentLayerCoord topInset = ViewAs<ParentLayerPixel>(
++      aTopInset, PixelCastJustification::ScreenIsParentLayerForRoot);
++  const ParentLayerCoord bottomInset = ViewAs<ParentLayerPixel>(
++      aBottomInset, PixelCastJustification::ScreenIsParentLayerForRoot);
++  const ParentLayerCoord obscuredTopInset = ViewAs<ParentLayerPixel>(
++      aObscuredTopInset, PixelCastJustification::ScreenIsParentLayerForRoot);
++  if (Metrics().GetContentTopInset() == topInset &&
++      Metrics().GetContentBottomInset() == bottomInset &&
++      Metrics().GetObscuredTopInset() == obscuredTopInset) {
++    if (marginsChanged) {
++      RequestContentRepaint(RepaintUpdateType::eVisualUpdate);
++    }
++    return;
++  }
++
++  CSSPoint offset = Metrics().GetVisualScrollOffset();
++  const bool atTop = offset.y <= Metrics().GetTopEdgeScrollOffset();
++  const CSSPoint oldObscuredTopOffset = Metrics().GetObscuredTopOffset();
++  const ParentLayerCoord topInsetDelta =
++      topInset - Metrics().GetContentTopInset();
++  const ParentLayerCoord bottomInsetDelta =
++      bottomInset - Metrics().GetContentBottomInset();
++  Metrics().SetContentTopInset(topInset);
++  Metrics().SetContentBottomInset(bottomInset);
++  Metrics().SetObscuredTopInset(obscuredTopInset);
++  switch (aAnchor) {
++    case DynamicToolbarAnchor::eNone:
++      break;
++    case DynamicToolbarAnchor::eTop:
++      offset.y -= topInsetDelta / Metrics().GetZoom();
++      break;
++    case DynamicToolbarAnchor::eTopWhenAtTop:
++      if (atTop) {
++        offset.y = Metrics().GetTopEdgeScrollOffset();
++      }
++      break;
++    case DynamicToolbarAnchor::eBottom:
++      offset.y += bottomInsetDelta / Metrics().GetZoom();
++      break;
++  }
++  const CSSPoint oldOffset = Metrics().GetVisualScrollOffset();
++  Metrics().ClampAndSetVisualScrollOffset(offset);
++  Metrics().RecalculateLayoutViewportOffset();
++
++  const CSSPoint offsetDelta = Metrics().GetVisualScrollOffset() - oldOffset;
++  for (auto& sampledState : mSampledState) {
++    sampledState.UpdateScrollPropertiesWithRelativeDelta(Metrics(),
++                                                         offsetDelta);
++    sampledState.ClampVisualScrollOffset(Metrics());
++  }
++
++  // Smooth scrolls to a point on the page, such as scroll snapping, keep
++  // aiming at it while the toolbar covering the top moves.
++  const CSSPoint destinationDelta =
++      oldObscuredTopOffset - Metrics().GetObscuredTopOffset();
++  RefPtr<SmoothScrollAnimation> smoothScroll =
++      mAnimation ? mAnimation->AsSmoothScrollAnimation() : nullptr;
++  if (smoothScroll && destinationDelta != CSSPoint() &&
++      smoothScroll->ViewportToScroll() == ViewportType::Visual &&
++      (smoothScroll->Kind() == ScrollAnimationKind::Smooth ||
++       smoothScroll->Kind() == ScrollAnimationKind::SmoothMsd)) {
++    smoothScroll->UpdateDelta(
++        GetFrameTime().Time(), CSSPoint::ToAppUnits(destinationDelta),
++        CSSSize::ToAppUnits(ParentLayerSize(mX.GetVelocity() * 1000.0f,
++                                            mY.GetVelocity() * 1000.0f) /
++                            Metrics().GetZoom()));
++  }
++  ScheduleComposite();
++  RequestContentRepaint(RepaintUpdateType::eVisualUpdate);
+ }
+ 
+ std::ostream& operator<<(std::ostream& aOut,

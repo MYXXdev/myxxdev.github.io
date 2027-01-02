@@ -1,0 +1,15 @@
+diff --git a/dom/canvas/WebGLExtensions.cpp b/dom/canvas/WebGLExtensions.cpp
+index 1f5c66bff525..ff8fab28e256 100644
+--- a/dom/canvas/WebGLExtensions.cpp
++++ b/dom/canvas/WebGLExtensions.cpp
+@@ -140,7 +140,9 @@ void WebGLExtensionColorBufferHalfFloat::OnSetExplicit() {
+ 
+ bool WebGLExtensionColorBufferHalfFloat::IsSupported(
+     const WebGLContext* webgl) {
+-  if (webgl->IsWebGL2()) return false;
++  // According to the MDN page for EXT_color_buffer_half_float
++  // extension, this should be supported by WebGL 2?
++  // if (webgl->IsWebGL2()) return false;
+ 
+   const auto& gl = webgl->gl;
+   return gl->IsSupported(gl::GLFeature::renderbuffer_color_half_float) &&

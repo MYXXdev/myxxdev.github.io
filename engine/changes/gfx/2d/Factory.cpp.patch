@@ -1,0 +1,31 @@
+diff --git a/gfx/2d/Factory.cpp b/gfx/2d/Factory.cpp
+index 3e2e95a045ba..ca4fc5bcb08a 100644
+--- a/gfx/2d/Factory.cpp
++++ b/gfx/2d/Factory.cpp
+@@ -434,8 +434,13 @@ bool Factory::ValidateUnscaledFontDescriptor(FontType aType,
+ }
+ 
+ already_AddRefed<UnscaledFont> Factory::CreateUnscaledFontFromFontDescriptor(
+-    FontType aType, const uint8_t* aData, uint32_t aDataLength,
+-    uint32_t aIndex) {
++    FontType aType, const uint8_t* aData, uint32_t aDataLength, uint32_t aIndex,
++    UnscaledFont::DescriptorProvenance aProvenance,
++    uint32_t aSystemFontTraits) {
++#ifndef XP_DARWIN
++  (void)aProvenance;
++  (void)aSystemFontTraits;
++#endif
+   switch (aType) {
+ #ifdef WIN32
+     case FontType::DWRITE:
+@@ -443,8 +448,8 @@ already_AddRefed<UnscaledFont> Factory::CreateUnscaledFontFromFontDescriptor(
+                                                           aIndex);
+ #elif defined(XP_DARWIN)
+     case FontType::MAC:
+-      return UnscaledFontMac::CreateFromFontDescriptor(aData, aDataLength,
+-                                                       aIndex);
++      return UnscaledFontMac::CreateFromFontDescriptor(
++          aData, aDataLength, aIndex, aProvenance, aSystemFontTraits);
+ #elif defined(MOZ_WIDGET_GTK)
+     case FontType::FONTCONFIG:
+       return UnscaledFontFontconfig::CreateFromFontDescriptor(

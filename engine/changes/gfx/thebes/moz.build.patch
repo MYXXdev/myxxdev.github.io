@@ -1,0 +1,33 @@
+diff --git a/gfx/thebes/moz.build b/gfx/thebes/moz.build
+index 0ac665d6cae3..83921e6ef8e4 100644
+--- a/gfx/thebes/moz.build
++++ b/gfx/thebes/moz.build
+@@ -115,6 +115,20 @@ elif CONFIG["MOZ_WIDGET_TOOLKIT"] in ("cocoa", "uikit"):
+         "gfxQuartzNativeDrawing.cpp",
+         "gfxQuartzSurface.cpp",
+     ]
++    if CONFIG["MOZ_WIDGET_TOOLKIT"] == "cocoa":
++        EXPORTS.mozilla.gfx += [
++            "PrintTargetCG.h",
++        ]
++        SOURCES += [
++            "PrintTargetCG.mm",
++        ]
++    else:
++        EXPORTS.mozilla.gfx += [
++            "PrintTargetUIKit.h",
++        ]
++        SOURCES += [
++            "PrintTargetUIKit.mm",
++        ]
+ 
+     SOURCE_HEADERS += [
+         "CoreTextFontList.h",
+@@ -240,6 +254,7 @@ if CONFIG["MOZ_WIDGET_TOOLKIT"] == "cocoa":
+     ]
+ elif CONFIG["MOZ_WIDGET_TOOLKIT"] == "uikit":
+     UNIFIED_SOURCES += [
++        "gfxUIKitVsyncSource.mm",
+         "IOSPlatformFontList.mm",
+     ]
+ 

@@ -1,0 +1,28 @@
+diff --git a/dom/base/ChromeUtils.cpp b/dom/base/ChromeUtils.cpp
+index 42d7fde34a28..69249f4ca20d 100644
+--- a/dom/base/ChromeUtils.cpp
++++ b/dom/base/ChromeUtils.cpp
+@@ -2031,7 +2031,10 @@ already_AddRefed<Promise> ChromeUtils::RequestProcInfo(GlobalObject& aGlobal,
+ #ifdef XP_MACOSX
+             ,
+         /* aChildTask = */ geckoProcess->GetChildTask()
+-#endif  // XP_MACOSX
++#elif defined(XP_IOS)
++        ,
++        /* aChildConnection = */ geckoProcess->GetChildConnection()
++#endif  // XP_DARWIN
+     );
+   }
+ 
+@@ -2135,7 +2138,10 @@ already_AddRefed<Promise> ChromeUtils::RequestProcInfo(GlobalObject& aGlobal,
+ #ifdef XP_MACOSX
+             ,
+         /* aChildTask = */ contentParent->Process()->GetChildTask()
+-#endif  // XP_MACOSX
++#elif defined(XP_IOS)
++            ,
++        /* aChildConnection = */ contentParent->Process()->GetChildConnection()
++#endif  // XP_DARWIN
+     );
+   }
+ 

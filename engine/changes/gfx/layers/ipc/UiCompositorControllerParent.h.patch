@@ -1,0 +1,24 @@
+diff --git a/gfx/layers/ipc/UiCompositorControllerParent.h b/gfx/layers/ipc/UiCompositorControllerParent.h
+index 0a7be6e8bdcf..36bca45215cc 100644
+--- a/gfx/layers/ipc/UiCompositorControllerParent.h
++++ b/gfx/layers/ipc/UiCompositorControllerParent.h
+@@ -38,13 +38,18 @@ class UiCompositorControllerParent final
+                                               const int32_t& aWidth,
+                                               bool* aOutResumed);
+   mozilla::ipc::IPCResult RecvInvalidateAndRender();
+-  mozilla::ipc::IPCResult RecvFixedBottomOffset(const int32_t& aOffset);
++  mozilla::ipc::IPCResult RecvFixedLayerMargins(
++      const int32_t& aTop, const int32_t& aBottom, const int32_t& aTopInset,
++      const int32_t& aBottomInset, const int32_t& aObscuredBottomInset,
++      const DynamicToolbarAnchor& aAnchor);
+   mozilla::ipc::IPCResult RecvDefaultClearColor(const uint32_t& aColor);
+   mozilla::ipc::IPCResult RecvRequestScreenPixels(
+       uint64_t aRequestId, gfx::IntRect aSourceRect,
+       ipc::FileDescriptor&& aHardwareBuffer);
+   mozilla::ipc::IPCResult RecvEnableLayerUpdateNotifications(
+       const bool& aEnable);
++  mozilla::ipc::IPCResult RecvNativeTextInputScrollers(
++      const nsTArray<ScrollableLayerGuid>& aScrollers);
+   void ActorDestroy(ActorDestroyReason aWhy) override;
+ 
+   // Class specific functions

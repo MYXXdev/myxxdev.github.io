@@ -1,0 +1,248 @@
+diff --git a/widget/uikit/GeckoViewSwiftSupport.h b/widget/uikit/GeckoViewSwiftSupport.h
+index d91f21ba1ab2..042888bd9df9 100644
+--- a/widget/uikit/GeckoViewSwiftSupport.h
++++ b/widget/uikit/GeckoViewSwiftSupport.h
+@@ -23,11 +23,131 @@
+ #import <UIKit/UIKit.h>
+ #import <xpc/xpc.h>
+ 
++NS_ASSUME_NONNULL_BEGIN
++
+ @protocol SwiftEventDispatcher;
+ 
++typedef NS_ENUM(NSInteger, GeckoInputHandling) {
++  GeckoInputHandlingUnhandled = 0,
++  GeckoInputHandlingBrowser = 1,
++  GeckoInputHandlingContent = 2,
++};
++
++typedef NS_OPTIONS(NSUInteger, GeckoScrollableEdges) {
++  GeckoScrollableEdgeTop = 1 << 0,
++  GeckoScrollableEdgeRight = 1 << 1,
++  GeckoScrollableEdgeBottom = 1 << 2,
++  GeckoScrollableEdgeLeft = 1 << 3,
++};
++
++typedef NS_OPTIONS(NSUInteger, GeckoOverscrollAxes) {
++  GeckoOverscrollAxisHorizontal = 1 << 0,
++  GeckoOverscrollAxisVertical = 1 << 1,
++};
++
++typedef NS_ENUM(NSInteger, GeckoDynamicToolbarAnchor) {
++  GeckoDynamicToolbarAnchorNone = 0,
++  GeckoDynamicToolbarAnchorTop = 1,
++  GeckoDynamicToolbarAnchorTopWhenAtTop = 2,
++  GeckoDynamicToolbarAnchorBottom = 3,
++};
++
++typedef NS_OPTIONS(NSUInteger, GeckoEdgeSwipeDirections) {
++  GeckoEdgeSwipeDirectionLeft = 1 << 0,
++  GeckoEdgeSwipeDirectionRight = 1 << 1,
++};
++
++typedef NS_ENUM(NSUInteger, GeckoOrientationLockResult) {
++  GeckoOrientationLockResultSuccess,
++  GeckoOrientationLockResultRejected,
++  GeckoOrientationLockResultNotSupported,
++};
++
++typedef NS_ENUM(NSUInteger, GeckoAlertEvent) {
++  GeckoAlertEventShow,
++  GeckoAlertEventClick,
++  GeckoAlertEventFinished,
++};
++
++typedef NS_OPTIONS(NSUInteger, GeckoFetchFlags) {
++  GeckoFetchFlagsNone = 0,
++  GeckoFetchFlagsAnonymous = 1 << 0,
++  GeckoFetchFlagsNoRedirects = 1 << 1,
++  GeckoFetchFlagsPrivate = 1 << 3,
++  GeckoFetchFlagsStreamFailureTest = 1 << 10,
++  GeckoFetchFlagsOhttp = 1 << 11,
++};
++
++typedef NS_ENUM(NSInteger, GeckoCacheMode) {
++  GeckoCacheModeDefault = 1,
++  GeckoCacheModeNoStore = 2,
++  GeckoCacheModeReload = 3,
++  GeckoCacheModeNoCache = 4,
++  GeckoCacheModeForceCache = 5,
++  GeckoCacheModeOnlyIfCached = 6,
++};
++
++@protocol GeckoViewInteractionDelegate <NSObject>
++- (void)touchSequenceDidBegin:(uint64_t)sequenceId;
++- (void)touchSequence:(uint64_t)sequenceId
++                  didResolveHandling:(GeckoInputHandling)handling
++                     scrollableEdges:(GeckoScrollableEdges)scrollableEdges
++                      overscrollAxes:(GeckoOverscrollAxes)overscrollAxes
++                  isDefaultPrevented:(BOOL)isDefaultPrevented
++    hitsVerticallyScrollableSubframe:(BOOL)hitsVerticallyScrollableSubframe;
++- (void)touchSequenceDidEnd:(uint64_t)sequenceId;
++- (void)trackpadScrollDidBegin:(CGPoint)delta
++                deviceCategory:(NSUInteger)deviceCategory;
++- (void)trackpadScrollDidUpdate:(CGPoint)delta;
++- (void)trackpadScrollDidEnd;
++- (void)trackpadScrollDidCancel;
++- (void)compositorScrollPositionDidChange:(double)scrollY
++                                     zoom:(double)zoom
++                            contentHeight:(double)contentHeight
++                           viewportHeight:(double)viewportHeight
++                                 velocity:(double)velocity
++                         hasSnapPositions:(BOOL)hasSnapPositions
++                        isSmoothScrolling:(BOOL)isSmoothScrolling;
++- (void)compositorScrollDidEnd;
++- (void)rootOverscrollDidChange:(CGPoint)overscroll;
++- (void)rootOverscrollDidEndWithVelocity:(CGPoint)velocity;
++- (GeckoEdgeSwipeDirections)allowedEdgeSwipeDirections;
++- (void)edgeSwipeDidBegin:(GeckoEdgeSwipeDirections)direction;
++- (void)edgeSwipeDidChange:(CGPoint)translation
++                 timestamp:(NSTimeInterval)timestamp;
++- (void)edgeSwipeDidEnd:(NSTimeInterval)timestamp;
++- (void)edgeSwipeDidCancel;
++@end
++
++@protocol GeckoViewKeyCommandDelegate <NSObject>
++- (nullable UIKeyCommand*)keyCommandForInput:(NSString*)input
++                               modifierFlags:(UIKeyModifierFlags)modifierFlags;
++- (BOOL)shouldDispatchKeyCommandToContent:(UIKeyCommand*)command
++    NS_SWIFT_NAME(shouldDispatchKeyCommandToContent(_:));
++- (void)contentDidHandleKeyCommand:(UIKeyCommand*)command
++    NS_SWIFT_NAME(contentDidHandleKeyCommand(_:));
++@end
++
+ @protocol SwiftGeckoViewRuntime <NSObject>
+ - (id<SwiftEventDispatcher>)runtimeDispatcher;
+ - (id<SwiftEventDispatcher>)dispatcherByName:(const char*)name;
++- (void)lockScreenOrientation:(NSUInteger)orientationMask
++                   completion:
++                       (void (^)(GeckoOrientationLockResult result))completion;
++- (void)unlockScreenOrientation;
++- (void)showNotificationWithTag:(NSString*)tag
++                          title:(NSString*)title
++                           text:(NSString*)text
++                         source:(NSString*)source
++                         silent:(BOOL)silent;
++- (void)closeNotificationWithTag:(NSString*)tag;
++@optional
++- (void)childProcessDidStartWithPID:(int32_t)pid
++                        processType:(NSString*)processType;
++@end
++
++@protocol GeckoInputStream <NSObject>
++@property(nonatomic) NSTimeInterval readTimeout;
+ @end
+ 
+ @protocol GeckoProcessExtension <NSObject>
+@@ -35,38 +155,102 @@
+ @end
+ 
+ @protocol EventCallback <NSObject>
+-- (void)sendSuccess:(id)response;
+-- (void)sendError:(id)response;
++- (void)sendSuccess:(nullable id)response;
++- (void)sendError:(nullable id)response;
+ @end
+ 
+ @protocol GeckoEventDispatcher <NSObject>
+ - (void)dispatchToGecko:(NSString*)type
+-                message:(id)message
+-               callback:(id<EventCallback>)callback;
++                message:(nullable id)message
++               callback:(nullable id<EventCallback>)callback;
+ - (BOOL)hasListener:(NSString*)type;
+ @end
+ 
+ @protocol SwiftEventDispatcher <NSObject>
+-- (void)attach:(id<GeckoEventDispatcher>)gecko;
++- (void)attach:(nullable id<GeckoEventDispatcher>)gecko;
+ - (void)dispatchToSwift:(NSString*)type
+-                message:(id)message
+-               callback:(id<EventCallback>)callback;
++                message:(nullable id)message
++               callback:(nullable id<EventCallback>)callback;
+ - (BOOL)hasListener:(NSString*)type;
+ // Called when GeckoView is ready to receive dispatched events from Swift.
+ - (void)activate;
+ @end
+ 
+ @protocol GeckoViewWindow <NSObject>
+-- (UIView*)view;
++// Window
++- (nullable UIView*)view;
++- (void)snapshotWithScale:(CGFloat)scale
++               completion:(void (^)(UIImage* _Nullable))completion;
++- (void)pauseComposition;
++- (void)resumeCompositionWithCompletion:(void (^)(void))completion;
+ - (void)close;
++
++// Interaction
++- (void)setInteractionDelegate:
++    (nullable id<GeckoViewInteractionDelegate>)delegate;
++
++// Layout
++- (void)setDynamicToolbarMaxHeight:(CGFloat)height minHeight:(CGFloat)minHeight;
++- (void)setContentOffsets:(CGFloat)top
++                   bottom:(CGFloat)bottom
++                 topInset:(CGFloat)topInset
++           scrollTopInset:(CGFloat)scrollTopInset
++              bottomInset:(CGFloat)bottomInset
++      contentTranslationY:(CGFloat)contentTranslationY
++                   anchor:(GeckoDynamicToolbarAnchor)anchor
++              isAnimating:(BOOL)isAnimating;
++- (void)setContentTranslation:(CGPoint)translation clipTop:(CGFloat)clipTop;
++- (void)updateScreenOrientation:(NSInteger)interfaceOrientation;
++
++// Keyboard
++- (void)setKeyCommandDelegate:
++    (nullable id<GeckoViewKeyCommandDelegate>)delegate;
++- (void)dismissSoftwareKeyboard;
++- (BOOL)focusForHardwareKeyboard;
++- (BOOL)isInHardwareKeyboardMode;
++
++// Error pages
++- (nullable NSString*)errorPageURI;
++- (BOOL)addCertExceptionForPageURI:(NSString*)pageURI
++    NS_SWIFT_NAME(addCertException(pageURI:));
++- (BOOL)reloadWithHttpsOnlyExceptionForPageURI:(NSString*)pageURI
++    NS_SWIFT_NAME(reloadWithHttpsOnlyException(pageURI:));
++
++// Printing
++- (void)printToPDFWithBrowsingContextId:(nullable NSNumber*)browsingContextId
++                             completion:(void (^_Nonnull)(
++                                            NSURL* _Nullable fileURL,
++                                            NSError* _Nullable error))completion
++    NS_SWIFT_NAME(printToPDF(browsingContextId:completion:));
++- (void)savePDFDocumentAtURL:(nonnull NSString*)sourceURL
++                  completion:
++                      (void (^_Nonnull)(NSURL* _Nullable fileURL,
++                                        NSError* _Nullable error))completion
++    NS_SWIFT_NAME(savePDFDocument(sourceURL:completion:));
+ @end
+ 
+ MOZ_BEGIN_EXTERN_C
+ 
+ MOZ_EXPORT MOZ_CAN_RUN_SCRIPT_BOUNDARY id<GeckoViewWindow> GeckoViewOpenWindow(
+-    NSString* aId, id<SwiftEventDispatcher> aDispatcher,
++    NSString* _Nullable aId, id<SwiftEventDispatcher> aDispatcher,
+     NSDictionary* aInitData, bool aPrivateMode);
+ 
++MOZ_EXPORT void GeckoViewFetch(
++    NSDictionary* aRequest, GeckoFetchFlags aFlags,
++    void (^aCompletion)(NSDictionary* _Nullable response,
++                        NSDictionary* _Nullable error));
++
++MOZ_EXPORT void GeckoViewResolve(
++    NSString* aHost,
++    void (^aCompletion)(NSArray<NSData*>* _Nullable addresses));
++
++MOZ_EXPORT void GeckoViewSpeculativeConnect(NSString* aUri);
++
++MOZ_EXPORT void GeckoViewNotifyAlertListener(NSString* aName,
++                                             GeckoAlertEvent aEvent);
++
+ MOZ_END_EXTERN_C
+ 
++NS_ASSUME_NONNULL_END
++
+ #endif /* GeckoView_GeckoViewSwiftSupport_h */

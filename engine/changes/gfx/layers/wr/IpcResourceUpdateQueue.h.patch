@@ -1,0 +1,14 @@
+diff --git a/gfx/layers/wr/IpcResourceUpdateQueue.h b/gfx/layers/wr/IpcResourceUpdateQueue.h
+index 9022d3efb505..ad6fa19fbae9 100644
+--- a/gfx/layers/wr/IpcResourceUpdateQueue.h
++++ b/gfx/layers/wr/IpcResourceUpdateQueue.h
+@@ -169,7 +169,8 @@ class IpcResourceUpdateQueue {
+                   uint32_t aIndex);
+ 
+   bool AddFontDescriptor(wr::FontKey aKey, mozilla::Range<uint8_t> aBytes,
+-                         uint32_t aIndex);
++                         uint32_t aIndex, bool aIsSystemFont,
++                         uint32_t aSystemFontTraits);
+ 
+   void DeleteFont(wr::FontKey aKey);
+ 

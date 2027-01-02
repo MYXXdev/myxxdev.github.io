@@ -1,0 +1,13 @@
+diff --git a/gfx/thebes/gfxFontEntry.h b/gfx/thebes/gfxFontEntry.h
+index 0e6149f6c5f5..81e25cdc86a7 100644
+--- a/gfx/thebes/gfxFontEntry.h
++++ b/gfx/thebes/gfxFontEntry.h
+@@ -851,7 +851,7 @@ class gfxFontEntry {
+       FontInfoData* aFontInfoData, uint32_t& aUVSOffset);
+ 
+   // helper for HasCharacter(), which is what client code should call
+-  bool TestCharacterMap(uint32_t aCh) MOZ_EXCLUDES(mLock);
++  virtual bool TestCharacterMap(uint32_t aCh) MOZ_EXCLUDES(mLock);
+ 
+   // Try to set mShmemCharacterMap, based on the char map in mShmemFace;
+   // return true if successful, false if it remains null (maybe the parent

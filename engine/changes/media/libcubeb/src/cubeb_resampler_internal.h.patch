@@ -1,0 +1,27 @@
+diff --git a/media/libcubeb/src/cubeb_resampler_internal.h b/media/libcubeb/src/cubeb_resampler_internal.h
+index d035f27b3b5f..20f1ad305dad 100644
+--- a/media/libcubeb/src/cubeb_resampler_internal.h
++++ b/media/libcubeb/src/cubeb_resampler_internal.h
+@@ -462,12 +462,22 @@ cubeb_resampler_create_internal(cubeb_stream * stream,
+   }
+ 
+   if (output_params && (output_params->rate != target_rate)) {
++    if (!output_params->channels || !target_rate || !output_params->rate) {
++      LOG("Invalid output resampler configuration: channels=%u, source_rate=%u, target_rate=%u",
++          output_params->channels, target_rate, output_params->rate);
++      return NULL;
++    }
+     output_resampler.reset(new cubeb_resampler_speex_one_way<T>(
+         output_params->channels, target_rate, output_params->rate,
+         to_speex_quality(quality)));
+   }
+ 
+   if (input_params && (input_params->rate != target_rate)) {
++    if (!input_params->channels || !input_params->rate || !target_rate) {
++      LOG("Invalid input resampler configuration: channels=%u, source_rate=%u, target_rate=%u",
++          input_params->channels, input_params->rate, target_rate);
++      return NULL;
++    }
+     input_resampler.reset(new cubeb_resampler_speex_one_way<T>(
+         input_params->channels, input_params->rate, target_rate,
+         to_speex_quality(quality)));

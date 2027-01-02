@@ -1,0 +1,17 @@
+diff --git a/gfx/wr/webrender/src/render_api.rs b/gfx/wr/webrender/src/render_api.rs
+index 08d36b59682a..e352ad397538 100644
+--- a/gfx/wr/webrender/src/render_api.rs
++++ b/gfx/wr/webrender/src/render_api.rs
+@@ -462,9 +462,9 @@ impl Transaction {
+         self.frame_ops.push(FrameMsg::AppendDynamicTransformProperties(transforms));
+     }
+ 
+-    /// Consumes this object and just returns the frame ops.
+-    pub fn get_frame_ops(self) -> Vec<FrameMsg> {
+-        self.frame_ops
++    /// Returns the frame messages and their notifications.
++    pub fn get_frame_ops_and_notifications(self) -> (Vec<FrameMsg>, Vec<NotificationRequest>) {
++        (self.frame_ops, self.notifications)
+     }
+ 
+     fn finalize(self, document_id: DocumentId) -> Box<TransactionMsg> {

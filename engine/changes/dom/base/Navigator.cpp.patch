@@ -1,0 +1,92 @@
+diff --git a/dom/base/Navigator.cpp b/dom/base/Navigator.cpp
+index 276607268890..476f10694627 100644
+--- a/dom/base/Navigator.cpp
++++ b/dom/base/Navigator.cpp
+@@ -311,6 +311,19 @@ void Navigator::GetAppCodeName(nsAString& aAppCodeName, ErrorResult& aRv) {
+ 
+ void Navigator::GetAppVersion(nsAString& aAppVersion, CallerType aCallerType,
+                               ErrorResult& aRv) const {
++  if (mWindow) {
++    BrowsingContext* bc = mWindow->GetBrowsingContext();
++    nsString customAppVersion;
++    if (bc) {
++      bc->GetCustomAppVersion(customAppVersion);
++
++      if (!customAppVersion.IsEmpty()) {
++        aAppVersion = std::move(customAppVersion);
++        return;
++      }
++    }
++  }
++
+   nsCOMPtr<Document> doc = mWindow->GetExtantDoc();
+ 
+   nsresult rv = GetAppVersion(
+@@ -451,6 +464,19 @@ void Navigator::GetPlatform(nsAString& aPlatform, CallerType aCallerType,
+ 
+ void Navigator::GetOscpu(nsAString& aOSCPU, CallerType aCallerType,
+                          ErrorResult& aRv) const {
++  if (mWindow) {
++    BrowsingContext* bc = mWindow->GetBrowsingContext();
++    nsString customOscpu;
++    if (bc) {
++      bc->GetCustomOscpu(customOscpu);
++
++      if (!customOscpu.IsEmpty()) {
++        aOSCPU = std::move(customOscpu);
++        return;
++      }
++    }
++  }
++
+   if (aCallerType != CallerType::System) {
+     // If fingerprinting resistance is on, we will spoof this value. See
+     // nsRFPService.h for details about spoofed values.
+@@ -614,6 +640,19 @@ bool Navigator::OnLine() {
+ 
+ void Navigator::GetBuildID(nsAString& aBuildID, CallerType aCallerType,
+                            ErrorResult& aRv) const {
++  if (mWindow) {
++    BrowsingContext* bc = mWindow->GetBrowsingContext();
++    nsString customBuildID;
++    if (bc) {
++      bc->GetCustomBuildID(customBuildID);
++
++      if (!customBuildID.IsEmpty()) {
++        aBuildID = std::move(customBuildID);
++        return;
++      }
++    }
++  }
++
+   if (aCallerType != CallerType::System) {
+     // If fingerprinting resistance is on, we will spoof this value. See
+     // nsRFPService.h for details about spoofed values.
+@@ -2053,6 +2092,18 @@ void Navigator::ClearPlatformCache() {
+   Navigator_Binding::ClearCachedPlatformValue(this);
+ }
+ 
++void Navigator::ClearAppVersionCache() {
++  Navigator_Binding::ClearCachedAppVersionValue(this);
++}
++
++void Navigator::ClearOscpuCache() {
++  Navigator_Binding::ClearCachedOscpuValue(this);
++}
++
++void Navigator::ClearBuildIDCache() {
++  Navigator_Binding::ClearCachedBuildIDValue(this);
++}
++
+ void Navigator::ClearLanguageCache() {
+   Navigator_Binding::ClearCachedLanguageValue(this);
+   Navigator_Binding::ClearCachedLanguagesValue(this);
+@@ -2082,6 +2133,8 @@ nsresult Navigator::GetPlatform(nsAString& aPlatform, Document* aCallerDoc,
+ #elif defined(XP_MACOSX)
+   // Always return "MacIntel", even on ARM64 macOS like Safari does.
+   aPlatform.AssignLiteral("MacIntel");
++#elif defined(XP_IOS)
++  aPlatform.AssignLiteral("iPhone");
+ #elif defined(ANDROID)
+   aPlatform.AssignLiteral("Linux armv81");
+ #else

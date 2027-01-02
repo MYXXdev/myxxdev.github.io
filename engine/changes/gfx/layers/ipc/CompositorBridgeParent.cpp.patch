@@ -1,0 +1,39 @@
+diff --git a/gfx/layers/ipc/CompositorBridgeParent.cpp b/gfx/layers/ipc/CompositorBridgeParent.cpp
+index a403ee536af7..e0834f6ba212 100644
+--- a/gfx/layers/ipc/CompositorBridgeParent.cpp
++++ b/gfx/layers/ipc/CompositorBridgeParent.cpp
+@@ -844,10 +844,13 @@ void CompositorBridgeParent::SetConfirmedTargetAPZC(
+   mApzUpdater->RunOnUpdaterThread(aLayersId, task.forget());
+ }
+ 
+-void CompositorBridgeParent::SetFixedLayerMargins(ScreenIntCoord aTop,
+-                                                  ScreenIntCoord aBottom) {
++void CompositorBridgeParent::SetFixedLayerMargins(
++    ScreenIntCoord aTop, ScreenIntCoord aBottom, ScreenIntCoord aTopInset,
++    ScreenIntCoord aBottomInset, ScreenIntCoord aObscuredBottomInset,
++    DynamicToolbarAnchor aAnchor) {
+   if (mApzcTreeManager) {
+-    mApzcTreeManager->SetFixedLayerMargins(aTop, aBottom);
++    mApzcTreeManager->SetFixedLayerMargins(
++        aTop, aBottom, aTopInset, aBottomInset, aObscuredBottomInset, aAnchor);
+   }
+ 
+   ScheduleComposition(wr::RenderReasons::RESIZE);
+@@ -1643,7 +1646,7 @@ CompositorBridgeParent::AllocPCompositorWidgetParent(
+ #endif
+ }
+ 
+-#if defined(XP_MACOSX) || defined(MOZ_WAYLAND)
++#if defined(XP_DARWIN) || defined(MOZ_WAYLAND)
+ mozilla::ipc::IPCResult
+ CompositorBridgeParent::RecvPCompositorWidgetConstructor(
+     PCompositorWidgetParent* actor, CompositorWidgetInitData&& aInitData) {
+@@ -1651,7 +1654,7 @@ CompositorBridgeParent::RecvPCompositorWidgetConstructor(
+       CompositorWidgetInitData::THeadlessCompositorWidgetInitData) {
+     return IPC_OK();
+   }
+-  // macOS and Wayland compositors require an extra step to pass aInitData
++  // Apple and Wayland compositors require an extra step to pass aInitData
+   // with move semantics, because IPDL can't generate move semantics
+   // in the constructor. These platform-specific aInitData contain an
+   // Endpoint, so they *must* use move semantics.

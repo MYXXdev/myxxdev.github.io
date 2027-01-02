@@ -1,0 +1,26 @@
+diff --git a/dom/webgpu/SharedTextureMacIOSurface.cpp b/dom/webgpu/SharedTextureMacIOSurface.cpp
+index 7d98a39bba2b..878b2ccd1b50 100644
+--- a/dom/webgpu/SharedTextureMacIOSurface.cpp
++++ b/dom/webgpu/SharedTextureMacIOSurface.cpp
+@@ -8,6 +8,7 @@
+ #include "mozilla/gfx/MacIOSurface.h"
+ #include "mozilla/layers/CompositeProcessFencesHolderMap.h"
+ #include "mozilla/layers/GpuFenceMTLSharedEvent.h"
++#include "mozilla/layers/IOSurfacePort.h"
+ #include "mozilla/webgpu/WebGPUParent.h"
+ 
+ namespace mozilla::webgpu {
+@@ -95,9 +96,10 @@ SharedTextureMacIOSurface::ToSurfaceDescriptor() {
+   }
+ 
+   return Some(layers::SurfaceDescriptorMacIOSurface(
+-      mSurface->GetIOSurfaceID(), !mSurface->HasAlpha(),
+-      mSurface->GetYUVColorSpace(), mSurface->GetTransferFunction(),
+-      Some(mFencesHolderId)));
++      mSurface->GetIOSurfaceID(),
++      layers::IOSurfacePort::FromSurface(mSurface->GetIOSurfaceRef()),
++      !mSurface->HasAlpha(), mSurface->GetYUVColorSpace(),
++      mSurface->GetTransferFunction(), Some(mFencesHolderId)));
+ }
+ 
+ FrontBufferSnapshot SharedTextureMacIOSurface::GetSnapshot() {

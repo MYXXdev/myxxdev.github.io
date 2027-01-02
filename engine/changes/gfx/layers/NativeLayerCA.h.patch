@@ -1,0 +1,110 @@
+diff --git a/gfx/layers/NativeLayerCA.h b/gfx/layers/NativeLayerCA.h
+index 1929953d2872..4a7650460815 100644
+--- a/gfx/layers/NativeLayerCA.h
++++ b/gfx/layers/NativeLayerCA.h
+@@ -10,6 +10,11 @@
+ 
+ #include <ostream>
+ 
++#ifdef MOZ_WIDGET_UIKIT
++#  include <functional>
++#  include "mozilla/ipc/ByteBuf.h"
++#endif
++
+ #include "mozilla/Mutex.h"
+ #include "mozilla/TimeStamp.h"
+ 
+@@ -24,9 +29,13 @@
+ #ifdef __OBJC__
+ @class CALayer;
+ @class CARenderer;
++@class CAContext;
++@class CALayerHost;
+ #else
+ typedef void CALayer;
+ typedef void CARenderer;
++typedef void CAContext;
++typedef void CALayerHost;
+ #endif
+ 
+ namespace mozilla {
+@@ -143,6 +152,23 @@ class NativeLayerRootCA final : public NativeLayerRoot {
+ 
+   bool AreOffMainThreadCommitsSuspended();
+ 
++#ifdef MOZ_WIDGET_UIKIT
++  static already_AddRefed<NativeLayerRootCA> CreateForRemoteContext(
++      float aBackingScale, uint32_t& aContextId);
++  CFTypeRefPtr<IOSurfaceRef> Snapshot(const gfx::IntSize& aSize, float aScale);
++  void SetRemoteContextId(uint32_t aContextId);
++
++  void SetOnscreenCommitData(mozilla::ipc::ByteBuf&& aData,
++                             UniqueMachSendRight&& aFence) override;
++
++  void SetOnscreenCommitCallback(
++      std::function<void(mozilla::ipc::ByteBuf&&, UniqueMachSendRight&&)>
++          aCallback);
++
++  // Prevent onscreen commits from applying an incomplete remote update batch.
++  Mutex& LayerUpdateMutex() { return mLayerUpdateMutex; }
++#endif
++
+   void DumpLayerTreeToFile(const char* aPath,
+                            const MutexAutoLock& aProofOfLock);
+ 
+@@ -157,6 +183,12 @@ class NativeLayerRootCA final : public NativeLayerRoot {
+   void SetLayers(const nsTArray<RefPtr<NativeLayer>>& aLayers) override;
+   UniquePtr<NativeLayerRootSnapshotter> CreateSnapshotter() override;
+ 
++#ifdef MOZ_WIDGET_UIKIT
++  // Retain aLayer so the next CommitToScreen() can clear its onscreen contents.
++  // aLayer must be a NativeLayerCA absent from that commit's layer list.
++  void RetainLayerUntilNextScreenCommit(NativeLayer* aLayer);
++#endif
++
+   void SetBackingScale(float aBackingScale);
+   float BackingScale();
+ 
+@@ -211,7 +243,13 @@ class NativeLayerRootCA final : public NativeLayerRoot {
+     RefPtr<NativeLayerRootCA> mLayerRoot;
+   };
+ 
+-  Mutex mMutex MOZ_UNANNOTATED;              // protects all other fields
++#ifdef MOZ_WIDGET_UIKIT
++  Mutex mLayerUpdateMutex{"NativeLayerRootCA::mLayerUpdateMutex"};
++  std::function<void(mozilla::ipc::ByteBuf&&, UniqueMachSendRight&&)>
++      mOnscreenCommitCallback;
++#endif
++
++  Mutex mMutex MOZ_UNANNOTATED;              // protects the fields below
+   CALayer* mOnscreenRootCALayer = nullptr;   // strong
+   CALayer* mOffscreenRootCALayer = nullptr;  // strong
+   NativeLayerRootSnapshotterCA* mWeakSnapshotter = nullptr;
+@@ -231,6 +269,16 @@ class NativeLayerRootCA final : public NativeLayerRoot {
+   // opportunity.
+   bool mCommitPending = false;
+ 
++#ifdef MOZ_WIDGET_UIKIT
++  CAContext* mHostedContext = nullptr;        // strong
++  CALayerHost* mRemoteContextHost = nullptr;  // strong
++  uint32_t mRemoteContextId = 0;
++  bool mMainThreadCommitScheduled = false;
++  Maybe<mozilla::ipc::ByteBuf> mOnscreenCommitData;
++  UniqueMachSendRight mOnscreenCommitFence;
++  nsTArray<RefPtr<NativeLayerCA>> mLayersRetainedUntilNextScreenCommit;
++#endif
++
+   // Updated by the layer's view's window to match the fullscreen state
+   // of that window.
+   bool mWindowIsFullscreen = false;
+@@ -440,6 +488,10 @@ class NativeLayerCA : public NativeLayer {
+   bool ApplyChanges(WhichRepresentation aRepresentation, UpdateType aUpdate,
+                     bool* aMustRebuild);
+ 
++#ifdef MOZ_WIDGET_UIKIT
++  void ClearOnscreenSurfaceContents();
++#endif
++
+   void SetBackingScale(float aBackingScale);
+ 
+   // Invalidate aUpdateRegion and make sure that mInProgressSurface retains any

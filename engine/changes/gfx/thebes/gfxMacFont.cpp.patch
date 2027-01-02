@@ -1,0 +1,44 @@
+diff --git a/gfx/thebes/gfxMacFont.cpp b/gfx/thebes/gfxMacFont.cpp
+index 89fd207035d5..18f01626a105 100644
+--- a/gfx/thebes/gfxMacFont.cpp
++++ b/gfx/thebes/gfxMacFont.cpp
+@@ -24,6 +24,14 @@
+ using namespace mozilla;
+ using namespace mozilla::gfx;
+ 
++// Pull the preserved CoreText descriptor from the unscaled font so
++// metrics and glyph measurement can recreate the original Apple system font.
++static CTFontDescriptorRef GetUnscaledFontDescriptor(const gfxMacFont* aFont) {
++  auto* unscaledFont =
++      static_cast<UnscaledFontMac*>(aFont->GetUnscaledFont().get());
++  return unscaledFont ? unscaledFont->GetFontDescriptorRef() : nullptr;
++}
++
+ struct AxisTagEquals {
+   bool Equals(const gfxFontVariationAxis& aIter, uint32_t aTag) const {
+     return aIter.mTag == aTag;
+@@ -198,8 +206,10 @@ int32_t gfxMacFont::GetGlyphWidth(uint16_t aGID) {
+   if (!mCTFont) {
+     bool isInstalledFont =
+         !mFontEntry->IsUserFont() || mFontEntry->IsLocalUserFont();
++    // Use the preserved font descriptor
++    CTFontDescriptorRef fontDesc = GetUnscaledFontDescriptor(this);
+     mCTFont = CreateCTFontFromCGFontWithVariations(mCGFont, mAdjustedSize,
+-                                                   isInstalledFont);
++                                                   isInstalledFont, fontDesc);
+     if (!mCTFont) {  // shouldn't happen, but let's be safe
+       NS_WARNING("failed to create CTFontRef to measure glyph width");
+       return 0;
+@@ -260,8 +270,10 @@ bool gfxMacFont::InitMetricsFromPlatform() {
+     return false;
+   }
+ 
+-  AutoCFTypeRef<CTFontRef> ctFont(
+-      ::CTFontCreateWithGraphicsFont(mCGFont, mAdjustedSize, nullptr, nullptr));
++  // Use the preserved font descriptor
++  CTFontDescriptorRef fontDesc = GetUnscaledFontDescriptor(this);
++  AutoCFTypeRef<CTFontRef> ctFont(CreateCTFontFromCGFontWithVariations(
++      mCGFont, mAdjustedSize, /* aInstalledFont */ true, fontDesc));
+   if (!ctFont) {
+     return false;
+   }

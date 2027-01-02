@@ -1,0 +1,18 @@
+diff --git a/security/manager/ssl/TLSClientAuthCertSelection.cpp b/security/manager/ssl/TLSClientAuthCertSelection.cpp
+index 5604b666b691..ab7f9063765f 100644
+--- a/security/manager/ssl/TLSClientAuthCertSelection.cpp
++++ b/security/manager/ssl/TLSClientAuthCertSelection.cpp
+@@ -714,7 +714,12 @@ SelectClientAuthCertificate::Run() {
+     return NS_OK;
+   }
+ 
+-  // Not Auto => ask the user to select a certificate
++// TODO: Mirror Android
++#ifdef XP_IOS
++  DispatchContinuation(std::move(selectedCertBytes));
++  return NS_OK;
++#endif
++
+   nsTArray<RefPtr<nsIX509Cert>> certArray;
+   for (CERTCertListNode* node = CERT_LIST_HEAD(mPotentialClientCertificates);
+        !CERT_LIST_END(node, mPotentialClientCertificates);

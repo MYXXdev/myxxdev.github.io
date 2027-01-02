@@ -1,0 +1,42 @@
+diff --git a/js/src/jit/IonCacheIRCompiler.cpp b/js/src/jit/IonCacheIRCompiler.cpp
+index ae8525c7b39a..d24cab0cecbd 100644
+--- a/js/src/jit/IonCacheIRCompiler.cpp
++++ b/js/src/jit/IonCacheIRCompiler.cpp
+@@ -52,6 +52,7 @@ IonCacheIRCompiler::IonCacheIRCompiler(JSContext* cx, TempAllocator& alloc,
+       writer_(writer),
+       ic_(ic),
+       ionScript_(ionScript),
++      currentStub_(nullptr),
+       savedLiveRegs_(false),
+       localTracingSlots_(0),
+       perfSpewer_(ic->script(), ic->pc()) {
+@@ -81,6 +82,12 @@ void IonCacheIRCompiler::pushStubCodePointer() {
+   stubJitCodeOffset_.emplace(masm.PushWithPatch(ImmPtr((void*)-1)));
+ }
+ 
++void IonCacheIRCompiler::pushStubAndStubCodePointer() {
++  MOZ_ASSERT(currentStub_);
++  masm.Push(ImmPtr(currentStub_));
++  pushStubCodePointer();
++}
++
+ // AutoSaveLiveRegisters must be used when we make a call that can GC. The
+ // constructor ensures all live registers are stored on the stack (where the GC
+ // expects them) and the destructor restores these registers.
+@@ -265,7 +272,7 @@ static void* GetReturnAddressToIonCode(JSContext* cx) {
+ void IonCacheIRCompiler::enterStubFrame(MacroAssembler& masm,
+                                         const AutoSaveLiveRegisters&) {
+   MOZ_ASSERT(!enteredStubFrame_);
+-  pushStubCodePointer();
++  pushStubAndStubCodePointer();
+   masm.Push(FrameDescriptor(FrameType::IonJS));
+   masm.Push(ImmPtr(GetReturnAddressToIonCode(cx_)));
+ 
+@@ -583,6 +590,7 @@ bool IonCacheIRCompiler::init() {
+ 
+ JitCode* IonCacheIRCompiler::compile(IonICStub* stub) {
+   AutoCreatedBy acb(masm, "IonCacheIRCompiler::compile");
++  currentStub_ = stub;
+ 
+   masm.indirectTarget(TargetKind::Jump);
+   masm.setFramePushed(ionScript_->frameSize());

@@ -1,0 +1,43 @@
+diff --git a/gfx/ipc/GPUProcessManager.h b/gfx/ipc/GPUProcessManager.h
+index 64ae49b3adf5..f1739a397e45 100644
+--- a/gfx/ipc/GPUProcessManager.h
++++ b/gfx/ipc/GPUProcessManager.h
+@@ -123,7 +123,8 @@ class GPUProcessManager final : public GPUProcessHost::Listener {
+       mozilla::ipc::Endpoint<PImageBridgeChild>* aOutImageBridge,
+       mozilla::ipc::Endpoint<PVRManagerChild>* aOutVRBridge,
+       mozilla::ipc::Endpoint<PRemoteMediaManagerChild>* aOutVideoManager,
+-      dom::ContentParentId aChildId, nsTArray<uint32_t>* aNamespaces);
++      dom::ContentParentId aChildId, nsTArray<uint32_t>* aNamespaces,
++      uint64_t* aOutProcessToken);
+ 
+   nsresult CreateRddVideoBridge(RDDProcessManager* aRDD, RDDChild* aChild);
+ #ifdef MOZ_WMF_MEDIA_ENGINE
+@@ -233,8 +234,8 @@ class GPUProcessManager final : public GPUProcessHost::Listener {
+   // Returns the process host
+   GPUProcessHost* Process() { return mProcess; }
+ 
+-  // Sets the value of mAppInForeground, and (on Windows) adjusts the priority
+-  // of the GPU process accordingly.
++  // Sets the value of mAppInForeground, and (on Windows and iOS) adjusts the
++  // priority of the GPU process accordingly.
+   void SetAppInForeground(bool aInForeground);
+ 
+   /*
+@@ -336,14 +337,14 @@ class GPUProcessManager final : public GPUProcessHost::Listener {
+   bool EnsureImageBridgeChild();
+   bool EnsureVRManager();
+ 
+-#if defined(XP_WIN)
++#if defined(XP_WIN) || defined(XP_IOS)
+   void SetProcessIsForeground();
+ #endif
+ 
+-#if defined(MOZ_WIDGET_ANDROID)
++#if defined(MOZ_WIDGET_ANDROID) || defined(MOZ_WIDGET_UIKIT)
+   RefPtr<UiCompositorControllerChild> CreateUiCompositorController(
+       nsIWidget* aWidget, const LayersId aId);
+-#endif  // defined(MOZ_WIDGET_ANDROID)
++#endif
+ 
+   RefPtr<CompositorSession> CreateRemoteSession(
+       nsIWidget* aWidget, const LayersId& aRootLayerTreeId,

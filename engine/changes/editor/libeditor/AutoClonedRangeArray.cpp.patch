@@ -1,0 +1,24 @@
+diff --git a/editor/libeditor/AutoClonedRangeArray.cpp b/editor/libeditor/AutoClonedRangeArray.cpp
+index 478306615d4d..b901dce67147 100644
+--- a/editor/libeditor/AutoClonedRangeArray.cpp
++++ b/editor/libeditor/AutoClonedRangeArray.cpp
+@@ -1654,6 +1654,19 @@ AutoClonedSelectionRangeArray::ExtendAnchorFocusRangeFor(
+       }
+       directionAndAmountResult = nsIEditor::eNext;
+       break;
++    case nsIEditor::eToEndOfParagraph:
++      result = nsFrameSelection::CreateRangeExtendedToNextParagraphBoundary<
++          dom::Range>(*presShell, limitersAndCaretData, anchorFocusRange,
++                      rangeDirection);
++      if (NS_WARN_IF(aEditorBase.Destroyed())) {
++        return Err(NS_ERROR_EDITOR_DESTROYED);
++      }
++      NS_WARNING_ASSERTION(
++          result.isOk(),
++          "nsFrameSelection::CreateRangeExtendedToNextParagraphBoundary() "
++          "failed");
++      directionAndAmountResult = nsIEditor::eNext;
++      break;
+     default:
+       return aDirectionAndAmount;
+   }

@@ -1,0 +1,224 @@
+diff --git a/gfx/webrender_bindings/src/moz2d_renderer.rs b/gfx/webrender_bindings/src/moz2d_renderer.rs
+index 2d6d921ba309..65e847720566 100644
+--- a/gfx/webrender_bindings/src/moz2d_renderer.rs
++++ b/gfx/webrender_bindings/src/moz2d_renderer.rs
+@@ -22,6 +22,8 @@ use std::collections::btree_map::BTreeMap;
+ use std::collections::hash_map;
+ use std::collections::hash_map::HashMap;
+ use std::collections::Bound::Included;
++use std::fmt;
++use std::i32;
+ use std::mem;
+ use std::os::raw::c_void;
+ use std::ptr;
+@@ -31,6 +33,8 @@ use std::sync::Arc;
+ use core_foundation::string::CFString;
+ #[cfg(any(target_os = "macos", target_os = "ios"))]
+ use core_graphics::font::CGFont;
++#[cfg(target_os = "ios")]
++use webrender::glyph_rasterizer::platform::macos::font::new_system_ui_cg_font;
+ #[cfg(any(target_os = "macos", target_os = "ios"))]
+ use foreign_types::ForeignType;
+ 
+@@ -738,6 +742,50 @@ impl BlobImageHandler for Moz2dBlobImageHandler {
+ 
+ use bindings::{WrFontInstanceKey, WrFontKey, WrIdNamespace};
+ 
++enum NativeFontResolutionError {
++    NotFound {
++        requested: String,
++        resolved: Option<String>,
++    },
++    IdentityMismatch {
++        requested: String,
++        resolved: String,
++    },
++    SystemTraits {
++        requested: String,
++        traits: u32,
++    },
++}
++
++impl fmt::Display for NativeFontResolutionError {
++    fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
++        match self {
++            NativeFontResolutionError::NotFound {
++                requested,
++                resolved,
++            } => write!(
++                formatter,
++                "font not found: requested {}, resolved {}",
++                requested,
++                resolved.as_deref().unwrap_or("<none>")
++            ),
++            NativeFontResolutionError::IdentityMismatch {
++                requested,
++                resolved,
++            } => write!(
++                formatter,
++                "font identity mismatch: requested {}, resolved {}",
++                requested, resolved
++            ),
++            NativeFontResolutionError::SystemTraits { requested, traits } => write!(
++                formatter,
++                "failed to apply system font traits {} to {}",
++                traits, requested
++            ),
++        }
++    }
++}
++
+ #[allow(improper_ctypes)] // this is needed so that rustc doesn't complain about passing the &Arc<Vec> to an extern function
+ extern "C" {
+     fn HasFontData(key: WrFontKey) -> bool;
+@@ -811,11 +859,14 @@ impl Moz2dBlobImageHandler {
+         }
+ 
+         #[cfg(target_os = "windows")]
+-        fn process_native_font_handle(key: FontKey, handle: &NativeFontHandle) {
++        fn process_native_font_handle(
++            key: FontKey,
++            handle: &NativeFontHandle,
++        ) -> Result<(), NativeFontResolutionError> {
+             if let Some(file) = dwrote::FontFile::new_from_path(&handle.path) {
+                 if let Ok(face) = file.create_face(handle.index, dwrote::DWRITE_FONT_SIMULATIONS_NONE) {
+                     unsafe { AddNativeFontHandle(key, face.as_ptr() as *mut c_void, 0, 0) };
+-                    return;
++                    return Ok(());
+                 }
+             }
+ 
+@@ -837,30 +888,72 @@ impl Moz2dBlobImageHandler {
+                 .unwrap();
+             let face = font.create_font_face();
+             unsafe { AddNativeFontHandle(key, face.as_ptr() as *mut c_void, 0, 0) };
++            Ok(())
+         }
+ 
+-        #[cfg(any(target_os = "macos", target_os = "ios"))]
+-        fn process_native_font_handle(key: FontKey, handle: &NativeFontHandle) {
+-            let font = match CGFont::from_name(&CFString::new(&handle.name)) {
+-                Ok(font) => font,
+-                Err(_) => {
+-                    // If for some reason we failed to load a font descriptor, then our
+-                    // only options are to either abort or substitute a fallback font.
+-                    // It is preferable to use a fallback font instead so that rendering
+-                    // can at least still proceed in some fashion without erroring.
+-                    // Lucida Grande is the fallback font in Gecko, so use that here.
+-                    CGFont::from_name(&CFString::from_static_string("Lucida Grande"))
+-                        .expect("Failed reading font descriptor and could not load fallback font")
+-                },
++        #[cfg(target_os = "macos")]
++        fn process_native_font_handle(
++            key: FontKey,
++            handle: &NativeFontHandle,
++        ) -> Result<(), NativeFontResolutionError> {
++            let font = CGFont::from_name(&CFString::new(&handle.name)).map_err(|_| {
++                NativeFontResolutionError::NotFound {
++                    requested: handle.name.clone(),
++                    resolved: None,
++                }
++            })?;
++            let resolved = font.postscript_name().to_string();
++            if resolved != handle.name {
++                return Err(NativeFontResolutionError::IdentityMismatch {
++                    requested: handle.name.clone(),
++                    resolved,
++                });
++            }
++            unsafe { AddNativeFontHandle(key, font.as_ptr() as *mut c_void, 0, 0) };
++            Ok(())
++        }
++
++        #[cfg(target_os = "ios")]
++        fn process_native_font_handle(
++            key: FontKey,
++            handle: &NativeFontHandle,
++        ) -> Result<(), NativeFontResolutionError> {
++            let font = if handle.is_system_font {
++                new_system_ui_cg_font(&handle.name, handle.system_font_traits).ok_or_else(|| {
++                    NativeFontResolutionError::SystemTraits {
++                        requested: handle.name.clone(),
++                        traits: handle.system_font_traits,
++                    }
++                })?
++            } else {
++                let font = CGFont::from_name(&CFString::new(&handle.name)).map_err(|_| {
++                    NativeFontResolutionError::NotFound {
++                        requested: handle.name.clone(),
++                        resolved: None,
++                    }
++                })?;
++                let resolved = font.postscript_name().to_string();
++                if resolved != handle.name {
++                    return Err(NativeFontResolutionError::IdentityMismatch {
++                        requested: handle.name.clone(),
++                        resolved,
++                    });
++                }
++                font
+             };
+             unsafe { AddNativeFontHandle(key, font.as_ptr() as *mut c_void, 0, 0) };
++            Ok(())
+         }
+ 
+         #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows")))]
+-        fn process_native_font_handle(key: FontKey, handle: &NativeFontHandle) {
++        fn process_native_font_handle(
++            key: FontKey,
++            handle: &NativeFontHandle,
++        ) -> Result<(), NativeFontResolutionError> {
+             let cstr = CString::new(handle.path.as_os_str().as_bytes()).unwrap();
+             let size = cstr.to_bytes().len();
+             unsafe { AddNativeFontHandle(key, cstr.as_ptr() as *mut c_void, size, handle.index) };
++            Ok(())
+         }
+ 
+         fn process_fonts(
+@@ -875,21 +968,34 @@ impl Moz2dBlobImageHandler {
+                 if scaled_fonts.contains(&font.font_instance_key) {
+                     continue;
+                 }
+-                scaled_fonts.push(font.font_instance_key);
+                 if let Some(instance) = resources.get_font_instance_data(font.font_instance_key) {
+                     if !unscaled_fonts.contains(&instance.font_key) {
+-                        unscaled_fonts.push(instance.font_key);
+                         if !unsafe { HasFontData(instance.font_key) } {
+-                            let template = resources.get_font_data(instance.font_key).unwrap();
++                            let Some(template) = resources.get_font_data(instance.font_key) else {
++                                continue;
++                            };
+                             match template {
+                                 FontTemplate::Raw(ref data, ref index) => unsafe {
+                                     AddFontData(instance.font_key, data.as_ptr(), data.len(), *index, data);
+                                 },
+                                 FontTemplate::Native(ref handle) => {
+-                                    process_native_font_handle(instance.font_key, handle);
++                                    if let Err(error) =
++                                        process_native_font_handle(instance.font_key, handle)
++                                    {
++                                        println!(
++                                            "Moz2D native font resolution failed: key={:?} error={}",
++                                            instance.font_key,
++                                            error
++                                        );
++                                        continue;
++                                    }
+                                 },
+                             }
+                         }
++                        if !unsafe { HasFontData(instance.font_key) } {
++                            continue;
++                        }
++                        unscaled_fonts.push(instance.font_key);
+                     }
+                     unsafe {
+                         AddBlobFont(
+@@ -902,6 +1008,7 @@ impl Moz2dBlobImageHandler {
+                             instance.variations.len(),
+                         );
+                     }
++                    scaled_fonts.push(font.font_instance_key);
+                 }
+             }
+         }

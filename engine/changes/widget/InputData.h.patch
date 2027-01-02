@@ -1,0 +1,54 @@
+diff --git a/widget/InputData.h b/widget/InputData.h
+index 7c6c9aa62cae..24beee5905c4 100644
+--- a/widget/InputData.h
++++ b/widget/InputData.h
+@@ -135,6 +135,12 @@ class InputData {
+  */
+ class SingleTouchData {
+  public:
++#ifdef MOZ_WIDGET_UIKIT
++  using ScreenPointType = ScreenPoint;
++#else
++  using ScreenPointType = ScreenIntPoint;
++#endif
++
+   // Construct a SingleTouchData from a Screen point.
+   // mLocalScreenPoint remains (0,0) unless it's set later.
+   SingleTouchData(int32_t aIdentifier, ScreenIntPoint aScreenPoint,
+@@ -169,7 +175,7 @@ class SingleTouchData {
+     TimeStamp mTimeStamp;
+ 
+     // The touch data of this historical sample.
+-    ScreenIntPoint mScreenPoint;
++    ScreenPointType mScreenPoint;
+     ParentLayerPoint mLocalScreenPoint;
+     ScreenSize mRadius;
+     float mRotationAngle = 0.0f;
+@@ -184,7 +190,7 @@ class SingleTouchData {
+ 
+   // Point on the screen that the touch hit, in device pixels. They are
+   // coordinates on the screen.
+-  ScreenIntPoint mScreenPoint;
++  ScreenPointType mScreenPoint;
+ 
+   // |mScreenPoint| transformed to the local coordinates of the APZC targeted
+   // by the hit. This is set and used by APZ.
+@@ -459,6 +465,9 @@ class PanGestureInput : public InputData {
+     mOverscrollBehaviorAllowsSwipe = aAllows;
+   }
+   void SetSimulateMomentum(bool aSimulate) { mSimulateMomentum = aSimulate; }
++  void SetAllowFlingAcceleration(bool aAllow) {
++    mAllowFlingAcceleration = aAllow;
++  }
+   void SetIsNoLineOrPageDelta(bool aIsNoLineOrPageDelta) {
+     mIsNoLineOrPageDelta = aIsNoLineOrPageDelta;
+   }
+@@ -511,6 +520,8 @@ class PanGestureInput : public InputData {
+   // events.)
+   bool mSimulateMomentum : 1;
+ 
++  bool mAllowFlingAcceleration : 1;
++
+   // true if the creator of this object does not set the mLineOrPageDeltaX/Y
+   // fields and when/if WidgetWheelEvent's are generated from this object wants
+   // the corresponding mLineOrPageDeltaX/Y fields in the WidgetWheelEvent to be

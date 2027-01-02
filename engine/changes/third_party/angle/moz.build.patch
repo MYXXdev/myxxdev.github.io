@@ -1,0 +1,22 @@
+diff --git a/third_party/angle/moz.build b/third_party/angle/moz.build
+index 5125281c2ee5..0f74142fad47 100644
+--- a/third_party/angle/moz.build
++++ b/third_party/angle/moz.build
+@@ -66,7 +66,7 @@ if CONFIG["OS_TARGET"] == "WINNT":
+         "/third_party/angle/third_party/zlib/zlib_gn"
+     ]
+ 
+-if CONFIG["TARGET_OS"] == "OSX":
++if CONFIG["TARGET_OS"] in ("OSX", "iOS"):
+ 
+     DIRS += [
+         "/third_party/angle/angle_frame_capture_mock_gn",
+@@ -97,7 +97,7 @@ if CONFIG["MOZ_DEBUG"] == "1" and CONFIG["OS_TARGET"] == "WINNT":
+         "/third_party/angle/angle_gl_enum_utils_gn"
+     ]
+ 
+-if CONFIG["MOZ_DEBUG"] == "1" and CONFIG["TARGET_OS"] == "OSX":
++if CONFIG["MOZ_DEBUG"] == "1" and CONFIG["TARGET_OS"] in ("OSX", "iOS"):
+ 
+     DIRS += [
+         "/third_party/angle/angle_gl_enum_utils_gn"

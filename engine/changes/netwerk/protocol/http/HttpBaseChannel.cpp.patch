@@ -1,0 +1,28 @@
+diff --git a/netwerk/protocol/http/HttpBaseChannel.cpp b/netwerk/protocol/http/HttpBaseChannel.cpp
+index 8cb9da392c4b..71c0ef8053cf 100644
+--- a/netwerk/protocol/http/HttpBaseChannel.cpp
++++ b/netwerk/protocol/http/HttpBaseChannel.cpp
+@@ -4549,9 +4549,11 @@ bool HttpBaseChannel::ShouldIntercept(nsIURI* aURI) {
+   GetCallback(controller);
+   bool shouldIntercept = false;
+ 
++#ifndef XP_IOS
+   if (!StaticPrefs::dom_serviceWorkers_enabled()) {
+     return false;
+   }
++#endif
+ 
+   // We should never intercept internal redirects.  The ServiceWorker code
+   // can trigger interntal redirects as the result of a FetchEvent.  If
+@@ -4572,7 +4574,11 @@ bool HttpBaseChannel::ShouldIntercept(nsIURI* aURI) {
+   bool internalRedirect =
+       mLastRedirectFlags & nsIChannelEventSink::REDIRECT_INTERNAL;
+ 
++#ifdef XP_IOS
++  if (controller && mLoadInfo && !internalRedirect) {
++#else
+   if (controller && mLoadInfo && !BypassServiceWorker() && !internalRedirect) {
++#endif
+     nsresult rv = controller->ShouldPrepareForIntercept(
+         aURI ? aURI : mURI.get(), this, &shouldIntercept);
+     if (NS_FAILED(rv)) {

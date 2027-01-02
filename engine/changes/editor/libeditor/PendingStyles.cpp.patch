@@ -1,0 +1,12 @@
+diff --git a/editor/libeditor/PendingStyles.cpp b/editor/libeditor/PendingStyles.cpp
+index 7b43b1ae66ad..d284ef05f5dd 100644
+--- a/editor/libeditor/PendingStyles.cpp
++++ b/editor/libeditor/PendingStyles.cpp
+@@ -294,6 +294,7 @@ void PendingStyles::OnSelectionChange(const HTMLEditor& aHTMLEditor,
+           case EditAction::eDeleteSelection:
+           case EditAction::eDeleteToBeginningOfSoftLine:
+           case EditAction::eDeleteToEndOfSoftLine:
++          case EditAction::eDeleteToEndOfHardLine:
+           case EditAction::eDeleteWordBackward:
+           case EditAction::eDeleteWordForward:
+             // This selection change is caused by the editor and the edit

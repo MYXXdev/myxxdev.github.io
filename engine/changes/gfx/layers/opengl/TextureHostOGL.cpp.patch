@@ -1,0 +1,22 @@
+diff --git a/gfx/layers/opengl/TextureHostOGL.cpp b/gfx/layers/opengl/TextureHostOGL.cpp
+index 65f3c43d380a..ceb103460c92 100644
+--- a/gfx/layers/opengl/TextureHostOGL.cpp
++++ b/gfx/layers/opengl/TextureHostOGL.cpp
+@@ -23,7 +23,7 @@
+ #include "mozilla/webrender/WebRenderAPI.h"
+ #include "nsRegion.h"  // for nsIntRegion
+ 
+-#ifdef XP_MACOSX
++#if defined(XP_MACOSX) || defined(XP_IOS)
+ #  include "mozilla/layers/MacIOSurfaceTextureHostOGL.h"
+ #  include "mozilla/webrender/RenderMacIOSurfaceTextureHost.h"
+ #endif
+@@ -125,7 +125,7 @@ already_AddRefed<TextureHost> CreateTextureHostOGL(
+     }
+ #endif
+ 
+-#ifdef XP_MACOSX
++#if defined(XP_MACOSX) || defined(XP_IOS)
+     case SurfaceDescriptor::TSurfaceDescriptorMacIOSurface: {
+       const SurfaceDescriptorMacIOSurface& desc =
+           aDesc.get_SurfaceDescriptorMacIOSurface();

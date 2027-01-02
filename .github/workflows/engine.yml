@@ -4,7 +4,7 @@ on:
     branches: [build-engine]
 jobs:
   gecko:
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 355
     permissions:
       contents: write
@@ -12,25 +12,43 @@ jobs:
       - uses: actions/checkout@v4
       - name: prepare
         run: |
-          newest=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          newest=$(ls -d /Applications/Xcode_*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -1)
           sudo xcode-select -s "$newest"
-          for x in /Applications/Xcode*.app; do [ "$(cd "$x" && pwd -P)" = "$(cd "$newest" && pwd -P)" ] || sudo rm -rf "$x"; done
-          sudo xcrun simctl runtime delete all || true
-          rm -rf "$HOME/Library/Android" || true
           rustup toolchain install stable --profile minimal && rustup default stable && rustup target add aarch64-apple-ios
-          df -h .; xcodebuild -version
+          df -h .; xcodebuild -version; xcodebuild -showsdks | grep -i sdk; sysctl -n hw.ncpu hw.memsize
       - name: source
-        run: git clone -q --depth 1 -b FIREFOX_158_0_RELEASE https://github.com/mozilla-firefox/firefox.git "$HOME/ff"
+        run: |
+          git clone -q --depth 1 -b FIREFOX_162_0_2_RELEASE https://github.com/mozilla-firefox/firefox.git "$HOME/ff"
+          cd "$HOME/ff"
+          : > "$HOME/apply.log"
+          failed=0
+          for p in $(find "$GITHUB_WORKSPACE/engine/changes" -name '*.patch' | sort); do
+            git apply --whitespace=nowarn "$p" >> "$HOME/apply.log" 2>&1 || { echo "FAILED ${p##*/changes/}" | tee -a "$HOME/apply.log"; failed=1; }
+          done
+          [ $failed = 0 ]
       - name: build
         run: |
           cd "$HOME/ff"
-          printf '%s\n' 'ac_add_options --enable-application=mobile/ios' 'ac_add_options --target=aarch64-apple-ios' 'ac_add_options --enable-optimize' 'ac_add_options --disable-debug' 'ac_add_options --disable-debug-symbols' 'ac_add_options --disable-tests' 'ac_add_options --enable-bootstrap' > .mozconfig
-          MOZ_NOSPAM=1 ./mach build > "$HOME/build.log" 2>&1; echo "exit $?" >> "$HOME/build.log"
+          printf '%s\n' 'ac_add_options --enable-application=mobile/ios' 'ac_add_options --target=aarch64-apple-ios' 'ac_add_options --enable-ios-target=15.0' 'ac_add_options --enable-optimize' 'ac_add_options --enable-release' 'ac_add_options --disable-debug' 'ac_add_options --disable-debug-symbols' 'ac_add_options --disable-tests' 'ac_add_options --enable-bootstrap' 'mk_add_options AUTOCLOBBER=1' > .mozconfig
+          MOZ_NOSPAM=1 ./mach build > "$HOME/build.log" 2>&1; code=$?; echo "exit $code" >> "$HOME/build.log"; exit $code
+        shell: bash --noprofile --norc {0}
+      - name: pack
+        run: |
+          cd "$HOME/ff"
+          ./mach package >> "$HOME/build.log" 2>&1 || true
+          mkdir -p "$HOME/art"
+          tar -C obj-aarch64-apple-ios/dist -chf - bin | zstd -q -9 -T0 -o "$HOME/art/engine.tar.zst"
+          ls -lR obj-aarch64-apple-ios/dist | head -80 >> "$HOME/build.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine
+          path: ~/art
+          retention-days: 7
       - if: always()
         env:
           TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/o
-          { tail -150 "$HOME/build.log"; echo ----; grep -m60 -iE 'error[: ]' "$HOME/build.log"; echo ----; df -h .; find "$HOME/ff" -name XUL -type f -path '*obj-*' -exec ls -l {} + ; du -sh "$HOME"/ff/obj-*/dist/bin 2>/dev/null; } > /tmp/o/log.txt || true
+          { grep -m40 FAILED "$HOME/apply.log"; echo ----; grep -m60 -iE 'error[: ]|^ *[0-9:.]+ E ' "$HOME/build.log"; echo ----; tail -120 "$HOME/build.log"; df -h .; } > /tmp/o/log.txt || true
           cd /tmp/o; git init -q -b o; git add -A; git -c user.name=build -c user.email=build@example.invalid commit -qm build
           git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" o:build-engine-out

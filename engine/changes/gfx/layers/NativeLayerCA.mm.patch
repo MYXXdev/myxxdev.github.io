@@ -1,0 +1,331 @@
+diff --git a/gfx/layers/NativeLayerCA.mm b/gfx/layers/NativeLayerCA.mm
+index 5833152d1932..19f0cd93b654 100644
+--- a/gfx/layers/NativeLayerCA.mm
++++ b/gfx/layers/NativeLayerCA.mm
+@@ -10,6 +10,9 @@
+ #  import <OpenGL/gl.h>
+ #endif
+ #import <AVFoundation/AVFoundation.h>
++#ifdef MOZ_WIDGET_UIKIT
++#  import <Metal/Metal.h>
++#endif
+ #import <QuartzCore/QuartzCore.h>
+ 
+ #include <algorithm>
+@@ -38,6 +41,22 @@ @interface CALayer (PrivateSetContentsOpaque)
+ - (void)setContentsOpaque:(BOOL)opaque;
+ @end
+ 
++#ifdef MOZ_WIDGET_UIKIT
++extern NSString* const kCAContextDisplayId;
++extern NSString* const kCAContextIgnoresHitTest;
++
++@interface CAContext : NSObject
+++ (instancetype)remoteContextWithOptions:(NSDictionary*)options;
++@property(nonatomic, readonly) uint32_t contextId;
++@property(nonatomic, retain) CALayer* layer;
++- (mach_port_t)createFencePort;
++@end
++
++@interface CALayerHost : CALayer
++@property(nonatomic) uint32_t contextId;
++@end
++#endif
++
+ namespace mozilla {
+ namespace layers {
+ 
+@@ -150,6 +169,93 @@ static void EmitTelemetryForVideoLowPower(VideoLowPowerType aVideoLowPower) {
+   return layerRoot.forget();
+ }
+ 
++#ifdef MOZ_WIDGET_UIKIT
++/* static */ already_AddRefed<NativeLayerRootCA>
++NativeLayerRootCA::CreateForRemoteContext(float aBackingScale,
++                                          uint32_t& aContextId) {
++  AutoCATransaction transaction;
++  CAContext* context = [CAContext remoteContextWithOptions:@{
++    kCAContextIgnoresHitTest : @YES,
++    kCAContextDisplayId : @10000,
++  }];
++  aContextId = context.contextId;
++  MOZ_RELEASE_ASSERT(aContextId, "Could not create a hosted layer context");
++
++  context.layer = [CALayer layer];
++
++  RefPtr<NativeLayerRootCA> root = CreateForCALayer(context.layer);
++  root->mHostedContext = [context retain];
++  root->SetBackingScale(aBackingScale);
++  return root.forget();
++}
++
++CFTypeRefPtr<IOSurfaceRef> NativeLayerRootCA::Snapshot(
++    const gfx::IntSize& aSize, float aScale) {
++  float scale;
++  {
++    MutexAutoLock lock(mMutex);
++    scale = mBackingScale * aScale;
++  }
++
++  RefPtr<MacIOSurface> surface = MacIOSurface::CreateIOSurface(
++      aSize.width, aSize.height, MacIOSurface::AllowAlpha::No);
++  if (!surface) {
++    return nullptr;
++  }
++
++  @autoreleasepool {
++    static id<MTLCommandQueue> queue =
++        [[MTLCreateSystemDefaultDevice() autorelease] newCommandQueue];
++    id<MTLDevice> device = queue.device;
++    MTLTextureDescriptor* descriptor = [MTLTextureDescriptor
++        texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
++                                     width:aSize.width
++                                    height:aSize.height
++                                 mipmapped:NO];
++    descriptor.usage = MTLTextureUsageRenderTarget;
++    id<MTLTexture> texture =
++        [[device newTextureWithDescriptor:descriptor
++                                iosurface:surface->GetIOSurfaceRef().get()
++                                    plane:0] autorelease];
++    CARenderer* renderer = [CARenderer
++        rendererWithMTLTexture:texture
++                       options:@{kCARendererMetalCommandQueue : queue}];
++
++    CGRect bounds = CGRectMake(0, 0, aSize.width, aSize.height);
++    CALayer* layer = [CALayer layer];
++    CALayer* contentLayer = [CALayer layer];
++    {
++      AutoCATransaction transaction;
++      layer.anchorPoint = CGPointZero;
++      layer.bounds = bounds;
++      layer.geometryFlipped = YES;
++      contentLayer.transform = CATransform3DMakeScale(scale, scale, 1);
++      [layer addSublayer:contentLayer];
++      renderer.layer = layer;
++      renderer.bounds = bounds;
++    }
++    CommitOffscreen(contentLayer);
++
++    [renderer beginFrameAtTime:CACurrentMediaTime() timeStamp:nullptr];
++    [renderer addUpdateRect:bounds];
++    [renderer render];
++    [renderer endFrame];
++
++    id<MTLCommandBuffer> commandBuffer = [queue commandBuffer];
++    [commandBuffer commit];
++    [commandBuffer waitUntilCompleted];
++  }
++
++  return surface->GetIOSurfaceRef();
++}
++
++void NativeLayerRootCA::SetRemoteContextId(uint32_t aContextId) {
++  MutexAutoLock lock(mMutex);
++  mRemoteContextId = aContextId;
++  SetMutatedLayerStructure();
++}
++#endif
++
+ NativeLayerRootCA::NativeLayerRootCA(CALayer* aLayer)
+     : mMutex("NativeLayerRootCA"), mOnscreenRootCALayer([aLayer retain]) {}
+ 
+@@ -166,6 +272,10 @@ static void EmitTelemetryForVideoLowPower(VideoLowPowerType aVideoLowPower) {
+ 
+   [mOnscreenRootCALayer release];
+   [mOffscreenRootCALayer release];
++#ifdef MOZ_WIDGET_UIKIT
++  [mHostedContext release];
++  [mRemoteContextHost release];
++#endif
+ }
+ 
+ already_AddRefed<NativeLayer> NativeLayerRootCA::CreateLayer(
+@@ -249,6 +359,15 @@ static void EmitTelemetryForVideoLowPower(VideoLowPowerType aVideoLowPower) {
+   }
+ }
+ 
++#ifdef MOZ_WIDGET_UIKIT
++void NativeLayerRootCA::RetainLayerUntilNextScreenCommit(NativeLayer* aLayer) {
++  MutexAutoLock lock(mMutex);
++  RefPtr<NativeLayerCA> layerCA = aLayer->AsNativeLayerCA();
++  MOZ_RELEASE_ASSERT(layerCA);
++  mLayersRetainedUntilNextScreenCommit.AppendElement(std::move(layerCA));
++}
++#endif
++
+ void NativeLayerRootCA::SetBackingScale(float aBackingScale) {
+   MutexAutoLock lock(mMutex);
+ 
+@@ -280,18 +399,45 @@ static void EmitTelemetryForVideoLowPower(VideoLowPowerType aVideoLowPower) {
+ }
+ 
+ bool NativeLayerRootCA::CommitToScreen() {
++#ifdef MOZ_WIDGET_UIKIT
++  Maybe<AutoCATransaction> transaction;
++  ReleasableMutexAutoLock layerUpdateLock(mLayerUpdateMutex);
++#endif
++
+   MutexAutoLock lock(mMutex);
+ 
++#ifdef MOZ_WIDGET_UIKIT
++  if (NS_IsMainThread()) {
++    mMainThreadCommitScheduled = false;
++  } else if (!mHostedContext) {
++    if (!mMainThreadCommitScheduled) {
++      mMainThreadCommitScheduled = true;
++      NS_DispatchToMainThread(
++          NewRunnableMethod("NativeLayerRootCA::CommitToScreen", this,
++                            &NativeLayerRootCA::CommitToScreen));
++    }
++    return false;
++  }
++#endif
++
+   if (!NS_IsMainThread() && mOffMainThreadCommitsSuspended) {
+     mCommitPending = true;
+     return false;
+   }
+ 
++#ifdef MOZ_WIDGET_UIKIT
++  transaction.emplace();
++#endif
++
+   CommitRepresentation(WhichRepresentation::ONSCREEN, mOnscreenRootCALayer,
+                        mSublayers, mMutatedOnscreenLayerStructure,
+                        mWindowIsFullscreen);
+   mMutatedOnscreenLayerStructure = false;
+ 
++#ifdef MOZ_WIDGET_UIKIT
++  mLayersRetainedUntilNextScreenCommit.Clear();
++#endif
++
+   mCommitPending = false;
+ 
+   if (StaticPrefs::gfx_webrender_debug_dump_native_layer_tree_to_file()) {
+@@ -325,6 +471,24 @@ static void EmitTelemetryForVideoLowPower(VideoLowPowerType aVideoLowPower) {
+     EmitTelemetryForVideoLowPower(videoLowPower);
+   }
+ 
++#ifdef MOZ_WIDGET_UIKIT
++  if (mOnscreenCommitData) {
++    auto data = mOnscreenCommitData.extract();
++    auto fence = std::move(mOnscreenCommitFence);
++    auto callback = mOnscreenCommitCallback;
++    MutexAutoUnlock unlock(mMutex);
++    layerUpdateLock.Unlock();
++    if (callback) {
++      MOZ_ASSERT(NS_IsMainThread() || mHostedContext);
++      if (mHostedContext) {
++        fence.reset([mHostedContext createFencePort]);
++        transaction.reset();
++      }
++      callback(std::move(data), std::move(fence));
++    }
++  }
++#endif
++
+   return true;
+ }
+ 
+@@ -365,6 +529,23 @@ static void EmitTelemetryForVideoLowPower(VideoLowPowerType aVideoLowPower) {
+   mMutatedOffscreenLayerStructure = false;
+ }
+ 
++#ifdef MOZ_WIDGET_UIKIT
++void NativeLayerRootCA::SetOnscreenCommitData(mozilla::ipc::ByteBuf&& aData,
++                                              UniqueMachSendRight&& aFence) {
++  MutexAutoLock lock(mMutex);
++  mOnscreenCommitData = Some(std::move(aData));
++  mOnscreenCommitFence = std::move(aFence);
++}
++
++void NativeLayerRootCA::SetOnscreenCommitCallback(
++    std::function<void(mozilla::ipc::ByteBuf&&, UniqueMachSendRight&&)>
++        aCallback) {
++  MOZ_ASSERT(NS_IsMainThread() || mHostedContext);
++  MutexAutoLock lock(mMutex);
++  mOnscreenCommitCallback = std::move(aCallback);
++}
++#endif
++
+ void NativeLayerRootCA::SetMutatedLayerStructure() {
+   mMutatedOnscreenLayerStructure = true;
+   mMutatedOffscreenLayerStructure = true;
+@@ -430,9 +611,40 @@ static void EmitTelemetryForVideoLowPower(VideoLowPowerType aVideoLowPower) {
+     }
+   }
+ 
++#ifdef MOZ_WIDGET_UIKIT
++  if (aRepresentation == WhichRepresentation::ONSCREEN) {
++    if (mRemoteContextHost.contextId != mRemoteContextId) {
++      [mRemoteContextHost release];
++      mRemoteContextHost = nil;
++    }
++
++    if (mRemoteContextId && !mRemoteContextHost) {
++      mRemoteContextHost = [[CALayerHost alloc] init];
++      mRemoteContextHost.contextId = mRemoteContextId;
++    }
++
++    if (mRemoteContextHost) {
++      [sublayers addObject:mRemoteContextHost];
++    }
++  }
++#endif
++
+   if (mustRebuild) {
+     aRootCALayer.sublayers = sublayers;
+   }
++
++#ifdef MOZ_WIDGET_UIKIT
++  if (aRepresentation == WhichRepresentation::ONSCREEN) {
++    // HandleLayerDestroyed() removes the layer from mKnownLayers before
++    // CommitToScreen() updates the CALayer tree. The retained NativeLayerCA
++    // gives this commit access to the removed layer so it can set
++    // mContentCALayer.contents to nil.
++    for (const auto& layer : mLayersRetainedUntilNextScreenCommit) {
++      MOZ_ASSERT(!aSublayers.Contains(layer));
++      layer->ClearOnscreenSurfaceContents();
++    }
++  }
++#endif
+ }
+ 
+ SnapshotterCADelegate::~SnapshotterCADelegate() = default;
+@@ -1533,6 +1745,14 @@ CGColorRef CGColorCreateForDeviceColor(const gfx::DeviceColor& aColor) {
+   return updateSucceeded;
+ }
+ 
++#ifdef MOZ_WIDGET_UIKIT
++void NativeLayerCA::ClearOnscreenSurfaceContents() {
++  MutexAutoLock lock(mMutex);
++  GetRepresentation(WhichRepresentation::ONSCREEN).mContentCALayer.contents =
++      nil;
++}
++#endif
++
+ CALayer* NativeLayerCA::UnderlyingCALayer(WhichRepresentation aRepresentation) {
+   MutexAutoLock lock(mMutex);
+   return GetRepresentation(aRepresentation).UnderlyingCALayer();
+@@ -1545,7 +1765,8 @@ CGColorRef CGColorCreateForDeviceColor(const gfx::DeviceColor& aColor) {
+   AVSampleBufferDisplayLayer* videoLayer =
+       (AVSampleBufferDisplayLayer*)mContentCALayer;
+ 
+-  if (@available(macOS 11.0, iOS 14.0, *)) {
++  if ([videoLayer
++          respondsToSelector:@selector(requiresFlushToResumeDecoding)]) {
+     if (videoLayer.requiresFlushToResumeDecoding) {
+       [videoLayer flush];
+     }
+@@ -1651,6 +1872,11 @@ CGColorRef CGColorCreateForDeviceColor(const gfx::DeviceColor& aColor) {
+   if (osValue != noErr) {
+     MOZ_ASSERT(sampleBuffer == nullptr,
+                "Failed call shouldn't allocate memory.");
++    // A reconstructed IOSurface can transiently fail format validation. The
++    // next surface remains usable by the same display layer.
++    if (osValue == kCMSampleBufferError_InvalidMediaFormat) {
++      return true;
++    }
+ #ifdef NIGHTLY_BUILD
+     if (StaticPrefs::gfx_core_animation_specialize_video_log()) {
+       NSLog(@"VIDEO_LOG: EnqueueSurface failed on allocating sample buffer.");

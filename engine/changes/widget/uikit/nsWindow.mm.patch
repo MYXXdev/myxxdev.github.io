@@ -1,0 +1,2199 @@
+diff --git a/widget/uikit/nsWindow.mm b/widget/uikit/nsWindow.mm
+index c1c4c3deb341..52d5b0d36ae6 100644
+--- a/widget/uikit/nsWindow.mm
++++ b/widget/uikit/nsWindow.mm
+@@ -11,12 +11,16 @@
+ #import <UIKit/UITapGestureRecognizer.h>
+ #import <UIKit/UITouch.h>
+ #import <UIKit/UIView.h>
+-#import <UIKit/UIViewController.h>
+ #import <UIKit/UIWindow.h>
+ 
++#include <algorithm>
++
+ #include "ScreenHelperUIKit.h"
+ #include "nsAppShell.h"
+ #include "nsIAppWindow.h"
++#include "nsIChannel.h"
++#include "nsIDocShellTreeOwner.h"
++#include "nsIURI.h"
+ #include "nsIWindowWatcher.h"
+ #include "nsWindow.h"
+ #ifdef ACCESSIBILITY
+@@ -24,16 +28,28 @@
+ #  include "nsAccessibilityService.h"
+ #endif
+ 
++#include "nsComponentManagerUtils.h"
+ #include "nsGfxCIID.h"
++#include "nsLookAndFeel.h"
+ #include "nsWidgetsCID.h"
+ 
++#include "GeckoEditableSupport.h"
++#include "GeckoPencilSupport.h"
++#include "GeckoPointerSupport.h"
++#include "GeckoTouchSupport.h"
++#include "GeckoVideoFullscreenSupport.h"
++#include "GeckoViewPrintSupport.h"
++#include "InputData.h"
+ #include "TextInputHandler.h"
++#include "UIKitContentController.h"
+ #include "UIKitUtils.h"
++#include "UnitTransforms.h"
+ #include "gfxContext.h"
+ #include "gfxImageSurface.h"
+ #include "gfxPlatform.h"
+ #include "gfxQuartzSurface.h"
+ #include "gfxUtils.h"
++#include "nsIFrame.h"
+ #include "nsObjCExceptions.h"
+ #include "nsQueryObject.h"
+ #include "nsRegion.h"
+@@ -42,40 +58,42 @@
+ #include "mozilla/BasicEvents.h"
+ #include "mozilla/EventForwards.h"
+ #include "mozilla/MacStringHelpers.h"
++#include "mozilla/Monitor.h"
++#include "mozilla/PresShell.h"
+ #include "mozilla/ProfilerLabels.h"
++#include "mozilla/StaticPrefs_widget.h"
++#include "mozilla/SwipeTracker.h"
+ #include "mozilla/TouchEvents.h"
+-#include "mozilla/dom/MouseEventBinding.h"
++#include "mozilla/dom/CanonicalBrowsingContext.h"
++#include "mozilla/dom/WindowGlobalParent.h"
++#include "mozilla/gfx/GPUProcessManager.h"
+ #include "mozilla/gfx/Logging.h"
++#include "mozilla/layers/APZBridge.h"
++#include "mozilla/layers/CompositorScrollUpdate.h"
++#include "mozilla/layers/CompositorSession.h"
++#include "mozilla/layers/CompositorThread.h"
++#include "mozilla/layers/IAPZCTreeManager.h"
+ #include "mozilla/layers/NativeLayerCA.h"
++#include "mozilla/layers/NativeLayerRootRemoteMacParent.h"
++#include "mozilla/layers/PNativeLayerRemote.h"
++#include "mozilla/layers/WebRenderLayerManager.h"
+ #include "mozilla/widget/GeckoViewSupport.h"
++#include "mozilla/widget/PlatformWidgetTypes.h"
++#include "mozilla/widget/UIKitCompositorWidget.h"
+ #ifdef ACCESSIBILITY
+ #  include "mozilla/a11y/MUIRootAccessibleProtocol.h"
+ #endif
+ 
++@interface UIKeyboard : UIView
+++ (BOOL)isInHardwareKeyboardMode;
++@end
++
++extern "C" CGImageRef UICreateCGImageFromIOSurface(IOSurfaceRef aSurface);
++
+ using namespace mozilla;
+ using namespace mozilla::gfx;
+ using namespace mozilla::layers;
+ using namespace mozilla::widget;
+-using mozilla::dom::Touch;
+-using mozilla::widget::UIKitUtils;
+-
+-#define ALOG(args...)    \
+-  fprintf(stderr, args); \
+-  fprintf(stderr, "\n")
+-
+-static LayoutDeviceIntPoint UIKitPointsToDevPixels(CGPoint aPoint,
+-                                                   CGFloat aBackingScale) {
+-  return LayoutDeviceIntPoint(NSToIntRound(aPoint.x * aBackingScale),
+-                              NSToIntRound(aPoint.y * aBackingScale));
+-}
+-
+-static CGRect DevPixelsToUIKitPoints(const LayoutDeviceIntRect& aRect,
+-                                     CGFloat aBackingScale) {
+-  return CGRectMake((CGFloat)aRect.x / aBackingScale,
+-                    (CGFloat)aRect.y / aBackingScale,
+-                    (CGFloat)aRect.width / aBackingScale,
+-                    (CGFloat)aRect.height / aBackingScale);
+-}
+ 
+ // Used to retain a Cocoa object for the remainder of a method's execution.
+ class nsAutoRetainUIKitObject {
+@@ -88,19 +106,24 @@ static CGRect DevPixelsToUIKitPoints(const LayoutDeviceIntRect& aRect,
+ };
+ 
+ #ifdef ACCESSIBILITY
+-@interface ChildView : UIView <UIKeyInput, MUIRootAccessibleProtocol> {
++@interface ChildView : UIView <MUIRootAccessibleProtocol> {
+ #else
+-@interface ChildView : UIView <UIKeyInput> {
++@interface ChildView : UIView {
+ #endif
+  @public
+   nsWindow* mGeckoChild;  // weak ref
+   BOOL mWaitingForPaint;
+-  NSMapTable<UITouch*, NSNumber*>* mTouches;
+-  int mNextTouchID;
++  GeckoEditableState mEditable;
++  GeckoPencilSupport* mPencilSupport;
++  GeckoPointerSupport* mPointerSupport;
++  GeckoTouchSupport* mTouchSupport;
+ 
+   // The CALayer that wraps Gecko's rendered contents. It's a sublayer of
+-  // mPixelHostingView's backing layer. Always non-null.
+-  CALayer* mRootCALayer;  // [STRONG]
++  // mContentClipLayer. Always non-null.
++  CALayer* mRootCALayer;       // [STRONG]
++  CALayer* mContentClipLayer;  // [STRONG]
++  CGPoint mContentTranslation;
++  CGFloat mContentClipTop;
+ 
+   // Whether we're inside updateRootCALayer at the moment.
+   BOOL mIsUpdatingLayer;
+@@ -111,27 +134,25 @@ - (id)initWithFrame:(CGRect)inFrame geckoChild:(nsWindow*)inChild;
+ - (void)widgetDestroyed;
+ // Tear down this ChildView
+ - (void)delayedTearDown;
+-- (void)sendMouseEvent:(EventMessage)aType
+-                 point:(LayoutDeviceIntPoint)aPoint
+-                widget:(nsWindow*)aWindow;
+-- (void)handleTap:(UITapGestureRecognizer*)sender;
+-- (BOOL)isUsingMainThreadOpenGL;
+-- (void)drawUsingOpenGL;
+-- (void)drawUsingOpenGLCallback;
+-- (void)sendTouchEvent:(EventMessage)aType
+-               touches:(NSSet*)aTouches
+-                widget:(nsWindow*)aWindow;
+-// Event handling (UIResponder)
+-- (void)touchesBegan:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event;
+-- (void)touchesCancelled:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event;
+-- (void)touchesEnded:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event;
+-- (void)touchesMoved:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event;
++- (void)setInteractionDelegate:(id<GeckoViewInteractionDelegate>)delegate;
++- (void)setKeyCommandDelegate:(id<GeckoViewKeyCommandDelegate>)delegate;
+ // Reacts to the view being resized.
+ - (void)layoutSubviews;
++- (void)setContentScaleFactor:(CGFloat)contentScaleFactor;
++- (void)updateSafeAreaInsets;
++- (void)safeAreaInsetsDidChange;
++- (void)traitCollectionDidChange:(UITraitCollection*)previousTraitCollection;
+ 
++- (BOOL)isUsingMainThreadOpenGL;
++- (void)drawUsingOpenGL;
++- (void)drawUsingOpenGLCallback;
+ - (void)markLayerForDisplay;
+ - (CALayer*)rootCALayer;
+ - (void)updateRootCALayer;
++- (void)setContentTranslation:(CGPoint)translation clipTop:(CGFloat)clipTop;
++- (CGPoint)contentTranslation;
++- (mozilla::LayoutDeviceIntPoint)geckoPointForViewPoint:(CGPoint)aPoint;
++- (void)updateContentClipLayer;
+ 
+ - (void)activateWindow:(NSNotification*)notification;
+ - (void)deactivateWindow:(NSNotification*)notification;
+@@ -156,32 +177,60 @@ - (UIAccessibilityContainerType)accessibilityContainerType;
+ 
+ @end
+ 
++@interface ChildView (Shared)
++- (void)setupTextInput;
++- (void)teardownTextInput;
++- (void)updateTextInteractions;
++- (void)updateSelectionActivation;
++- (void)asyncScrollStateChanged:(BOOL)aScrolling;
++- (void)scheduleResponderBlur;
++- (void)cancelResponderBlur;
++- (void)updateEditMenu;
++- (void)dismissSoftwareKeyboard;
++- (void)refreshCompositorSelection;
++@end
++
++@interface ChildView (PasswordAutofill)
++- (void)setupAutofill;
++@end
++
+ @implementation ChildView
++
++// MARK: - Lifecycle
++
+ - (id)initWithFrame:(CGRect)inFrame geckoChild:(nsWindow*)inChild {
+   self.multipleTouchEnabled = YES;
+   if ((self = [super initWithFrame:inFrame])) {
+     mGeckoChild = inChild;
+ 
++    self.backgroundColor = [UIColor clearColor];
++
++    mContentClipLayer = [[CALayer layer] retain];
++    mContentClipLayer.anchorPoint = CGPointZero;
++    [[self layer] addSublayer:mContentClipLayer];
++
+     mRootCALayer = [[CALayer layer] retain];
+     mRootCALayer.position = CGPointZero;
+     mRootCALayer.bounds = CGRectZero;
+     mRootCALayer.anchorPoint = CGPointZero;
+     mRootCALayer.contentsGravity = kCAGravityTopLeft;
+-    [[self layer] addSublayer:mRootCALayer];
++    [mContentClipLayer addSublayer:mRootCALayer];
+   }
+-  ALOG("[ChildView[%p] initWithFrame:] (mGeckoChild = %p)", (void*)self,
+-       (void*)mGeckoChild);
+-  self.opaque = YES;
++  self.opaque = NO;
+   self.alpha = 1.0;
+ 
+-  UITapGestureRecognizer* tapRecognizer =
+-      [[UITapGestureRecognizer alloc] initWithTarget:self
+-                                              action:@selector(handleTap:)];
+-  tapRecognizer.numberOfTapsRequired = 1;
+-  [self addGestureRecognizer:tapRecognizer];
+-
+-  mTouches = [[NSMapTable alloc] init];
+-  mNextTouchID = 0;
++  mPointerSupport = [[GeckoPointerSupport alloc] initWithView:self
++                                                   geckoChild:inChild];
++  mPencilSupport = [[GeckoPencilSupport alloc] initWithView:self
++                                                 geckoChild:inChild];
++  mTouchSupport = [[GeckoTouchSupport alloc] initWithView:self
++                                               geckoChild:inChild
++                                           pointerSupport:mPointerSupport
++                                            pencilSupport:mPencilSupport];
++  [self setupTextInput];
++  [mPointerSupport requireTextInteractionsToFail:@[
++    mEditable.mEditableTextInteraction, mEditable.mReadOnlyTextInteraction
++  ]];
+ 
+   // This is managed with weak references by the notification center so that we
+   // do not need to call removeObserver.
+@@ -201,19 +250,40 @@ - (id)initWithFrame:(CGRect)inFrame geckoChild:(nsWindow*)inChild {
+ }
+ 
+ - (void)widgetDestroyed {
++  [mPencilSupport widgetDestroyed];
++  [mPointerSupport widgetDestroyed];
++  [mTouchSupport widgetDestroyed];
++  [self teardownTextInput];
+   mGeckoChild = nullptr;
+-  [mTouches release];
++  [NSObject cancelPreviousPerformRequestsWithTarget:self];
++}
++
++- (void)setInteractionDelegate:(id<GeckoViewInteractionDelegate>)delegate {
++  [mPointerSupport setInteractionDelegate:delegate];
++  [mTouchSupport setInteractionDelegate:delegate];
++}
++
++- (void)setKeyCommandDelegate:(id<GeckoViewKeyCommandDelegate>)delegate {
++  if (mGeckoChild) {
++    if (TextInputHandler* handler = mGeckoChild->GetTextInputHandler()) {
++      handler->SetKeyCommandDelegate(delegate);
++    }
++  }
+ }
+ 
+ - (void)delayedTearDown {
+   [self removeFromSuperview];
++  [mTouchSupport release];
++  mTouchSupport = nil;
++  [mPencilSupport release];
++  mPencilSupport = nil;
++  [mPointerSupport release];
++  mPointerSupport = nil;
+   [self release];
+ }
+ 
+ - (void)activateWindow:(NSNotification*)notification {
+-  ALOG("[[ChildView[%p] activateWindow]", (void*)self);
+-
+-  if (!mGeckoChild) {
++  if (!mGeckoChild || notification.object != self.window) {
+     return;
+   }
+ 
+@@ -223,142 +293,188 @@ - (void)activateWindow:(NSNotification*)notification {
+ }
+ 
+ - (void)deactivateWindow:(NSNotification*)notification {
+-  ALOG("[[ChildView[%p] deactivateWindow]", (void*)self);
+-
+-  if (!mGeckoChild) {
++  if (!mGeckoChild || notification.object != self.window) {
+     return;
+   }
+ 
++  [mPointerSupport releasePointerButtons];
++  if (TextInputHandler* handler = mGeckoChild->GetTextInputHandler()) {
++    handler->ReleasePhysicalKeys();
++  }
+   if (nsIWidgetListener* listener = mGeckoChild->GetWidgetListener()) {
+     listener->WindowDeactivated();
+   }
+ }
+ 
+-- (void)sendMouseEvent:(EventMessage)aType
+-                 point:(LayoutDeviceIntPoint)aPoint
+-                widget:(nsWindow*)aWindow {
+-  MOZ_DIAGNOSTIC_ASSERT(
+-      aType != eContextMenu,
+-      "eContextMenu event may need to be dispatched as WidgetPointerEvent");
+-  WidgetMouseEvent event(true, aType, aWindow, WidgetMouseEvent::eReal);
+-
+-  event.mRefPoint = aPoint;
+-  event.mClickCount = 1;
+-  event.mButton = MouseButton::ePrimary;
+-  event.mInputSource = mozilla::dom::MouseEvent_Binding::MOZ_SOURCE_UNKNOWN;
+-
+-  aWindow->DispatchEvent(&event);
+-}
+-
+-- (void)handleTap:(UITapGestureRecognizer*)sender {
+-  if (sender.state == UIGestureRecognizerStateEnded) {
+-    ALOG("[ChildView[%p] handleTap]", self);
+-    LayoutDeviceIntPoint lp = UIKitPointsToDevPixels(
+-        [sender locationInView:self], [self contentScaleFactor]);
+-    [self sendMouseEvent:eMouseMove point:lp widget:mGeckoChild];
+-    [self sendMouseEvent:eMouseDown point:lp widget:mGeckoChild];
+-    [self sendMouseEvent:eMouseUp point:lp widget:mGeckoChild];
+-  }
+-}
+-
+-- (void)sendTouchEvent:(EventMessage)aType
+-               touches:(NSSet*)aTouches
+-                widget:(nsWindow*)aWindow {
+-  WidgetTouchEvent event(true, aType, aWindow);
+-  // XXX: I think nativeEvent.timestamp * 1000 is probably usable here but
+-  // I don't care that much right now.
+-  event.mTouches.SetCapacity(aTouches.count);
+-  for (UITouch* touch in aTouches) {
+-    LayoutDeviceIntPoint loc = UIKitPointsToDevPixels(
+-        [touch locationInView:self], [self contentScaleFactor]);
+-    LayoutDeviceIntPoint radius = UIKitPointsToDevPixels(
+-        CGPointMake([touch majorRadius], [touch majorRadius]),
+-        [self contentScaleFactor]);
+-    NSNumber* value = [mTouches objectForKey:touch];
+-    if (value == nil) {
+-      // This shouldn't happen.
+-      NS_ASSERTION(false, "Got a touch that we didn't know about");
+-      continue;
+-    }
+-    int id = [value intValue];
+-    auto t = MakeRefPtr<Touch>(id, loc, radius, 0.0f, 1.0f);
+-    event.mRefPoint = loc;
+-    event.mTouches.AppendElement(t);
+-  }
+-  aWindow->DispatchInputEvent(&event);
+-}
++// MARK: - Window and layout
+ 
+-- (void)touchesBegan:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event {
+-  ALOG("[ChildView[%p] touchesBegan", self);
+-  if (!mGeckoChild) return;
++- (void)didMoveToWindow {
++  [super didMoveToWindow];
+ 
+-  for (UITouch* touch : touches) {
+-    [mTouches setObject:[NSNumber numberWithInt:mNextTouchID] forKey:touch];
+-    mNextTouchID++;
++  if (!mGeckoChild) {
++    return;
+   }
+-  [self sendTouchEvent:eTouchStart
+-               touches:[event allTouches]
+-                widget:mGeckoChild];
+-}
+ 
+-- (void)touchesCancelled:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event {
+-  ALOG("[ChildView[%p] touchesCancelled", self);
+-  [self sendTouchEvent:eTouchCancel touches:touches widget:mGeckoChild];
+-  for (UITouch* touch : touches) {
+-    [mTouches removeObjectForKey:touch];
++  // Ensure a detached ChildView does not keep stale responder state
++  // while we mirror activation on ChildView attach/detach transitions.
++  if (![self window] && [self isFirstResponder]) {
++    [self resignFirstResponder];
+   }
+-  if (mTouches.count == 0) {
+-    mNextTouchID = 0;
++  if (![self window]) {
++    [mPointerSupport releasePointerButtons];
++    if (TextInputHandler* handler = mGeckoChild->GetTextInputHandler()) {
++      handler->ReleasePhysicalKeys();
++    }
+   }
+-}
+-
+-- (void)touchesEnded:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event {
+-  ALOG("[ChildView[%p] touchesEnded", self);
+-  if (!mGeckoChild) return;
+ 
+-  [self sendTouchEvent:eTouchEnd touches:touches widget:mGeckoChild];
+-  for (UITouch* touch : touches) {
+-    [mTouches removeObjectForKey:touch];
++  if ([self window]) {
++    nsLookAndFeel::SetSystemUsesDarkTheme(
++        self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
++    [self updateSafeAreaInsets];
++    [[NSNotificationCenter defaultCenter]
++        postNotificationName:@"GeckoView.DidMoveToWindow"
++                      object:self];
+   }
+-  if (mTouches.count == 0) {
+-    mNextTouchID = 0;
++
++  if ([self window] && [self window].isKeyWindow && !self.hidden) {
++    mGeckoChild->NotifyWindowActivationState(true);
++  } else if (![self window]) {
++    mGeckoChild->NotifyWindowActivationState(false);
+   }
+ }
+ 
+-- (void)touchesMoved:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event {
+-  ALOG("[ChildView[%p] touchesMoved", self);
+-  if (!mGeckoChild) return;
++- (void)traitCollectionDidChange:(UITraitCollection*)previousTraitCollection {
++  [super traitCollectionDidChange:previousTraitCollection];
++
++  self.backgroundColor = [UIColor clearColor];
++
++  if (previousTraitCollection &&
++      self.traitCollection.userInterfaceStyle ==
++          previousTraitCollection.userInterfaceStyle) {
++    return;
++  }
+ 
+-  [self sendTouchEvent:eTouchMove
+-               touches:[event allTouches]
+-                widget:mGeckoChild];
++  nsLookAndFeel::SetSystemUsesDarkTheme(
++      self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
+ }
+ 
+ - (void)layoutSubviews {
+-  ALOG("[ChildView[%p] layoutSubviews", self);
++  [self updateContentClipLayer];
++
+   if (!mGeckoChild ||
+       mGeckoChild->GetWindowType() != nsIWidget::WindowType::TopLevel) {
+     return;
+   }
+ 
+   CGFloat scaleFactor = [self contentScaleFactor];
+-  mGeckoChild->DoResize(self.frame.origin.x * scaleFactor,
+-                        self.frame.origin.y * scaleFactor,
+-                        self.frame.size.width * scaleFactor,
+-                        self.frame.size.height * scaleFactor, false);
++  const LayoutDeviceIntRect bounds(
++      UIKitPointsToDevPixels(self.frame.origin, scaleFactor),
++      LayoutDeviceIntSize(NSToIntRound(self.frame.size.width * scaleFactor),
++                          NSToIntRound(self.frame.size.height * scaleFactor)));
++  if (mGeckoChild->GetBounds() == bounds) {
++    return;
++  }
++
++  // Don't set new bounds on selection events since they also trigger layout
++  // change event
++  mGeckoChild->DoResize(bounds.x, bounds.y, bounds.width, bounds.height, false);
++  [self updateSafeAreaInsets];
++}
++
++- (void)setContentScaleFactor:(CGFloat)contentScaleFactor {
++  [super setContentScaleFactor:contentScaleFactor];
++
++  if (mGeckoChild) {
++    mGeckoChild->BackingScaleFactorChanged();
++  }
++}
++
++- (void)updateSafeAreaInsets {
++  UIWindow* window = self.window;
++  if (!mGeckoChild || !window || !window.screen) {
++    return;
++  }
++
++  UIScreen* screen = window.screen;
++  id<UICoordinateSpace> screenCoordinateSpace = screen.coordinateSpace;
++  CGRect safeAreaRect = [screenCoordinateSpace
++              convertRect:UIEdgeInsetsInsetRect(window.bounds,
++                                                window.safeAreaInsets)
++      fromCoordinateSpace:window];
++  CGRect screenRect = screenCoordinateSpace.bounds;
++  const CGFloat scaleFactor = screen.scale;
++
++  LayoutDeviceIntMargin safeAreaInsets(
++      NSToIntRound(
++          MAX(0.0, CGRectGetMinY(safeAreaRect) - CGRectGetMinY(screenRect)) *
++          scaleFactor),
++      NSToIntRound(
++          MAX(0.0, CGRectGetMaxX(screenRect) - CGRectGetMaxX(safeAreaRect)) *
++          scaleFactor),
++      NSToIntRound(
++          MAX(0.0, CGRectGetMaxY(screenRect) - CGRectGetMaxY(safeAreaRect)) *
++          scaleFactor),
++      NSToIntRound(
++          MAX(0.0, CGRectGetMinX(safeAreaRect) - CGRectGetMinX(screenRect)) *
++          scaleFactor));
++
++  // On Safari, this is already inset by the chrome,
++  // so setting this to != 0 cause the content to shift
++  // up and just looking weird?
++  safeAreaInsets.bottom = 0;
++
++  mGeckoChild->UpdateSafeAreaInsets(safeAreaInsets);
++}
++
++- (void)safeAreaInsetsDidChange {
++  [super safeAreaInsetsDidChange];
++  [self updateSafeAreaInsets];
++  if (mGeckoChild) {
++    mGeckoChild->UpdateFixedLayerMargins();
++  }
+ }
+ 
++// MARK: - First responder
++
+ - (BOOL)canBecomeFirstResponder {
+   if (!mGeckoChild) {
+     return NO;
+   }
+ 
+-  if (mGeckoChild->IsVirtualKeyboardDisabled()) {
+-    return NO;
++  for (UIView* view = self; view; view = view.superview) {
++    if (view.hidden) {
++      return NO;
++    }
+   }
++
+   return YES;
+ }
+ 
++- (BOOL)becomeFirstResponder {
++  BOOL didBecomeFirstResponder = [super becomeFirstResponder];
++  if (didBecomeFirstResponder) {
++    [self updateSelectionActivation];
++  }
++  return didBecomeFirstResponder;
++}
++
++- (BOOL)resignFirstResponder {
++  BOOL didResignFirstResponder = [super resignFirstResponder];
++  if (didResignFirstResponder) {
++    [self updateSelectionActivation];
++
++    if (mGeckoChild) {
++      if (TextInputHandler* handler = mGeckoChild->GetTextInputHandler()) {
++        handler->ReleasePhysicalKeys();
++      }
++    }
++    [self updateEditMenu];
++  }
++  return didResignFirstResponder;
++}
++
++// MARK: - Rendering
++
+ - (void)setNeedsDisplayInRect:(CGRect)aRect {
+   if ([self isUsingMainThreadOpenGL]) {
+     // Draw without calling drawRect. This prevent us from
+@@ -399,6 +515,36 @@ - (CALayer*)rootCALayer {
+   return mRootCALayer;
+ }
+ 
++- (void)setContentTranslation:(CGPoint)translation clipTop:(CGFloat)clipTop {
++  mContentTranslation = translation;
++  mContentClipTop = clipTop;
++  [self updateContentClipLayer];
++  [self refreshCompositorSelection];
++}
++
++- (CGPoint)contentTranslation {
++  return mContentTranslation;
++}
++
++- (LayoutDeviceIntPoint)geckoPointForViewPoint:(CGPoint)aPoint {
++  return UIKitPointsToDevPixels(CGPointMake(aPoint.x - mContentTranslation.x,
++                                            aPoint.y - mContentTranslation.y),
++                                self.contentScaleFactor);
++}
++
++- (void)updateContentClipLayer {
++  [CATransaction begin];
++  [CATransaction setDisableActions:YES];
++  const CGSize size = self.bounds.size;
++  mContentClipLayer.masksToBounds =
++      !CGPointEqualToPoint(mContentTranslation, CGPointZero);
++  mContentClipLayer.frame =
++      CGRectMake(mContentTranslation.x, mContentClipTop + mContentTranslation.y,
++                 size.width, size.height - mContentClipTop);
++  mRootCALayer.position = CGPointMake(0, -mContentClipTop);
++  [CATransaction commit];
++}
++
+ - (BOOL)isUsingMainThreadOpenGL {
+   if (!mGeckoChild || ![self window]) return NO;
+ 
+@@ -406,7 +552,6 @@ - (BOOL)isUsingMainThreadOpenGL {
+ }
+ 
+ - (void)drawUsingOpenGL {
+-  ALOG("drawUsingOpenGL");
+   AUTO_PROFILER_LABEL("ChildView::drawUsingOpenGL", OTHER);
+ 
+   if (!mGeckoChild->IsVisible()) return;
+@@ -550,85 +695,7 @@ - (void)updateLayer {
+   [(ChildView*)[self superview] updateRootCALayer];
+ }
+ 
+-// UIKeyInput
+-
+-- (void)insertText:(NSString*)text {
+-  if (!mGeckoChild || mGeckoChild->Destroyed()) {
+-    return;
+-  }
+-  widget::TextInputHandler* textInputHandler =
+-      mGeckoChild->GetTextInputHandler();
+-  if (!textInputHandler) {
+-    return;
+-  }
+-  textInputHandler->InsertText(text);
+-}
+-
+-- (void)deleteBackward {
+-  if (!mGeckoChild || mGeckoChild->Destroyed()) {
+-    return;
+-  }
+-  widget::TextInputHandler* textInputHandler =
+-      mGeckoChild->GetTextInputHandler();
+-  if (!textInputHandler) {
+-    return;
+-  }
+-  textInputHandler->HandleCommand(Command::DeleteCharBackward);
+-}
+-
+-- (BOOL)hasText {
+-  if (!mGeckoChild || mGeckoChild->Destroyed()) {
+-    return NO;
+-  }
+-  widget::InputContext context = mGeckoChild->GetInputContext();
+-  if (context.mIMEState.mEnabled == IMEEnabled::Disabled) {
+-    return NO;
+-  }
+-  return YES;
+-}
+-
+-// UITextInputTraits
+-
+-- (UIKeyboardType)keyboardType {
+-  if (!mGeckoChild || mGeckoChild->Destroyed()) {
+-    return UIKeyboardTypeDefault;
+-  }
+-  return UIKitUtils::GetUIKeyboardType(mGeckoChild->GetInputContext());
+-}
+-
+-- (UIReturnKeyType)returnKeyType {
+-  if (!mGeckoChild || mGeckoChild->Destroyed()) {
+-    return UIReturnKeyDefault;
+-  }
+-  return UIKitUtils::GetUIReturnKeyType(mGeckoChild->GetInputContext());
+-}
+-
+-- (UITextAutocapitalizationType)autocapitalizationType {
+-  if (!mGeckoChild || mGeckoChild->Destroyed()) {
+-    return UITextAutocapitalizationTypeNone;
+-  }
+-  return UIKitUtils::GetUITextAutocapitalizationType(
+-      mGeckoChild->GetInputContext());
+-}
+-
+-- (UITextAutocorrectionType)autocorrectionType {
+-  if (!mGeckoChild || mGeckoChild->Destroyed()) {
+-    return UITextAutocorrectionTypeDefault;
+-  }
+-
+-  return UIKitUtils::GetUITextAutocorrectionType(
+-      mGeckoChild->GetInputContext());
+-}
+-
+-- (BOOL)isSecureTextEntry {
+-  if (!mGeckoChild || mGeckoChild->Destroyed()) {
+-    return NO;
+-  }
+-  if (mGeckoChild->GetInputContext().IsPasswordEditor()) {
+-    return YES;
+-  }
+-  return NO;
+-}
++// MARK: - Accessibility
+ 
+ #ifdef ACCESSIBILITY
+ // MUIRootAccessible
+@@ -739,47 +806,58 @@ - (UIAccessibilityContainerType)accessibilityContainerType {
+ 
+ NS_IMPL_ISUPPORTS_INHERITED(nsWindow, nsIWidget, nsWindow);
+ 
++// MARK: - nsWindow lifecycle
++
+ nsWindow::nsWindow()
+     : mNativeView(nullptr),
+       mVisible(false),
+       mSizeMode(nsSizeMode_Normal),
+-      mParent(nullptr) {}
++      mParent(nullptr),
++      mSoftwareKeyboardSuppressed(true) {}
+ 
+ nsWindow::~nsWindow() {
++  CloseNativeLayerRemoteParent(true);
++  DestroyNativeLayerRoot();
++
+   [mNativeView widgetDestroyed];  // Safe if mNativeView is nil.
+   TearDownView();                 // Safe if called twice.
+ }
+ 
+-void nsWindow::TearDownView() {
+-  if (!mNativeView) return;
+-
+-  [mNativeView performSelectorOnMainThread:@selector(delayedTearDown)
+-                                withObject:nil
+-                             waitUntilDone:false];
+-  mNativeView = nil;
+-}
+-
+ bool nsWindow::IsTopLevel() {
+   return mWindowType == WindowType::TopLevel ||
+          mWindowType == WindowType::Dialog ||
+          mWindowType == WindowType::Invisible;
+ }
+ 
+-//
+-// nsIWidget
+-//
++already_AddRefed<nsIWidget> nsIWidget::CreateTopLevelWindow() {
++  nsCOMPtr<nsIWidget> window = new nsWindow();
++  return window.forget();
++}
++
++already_AddRefed<nsIWidget> nsIWidget::CreateChildWindow() {
++  nsCOMPtr<nsIWidget> window = new nsWindow();
++  return window.forget();
++}
++
++/* static */
++already_AddRefed<nsWindow> nsWindow::From(nsPIDOMWindowOuter* aDOMWindow) {
++  nsCOMPtr<nsIWidget> widget = WidgetUtils::DOMWindowToWidget(aDOMWindow);
++  return From(widget);
++}
++
++/* static */
++already_AddRefed<nsWindow> nsWindow::From(nsIWidget* aWidget) {
++  RefPtr<nsWindow> window = do_QueryObject(aWidget);
++  return window.forget();
++}
++
++// nsIWidget lifecycle and lookup
+ 
+ nsresult nsWindow::Create(nsIWidget* aParent, const LayoutDeviceIntRect& aRect,
+                           const widget::InitData& aInitData) {
+-  ALOG("nsWindow[%p]::Create %p [%d %d %d %d]", (void*)this, (void*)aParent,
+-       aRect.x, aRect.y, aRect.width, aRect.height);
+   nsWindow* parent = (nsWindow*)aParent;
+-
+   mBounds = aRect;
+ 
+-  ALOG("nsWindow[%p]::Create bounds: %d %d %d %d", (void*)this, mBounds.x,
+-       mBounds.y, mBounds.width, mBounds.height);
+-
+   // Set defaults which can be overriden from aInitData in BaseCreate
+   mWindowType = WindowType::TopLevel;
+   mBorderStyle = BorderStyle::Default;
+@@ -803,11 +881,13 @@ - (UIAccessibilityContainerType)accessibilityContainerType {
+     [parent->mNativeView addSubview:mNativeView];
+   }
+ 
+-  CGFloat scaleFactor = [UIScreen mainScreen].scale;
+-
+   mNativeLayerRoot =
+       NativeLayerRootCA::CreateForCALayer([mNativeView rootCALayer]);
+-  mNativeLayerRoot->SetBackingScale(scaleFactor);
++  mNativeLayerRoot->SetBackingScale(BackingScaleFactor());
++  mNativeLayerRoot->SetOnscreenCommitCallback(
++      [this](mozilla::ipc::ByteBuf&& aData, UniqueMachSendRight&& aFence) {
++        NotifyNativeTextInputScrollUpdates(std::move(aData), std::move(aFence));
++      });
+ 
+   mTextInputHandler = new widget::TextInputHandler(this);
+ 
+@@ -827,6 +907,12 @@ - (UIAccessibilityContainerType)accessibilityContainerType {
+   }
+   mTextInputHandler = nullptr;
+ 
++  [mVideoFullscreenSupport widgetDestroyed];
++  [mVideoFullscreenSupport release];
++  mVideoFullscreenSupport = nil;
++
++  CloseNativeLayerRemoteParent(true);
++
+   [mNativeView widgetDestroyed];
+ 
+   nsCOMPtr<nsIWidget> kungFuDeathGrip(this);
+@@ -835,24 +921,119 @@ - (UIAccessibilityContainerType)accessibilityContainerType {
+ 
+   // ReportDestroyEvent();
+ 
++  DestroyNativeLayerRoot();
++
+   TearDownView();
+ 
+   nsIWidget::OnDestroy();
+ }
+ 
++void nsWindow::CloseNativeLayerRemoteParent(bool aWaitUntilClosed) {
++  // Drop the remote actor's layer-root reference before we destroy
++  // the UIKit view so the CA root cannot outlive its backing layer tree.
++  RefPtr<NativeLayerRootRemoteMacParent> actor =
++      std::move(mNativeLayerRootRemoteMacParent);
++  if (!actor) {
++    return;
++  }
++
++  MOZ_ASSERT(CompositorThread());
++
++  if (!aWaitUntilClosed) {
++    CompositorThread()->Dispatch(NS_NewRunnableFunction(
++        "nsWindow::CloseNativeLayerRemoteParent", [actor = std::move(actor)]() {
++          actor->Shutdown();
++          actor->Close();
++        }));
++    return;
++  }
++
++  Monitor monitor("nsWindow::CloseNativeLayerRemoteParent");
++  bool didClose = false;
++
++  CompositorThread()->Dispatch(
++      NS_NewRunnableFunction("nsWindow::CloseNativeLayerRemoteParentAndWait",
++                             [actor = std::move(actor), &monitor, &didClose]() {
++                               actor->Shutdown();
++                               actor->Close();
++                               MonitorAutoLock lock(monitor);
++                               didClose = true;
++                               lock.Notify();
++                             }));
++
++  MonitorAutoLock lock(monitor);
++  while (!didClose) {
++    lock.Wait();
++  }
++}
++
++void nsWindow::DestroyNativeLayerRoot() {
++  // Release the retained CA root while the ChildView still owns a
++  // valid backing layer, so the root destructor does not run after UIKit
++  // tears that layer tree down.
++  if (!mNativeLayerRoot) {
++    return;
++  }
++
++  mNativeLayerRoot->SetOnscreenCommitCallback(nullptr);
++  mNativeLayerRoot->SetLayers({});
++  mNativeLayerRoot = nullptr;
++}
++
++void nsWindow::TearDownView() {
++  if (!mNativeView) return;
++
++  [mNativeView performSelectorOnMainThread:@selector(delayedTearDown)
++                                withObject:nil
++                             waitUntilDone:false];
++  mNativeView = nil;
++}
++
++// Visibility and activation
++
+ void nsWindow::Show(bool aState) {
+   if (aState != mVisible) {
+     mNativeView.hidden = aState ? NO : YES;
++    if (aState && mNativeView.window.isKeyWindow) {
++      NotifyWindowActivationState(true);
++    } else {
++      NotifyWindowActivationState(false);
++    }
++
+     if (aState) {
+       if (mParent) {
+         [mParent->mNativeView bringSubviewToFront:mNativeView];
+       }
+       [mNativeView setNeedsDisplay];
++      [[NSNotificationCenter defaultCenter]
++          postNotificationName:@"GeckoView.DidShow"
++                        object:mNativeView];
+     }
+     mVisible = aState;
+   }
+ }
+ 
++void nsWindow::NotifyWindowActivationState(bool aActive) {
++  if (aActive) {
++    if (mWidgetListener) {
++      mWidgetListener->WindowActivated();
++    }
++    if (mAttachedWidgetListener && mAttachedWidgetListener != mWidgetListener) {
++      mAttachedWidgetListener->WindowActivated();
++    }
++    return;
++  }
++
++  if (mWidgetListener) {
++    mWidgetListener->WindowDeactivated();
++  }
++  if (mAttachedWidgetListener && mAttachedWidgetListener != mWidgetListener) {
++    mAttachedWidgetListener->WindowDeactivated();
++  }
++}
++
++// Window state and geometry
++
+ void nsWindow::Move(const DesktopPoint& aPoint) {
+   if (!mNativeView || (mBounds.x == aPoint.x && mBounds.y == aPoint.y)) {
+     return;
+@@ -941,22 +1122,38 @@ - (UIAccessibilityContainerType)accessibilityContainerType {
+   ReportSizeModeEvent(aMode);
+ }
+ 
+-void nsWindow::Invalidate(const LayoutDeviceIntRect& aRect) {
+-  if (!mNativeView || !mVisible) return;
+-
+-  [mNativeView setNeedsLayout];
+-  [mNativeView setNeedsDisplayInRect:DevPixelsToUIKitPoints(
+-                                         mBounds, BackingScaleFactor())];
++nsresult nsWindow::MakeFullScreen(bool aFullScreen) {
++  MOZ_ASSERT(NS_IsMainThread());
++  EnteredFullScreen(aFullScreen);
++  return NS_OK;
+ }
+ 
+-void nsWindow::SetFocus(Raise, mozilla::dom::CallerType) {
+-  [[mNativeView window] makeKeyWindow];
+-  [mNativeView becomeFirstResponder];
++void nsWindow::EnteredFullScreen(bool aFullScreen) {
++  MOZ_ASSERT(NS_IsMainThread());
++
++  if (EventDispatcher* dispatcher = GetEventDispatcher()) {
++    dispatcher->Dispatch(aFullScreen ? u"GeckoView:FullScreenEnter"_ns
++                                     : u"GeckoView:FullScreenExit"_ns,
++                         JS::NullHandleValue);
++  }
++
++  if (mNativeLayerRoot) {
++    mNativeLayerRoot->SetWindowIsFullscreen(aFullScreen);
++  }
++  UpdateHostedWindowFullscreen(aFullScreen);
++
++  if (nsIWidgetListener* listener = GetWidgetListener()) {
++    mSizeMode = aFullScreen ? nsSizeMode_Fullscreen : nsSizeMode_Normal;
++    listener->SizeModeChanged(mSizeMode);
++  }
+ }
+ 
+-void nsWindow::PaintWindow() {
+-  if (mWidgetListener) {
+-    mWidgetListener->PaintWindow(this);
++void nsWindow::UpdateHostedWindowFullscreen(bool aFullscreen) {
++  if (RefPtr actor = mNativeLayerRootRemoteMacParent) {
++    CompositorThread()->Dispatch(NS_NewRunnableFunction(
++        "nsWindow::UpdateHostedWindowFullscreen", [actor, aFullscreen] {
++          (void)actor->SendSetHostedWindowIsFullscreen(aFullscreen);
++        }));
+   }
+ }
+ 
+@@ -983,6 +1180,10 @@ - (UIAccessibilityContainerType)accessibilityContainerType {
+ void nsWindow::ReportSizeEvent() {
+   LayoutDeviceIntRect innerBounds = GetClientBounds();
+ 
++  if (mCompositorWidgetDelegate) {
++    mCompositorWidgetDelegate->NotifyClientSizeChanged(innerBounds.Size());
++  }
++
+   if (mWidgetListener) {
+     mWidgetListener->WindowResized(this, innerBounds.Size());
+   }
+@@ -993,48 +1194,171 @@ - (UIAccessibilityContainerType)accessibilityContainerType {
+ }
+ 
+ LayoutDeviceIntRect nsWindow::GetScreenBounds() {
++  if (mNativeView && mNativeView.window) {
++    UIScreen* screen = mNativeView.window.screen;
++    CGRect bounds = [mNativeView convertRect:mNativeView.bounds
++                           toCoordinateSpace:screen.coordinateSpace];
++    const CGFloat scaleFactor = [screen scale];
++    return LayoutDeviceIntRect(
++        NSToIntRound(CGRectGetMinX(bounds) * scaleFactor),
++        NSToIntRound(CGRectGetMinY(bounds) * scaleFactor),
++        NSToIntRound(CGRectGetWidth(bounds) * scaleFactor),
++        NSToIntRound(CGRectGetHeight(bounds) * scaleFactor));
++  }
++
+   return LayoutDeviceIntRect(WidgetToScreenOffset(), mBounds.Size());
+ }
+ 
+ LayoutDeviceIntPoint nsWindow::WidgetToScreenOffset() {
+-  LayoutDeviceIntPoint offset(0, 0);
+-  if (mParent) {
+-    offset = mParent->WidgetToScreenOffset();
+-  }
++  if (mNativeView && mNativeView.window) {
++    UIScreen* screen = mNativeView.window.screen;
++    CGPoint origin = [mNativeView convertPoint:CGPointZero
++                             toCoordinateSpace:screen.coordinateSpace];
+ 
+-  CGPoint temp = [mNativeView convertPoint:temp toView:nil];
+-
+-  if (!mParent && mNativeView.window) {
+-    // convert to screen coords
+-    temp = [mNativeView.window convertPoint:temp toWindow:nil];
++    const CGFloat scaleFactor = [screen scale];
++    return LayoutDeviceIntPoint(NSToIntRound(origin.x * scaleFactor),
++                                NSToIntRound(origin.y * scaleFactor));
+   }
+ 
+-  offset.x += static_cast<int32_t>(temp.x);
+-  offset.y += static_cast<int32_t>(temp.y);
++  LayoutDeviceIntPoint offset(0, 0);
++  for (nsWindow* window = this; window; window = window->mParent) {
++    offset += window->mBounds.TopLeft();
++    if (window->IsTopLevel()) {
++      break;
++    }
++  }
+ 
+   return offset;
+ }
+ 
+-void nsWindow::SetInputContext(const InputContext& aContext,
+-                               const InputContextAction& aAction) {
+-  NS_OBJC_BEGIN_TRY_IGNORE_BLOCK;
++// Focus and input
+ 
+-  const bool changingEnabledState =
+-      aContext.IsInputAttributeChanged(mInputContext);
++void nsWindow::SetFocus(Raise, mozilla::dom::CallerType) {
++  [[mNativeView window] makeKeyWindow];
++}
+ 
+-  mInputContext = aContext;
++bool nsWindow::FocusForHardwareKeyboard() {
++  if (!mNativeView || ![mNativeView window]) {
++    return false;
++  }
+ 
+-  if (IsVirtualKeyboardDisabled()) {
+-    [mNativeView resignFirstResponder];
+-    return;
++  const bool wasSuppressed = mSoftwareKeyboardSuppressed;
++  mSoftwareKeyboardSuppressed = true;
++  if (![mNativeView becomeFirstResponder]) {
++    mSoftwareKeyboardSuppressed = wasSuppressed;
++    return false;
+   }
++  [mNativeView reloadInputViews];
++  return true;
++}
+ 
+-  [mNativeView becomeFirstResponder];
++void nsWindow::DismissSoftwareKeyboard() {
++  mSoftwareKeyboardSuppressed = true;
++  [mNativeView dismissSoftwareKeyboard];
++}
+ 
+-  if (aAction.UserMightRequestOpenVKB() || changingEnabledState) {
+-    // TODO(m_kato):
+-    // It is unnecessary to call reloadInputViews with changingEnabledState if
+-    // virtual keyboard is disappeared.
++// Rendering
++
++void nsWindow::Invalidate(const LayoutDeviceIntRect& aRect) {
++  if (!mNativeView || !mVisible) return;
++
++  [mNativeView setNeedsLayout];
++  [mNativeView setNeedsDisplayInRect:DevPixelsToUIKitPoints(
++                                         mBounds, BackingScaleFactor())];
++}
++
++void nsWindow::PaintWindow() {
++  if (mWidgetListener) {
++    mWidgetListener->PaintWindow(this);
++  }
++}
++
++// Text input
++
++void nsWindow::SetInputContext(const InputContext& aContext,
++                               const InputContextAction& aAction) {
++  NS_OBJC_BEGIN_TRY_IGNORE_BLOCK;
++
++  const bool changingEnabledState =
++      aContext.IsInputAttributeChanged(mInputContext);
++  const bool selectionChangedIME =
++      aContext.mIMEState.mEnabled != mInputContext.mIMEState.mEnabled &&
++      aContext.mHasEditableHost && mInputContext.mHasEditableHost;
++  const bool hadFirstResponder = [mNativeView isFirstResponder];
++  const bool focusFromPointerInput =
++      aAction.mCause == InputContextAction::CAUSE_MOUSE ||
++      aAction.mCause == InputContextAction::CAUSE_TOUCH ||
++      aAction.mCause ==
++          InputContextAction::CAUSE_UNKNOWN_DURING_NON_KEYBOARD_INPUT;
++  const bool focusFromKeyboardInput =
++      aAction.mCause == InputContextAction::CAUSE_KEY ||
++      aAction.mCause == InputContextAction::CAUSE_UNKNOWN_DURING_KEYBOARD_INPUT;
++  const bool allowsSoftwareKeyboard =
++      aAction.UserMightRequestOpenVKB() ||
++      (aAction.mFocusChange == InputContextAction::GOT_FOCUS &&
++       focusFromPointerInput);
++
++  mInputContext = aContext;
++  if (mTextInputHandler) {
++    mTextInputHandler->InvalidateTextInputState(true);
++  }
++
++  // Keep the keyboard session when selection crosses a non-editable child.
++  if (selectionChangedIME &&
++      aAction.mFocusChange == InputContextAction::FOCUS_NOT_CHANGED) {
++    [mNativeView updateTextInteractions];
++    return;
++  }
++
++  if (IsVirtualKeyboardDisabled()) {
++    mSoftwareKeyboardSuppressed = true;
++  } else if (allowsSoftwareKeyboard) {
++    mSoftwareKeyboardSuppressed = false;
++  }
++  [mNativeView updateTextInteractions];
++
++  if (IsVirtualKeyboardDisabled()) {
++    [mNativeView cancelResponderBlur];
++
++    const bool shouldKeepResponderForSelection =
++        hadFirstResponder ||
++        (aAction.mFocusChange == InputContextAction::GOT_FOCUS &&
++         focusFromPointerInput);
++
++    if (aAction.mFocusChange == InputContextAction::LOST_FOCUS) {
++      if (hadFirstResponder) {
++        [mNativeView reloadInputViews];
++      }
++    } else if (shouldKeepResponderForSelection) {
++      [mNativeView becomeFirstResponder];
++      [mNativeView reloadInputViews];
++    }
++
++    return;
++  }
++
++  if (aAction.mFocusChange == InputContextAction::LOST_FOCUS) {
++    [mNativeView scheduleResponderBlur];
++    return;
++  }
++
++  // Existing first-responder ownership may be hardware-only. Software keyboard
++  // authorization is tracked separately by mSoftwareKeyboardSuppressed.
++  const bool shouldBecomeFirstResponder =
++      hadFirstResponder || aAction.UserMightRequestOpenVKB() ||
++      (aAction.mFocusChange == InputContextAction::GOT_FOCUS &&
++       (focusFromPointerInput || focusFromKeyboardInput));
++
++  if (shouldBecomeFirstResponder) {
++    [mNativeView cancelResponderBlur];
++    [mNativeView becomeFirstResponder];
++  }
++
++  if (shouldBecomeFirstResponder &&
++      (aAction.UserMightRequestOpenVKB() || changingEnabledState)) {
++    // TODO(m_kato):
++    // It is unnecessary to call reloadInputViews with changingEnabledState if
++    // virtual keyboard is disappeared.
+     [mNativeView reloadInputViews];
+   }
+ 
+@@ -1051,16 +1375,65 @@ - (UIAccessibilityContainerType)accessibilityContainerType {
+   return mInputContext;
+ }
+ 
++// Compositor widget
++
++void nsWindow::SetCompositorWidgetDelegate(
++    mozilla::widget::CompositorWidgetDelegate* aDelegate) {
++  if (aDelegate) {
++    mCompositorWidgetDelegate = aDelegate->AsPlatformSpecificDelegate();
++  } else {
++    mCompositorWidgetDelegate = nullptr;
++  }
++
++  if (mCompositorWidgetDelegate) {
++    auto clientSize = GetClientBounds().Size();
++    if (clientSize.IsEmpty()) {
++      clientSize = mBounds.Size();
++    }
++    if (!clientSize.IsEmpty()) {
++      mCompositorWidgetDelegate->NotifyClientSizeChanged(clientSize);
++    }
++  }
++}
++
++// Text event dispatch
++
+ widget::TextEventDispatcherListener*
+ nsWindow::GetNativeTextEventDispatcherListener() {
+   return mTextInputHandler;
+ }
+ 
++nsEventStatus nsWindow::DispatchEvent(WidgetGUIEvent* aEvent) {
++  nsEventStatus status = nsIWidget::DispatchEvent(aEvent);
++  if (mTextInputHandler) {
++    mTextInputHandler->PostHandleKeyEvent(aEvent->AsKeyboardEvent());
++  }
++  return status;
++}
++
++void nsWindow::PostHandleKeyEvent(WidgetKeyboardEvent* aEvent) {
++  if (mTextInputHandler) {
++    mTextInputHandler->PostHandleKeyEvent(aEvent);
++  }
++}
++
+ bool nsWindow::IsVirtualKeyboardDisabled() const {
+   return mInputContext.mIMEState.mEnabled == IMEEnabled::Disabled ||
+          mInputContext.mHTMLInputMode.EqualsLiteral("none");
+ }
+ 
++bool nsWindow::GetEditCommands(NativeKeyBindingsType aType,
++                               const WidgetKeyboardEvent& aEvent,
++                               nsTArray<CommandInt>& aCommands) {
++  if (!nsIWidget::GetEditCommands(aType, aEvent, aCommands)) {
++    return false;
++  }
++  return !mTextInputHandler ||
++         mTextInputHandler->GetEditCommands(aEvent, aCommands);
++}
++
++// Native view and display
++
+ void nsWindow::SetBackgroundColor(const nscolor& aColor) {
+   mNativeView.backgroundColor = [UIColor colorWithRed:NS_GET_R(aColor)
+                                                 green:NS_GET_G(aColor)
+@@ -1068,6 +1441,13 @@ - (UIAccessibilityContainerType)accessibilityContainerType {
+                                                 alpha:NS_GET_A(aColor)];
+ }
+ 
++void nsWindow::SetCursor(const Cursor& aCursor) {
++  nsIWidget::SetCursor(aCursor);
++  if (mNativeView) {
++    [mNativeView->mPointerSupport invalidatePointerInteraction];
++  }
++}
++
+ void* nsWindow::GetNativeData(uint32_t aDataType) {
+   void* retVal = nullptr;
+ 
+@@ -1111,6 +1491,36 @@ - (UIAccessibilityContainerType)accessibilityContainerType {
+   return [UIScreen mainScreen].scale;
+ }
+ 
++void nsWindow::BackingScaleFactorChanged() {
++  const float newScale = BackingScaleFactor();
++  if (!mNativeLayerRoot || mNativeLayerRoot->BackingScale() == newScale) {
++    return;
++  }
++
++  mNativeLayerRoot->SetBackingScale(newScale);
++  if (RefPtr actor = mNativeLayerRootRemoteMacParent) {
++    CompositorThread()->Dispatch(NS_NewRunnableFunction(
++        "nsWindow::BackingScaleFactorChanged", [actor, newScale] {
++          (void)actor->SendSetHostedBackingScale(newScale);
++        }));
++  }
++
++  const CGRect frame = mNativeView.frame;
++  const LayoutDeviceIntPoint origin =
++      UIKitPointsToDevPixels(frame.origin, newScale);
++  DoResize(origin.x, origin.y, NSToIntRound(frame.size.width * newScale),
++           NSToIntRound(frame.size.height * newScale), false);
++
++  NotifyAPZOfDPIChange();
++  if (mWidgetListener) {
++    if (PresShell* presShell = mWidgetListener->GetPresShell()) {
++      presShell->BackingScaleFactorChanged();
++    }
++  }
++}
++
++uint32_t nsWindow::GetMaxTouchPoints() const { return 5; }
++
+ int32_t nsWindow::RoundsWidgetCoordinatesTo() {
+   if (BackingScaleFactor() == 2.0) {
+     return 2;
+@@ -1118,10 +1528,356 @@ - (UIAccessibilityContainerType)accessibilityContainerType {
+   return 1;
+ }
+ 
++// Toolbar and safe-area state
++
++void nsWindow::UpdateDynamicToolbarOffset(
++    ScreenIntCoord aTopOffset, ScreenIntCoord aBottomOffset,
++    ScreenIntCoord aTopInset, ScreenIntCoord aScrollTopInset,
++    ScreenIntCoord aBottomInset, ScreenIntCoord aContentTranslationY,
++    DynamicToolbarAnchor aAnchor, bool aIsAnimating) {
++  if (mContentTopInset != aTopInset) {
++    mContentTopInset = aTopInset;
++    [mNativeView updateSafeAreaInsets];
++  }
++  mToolbarTopOffset = aTopOffset;
++  mToolbarBottomOffset = aBottomOffset;
++  mScrollTopInset = aScrollTopInset;
++  mContentBottomInset = aBottomInset;
++  mContentTranslationY = aContentTranslationY;
++  const ScreenIntCoord offset = DynamicToolbarOffset();
++  if (mWidgetListener) {
++    mWidgetListener->DynamicToolbarOffsetChanged(offset, aIsAnimating);
++  }
++
++  if (mAttachedWidgetListener) {
++    mAttachedWidgetListener->DynamicToolbarOffsetChanged(offset, aIsAnimating);
++  }
++
++  UpdateFixedLayerMargins(aAnchor);
++}
++
++ScreenIntCoord nsWindow::DynamicToolbarOffset() const {
++  return std::clamp(mToolbarTopOffset + mToolbarBottomOffset,
++                    -mDynamicToolbarMaxHeight, ScreenIntCoord(0));
++}
++
++void nsWindow::UpdateFixedLayerMargins(DynamicToolbarAnchor aAnchor) {
++  if (!mCompositorSession) {
++    return;
++  }
++
++  auto controller = mCompositorSession->GetUiCompositorControllerChild();
++  if (!controller) {
++    return;
++  }
++
++  if (mDynamicToolbarMaxHeight == 0) {
++    controller->SetFixedLayerMargins(0, 0, mScrollTopInset, mContentBottomInset,
++                                     0, aAnchor);
++    return;
++  }
++
++  ScreenIntCoord minimumTopMargin = 0;
++  if (UIWindow* window = mNativeView.window) {
++    const CGPoint safeAreaTop =
++        [mNativeView convertPoint:window.safeAreaLayoutGuide.layoutFrame.origin
++                         fromView:window];
++
++    // Undo the keyboard's view translation when measuring the top margin.
++    const CGFloat layoutSafeAreaTop =
++        safeAreaTop.y + int32_t(mContentTranslationY) / BackingScaleFactor();
++    const CGFloat topMargin =
++        std::clamp(layoutSafeAreaTop, CGFloat(0), window.safeAreaInsets.top);
++    minimumTopMargin = ScreenIntCoord(lround(topMargin * BackingScaleFactor()));
++  }
++
++  // The top margin is the part of the web view covered at the top, which the
++  // page's layout viewport starts below.
++  controller->SetFixedLayerMargins(
++      std::max(mContentTopInset + mToolbarTopOffset, minimumTopMargin),
++      DynamicToolbarOffset(), mScrollTopInset, mContentBottomInset,
++      mDynamicToolbarMaxHeight - mContentTopInset + mToolbarBottomOffset,
++      aAnchor);
++}
++
++void nsWindow::NotifyCompositorScrollUpdates(
++    const nsTArray<CompositorScrollUpdate>& aUpdates) {
++  if (!mNativeView) {
++    return;
++  }
++
++  const ParentLayerCoord topInset = ViewAs<ParentLayerPixel>(
++      ScreenCoord(mScrollTopInset),
++      PixelCastJustification::ScreenIsParentLayerForRoot);
++  const CGFloat scale = BackingScaleFactor();
++  for (const auto& update : aUpdates) {
++    const CompositorScrollUpdate::Metrics& metrics = update.mMetrics;
++    const ParentLayerPoint scrollOffset =
++        metrics.mVisualScrollOffset * metrics.mZoom;
++    const ParentLayerSize scrollableSize =
++        metrics.mScrollableSize * metrics.mZoom;
++    const CGFloat viewportHeight =
++        (metrics.mCompositionHeightWithoutDynamicToolbar.value +
++         mDynamicToolbarMaxHeight.value) /
++        scale;
++    [mNativeView->mTouchSupport
++        compositorScrollPositionDidChange:(scrollOffset.y + topInset) / scale
++                                     zoom:metrics.mZoom.scale
++                            contentHeight:scrollableSize.height / scale
++                           viewportHeight:viewportHeight
++                                 velocity:metrics.mVelocity.y / scale
++                         hasSnapPositions:metrics.mHasSnapPositions
++                        isSmoothScrolling:metrics.mIsSmoothScrolling];
++  }
++}
++
++void nsWindow::UpdateDynamicToolbarHeights(ScreenIntCoord aMaxHeight,
++                                           ScreenIntCoord aMinHeight) {
++  if (mDynamicToolbarMaxHeight == aMaxHeight &&
++      mDynamicToolbarMinHeight == aMinHeight) {
++    return;
++  }
++
++  mDynamicToolbarMaxHeight = aMaxHeight;
++  mDynamicToolbarMinHeight = aMinHeight;
++
++  if (mWidgetListener) {
++    mWidgetListener->DynamicToolbarMaxHeightChanged(aMaxHeight);
++  }
++
++  if (mAttachedWidgetListener) {
++    mAttachedWidgetListener->DynamicToolbarMaxHeightChanged(aMaxHeight);
++  }
++}
++
++LayoutDeviceIntMargin nsWindow::GetSafeAreaInsets() const {
++  return mSafeAreaInsets;
++}
++
++void nsWindow::UpdateSafeAreaInsets(
++    const LayoutDeviceIntMargin& aSafeAreaInsets) {
++  mSafeAreaInsets = aSafeAreaInsets;
++  mSafeAreaInsets.top =
++      std::max(0, mSafeAreaInsets.top - int32_t(mContentTopInset));
++
++  if (mWidgetListener) {
++    mWidgetListener->SafeAreaInsetsChanged(mSafeAreaInsets);
++  }
++
++  if (mAttachedWidgetListener) {
++    mAttachedWidgetListener->SafeAreaInsetsChanged(mSafeAreaInsets);
++  }
++}
++
++// Compositing
++
+ layers::NativeLayerRoot* nsWindow::GetNativeLayerRoot() {
+   return mNativeLayerRoot;
+ }
+ 
++void nsWindow::PauseComposition() {
++  if (!mCompositorSession) {
++    return;
++  }
++
++  if (auto controller = mCompositorSession->GetUiCompositorControllerChild()) {
++    controller->Pause();
++  }
++}
++
++void nsWindow::ResumeComposition(std::function<void()>&& aFirstPaintCallback) {
++  if (auto previousCallback =
++          std::exchange(mFirstPaintAfterResumeCallback, nullptr)) {
++    previousCallback();
++  }
++
++  RefPtr<layers::UiCompositorControllerChild> controller =
++      mCompositorSession ? mCompositorSession->GetUiCompositorControllerChild()
++                         : nullptr;
++  if (!controller || !controller->Resume()) {
++    aFirstPaintCallback();
++    return;
++  }
++
++  WebRenderLayerManager* renderer = GetWindowRenderer()->AsWebRender();
++  PresShell* presShell = GetPresShell();
++  nsIFrame* rootFrame = presShell ? presShell->GetRootFrame() : nullptr;
++  if (!renderer || !rootFrame) {
++    aFirstPaintCallback();
++    return;
++  }
++
++  mLastStaleTransactionId = renderer->GetLastTransactionId();
++  mFirstPaintAfterResumeCallback = std::move(aFirstPaintCallback);
++  rootFrame->SchedulePaint();
++}
++
++void nsWindow::DidComposite(layers::TransactionId aTransactionId) {
++  bool isStale = aTransactionId <= mLastStaleTransactionId;
++  if (isStale || mRetainedRemoteFramePaintCount > 0) {
++    return;
++  }
++
++  if (auto callback = std::exchange(mFirstPaintAfterResumeCallback, nullptr)) {
++    callback();
++  }
++}
++
++void nsWindow::RemoteFramePaintRetainedChanged(bool aRetained) {
++  if (aRetained) {
++    mRetainedRemoteFramePaintCount++;
++    return;
++  }
++
++  mRetainedRemoteFramePaintCount--;
++  if (WebRenderLayerManager* renderer = GetWindowRenderer()->AsWebRender()) {
++    mLastStaleTransactionId = renderer->GetLastTransactionId();
++  }
++}
++
++void nsWindow::StartVideoFrames(
++    base::ProcessId aPid, uint64_t aHandle,
++    std::function<void(CFTypeRefPtr<IOSurfaceRef>)>&& aCallback) {
++  mVideoFrameRequest =
++      Some(VideoFrameRequest{aPid, aHandle, std::move(aCallback)});
++  SendVideoFrameRequest();
++}
++
++void nsWindow::StopVideoFrames() {
++  mVideoFrameRequest.reset();
++  SendVideoFrameRequest();
++}
++
++void nsWindow::SendVideoFrameRequest() {
++  RefPtr<NativeLayerRootRemoteMacParent> actor =
++      mNativeLayerRootRemoteMacParent;
++  if (!actor) {
++    return;
++  }
++
++  CompositorThread()->Dispatch(NS_NewRunnableFunction(
++      "nsWindow::SendVideoFrameRequest",
++      [actor, request = mVideoFrameRequest]() mutable {
++        if (request) {
++          actor->StartVideoFrames(request->mPid, request->mHandle,
++                                  std::move(request->mCallback));
++        } else {
++          actor->StopVideoFrames();
++        }
++      }));
++}
++
++void nsWindow::Snapshot(
++    float aScale, std::function<void(CFTypeRefPtr<IOSurfaceRef>)>&& aCallback) {
++  RefPtr<NativeLayerRootRemoteMacParent> actor =
++      mNativeLayerRootRemoteMacParent;
++  if (!actor) {
++    aCallback(nullptr);
++    return;
++  }
++
++  auto size = gfx::IntSize::Round(
++      gfx::Size(GetClientBounds().Size().ToUnknownSize()) * aScale);
++  InvokeAsync(
++      CompositorThread(), __func__,
++      [actor, size, aScale] { return actor->SendSnapshot(size, aScale); })
++      ->Then(GetMainThreadSerialEventTarget(), __func__,
++             [callback = std::move(aCallback)](
++                 const PNativeLayerRemoteParent::SnapshotPromise::
++                     ResolveOrRejectValue& aValue) {
++               const bool hasSurface =
++                   aValue.IsResolve() && aValue.ResolveValue().isSome();
++               callback(hasSurface ? aValue.ResolveValue()->GetSurface()
++                                   : nullptr);
++             });
++}
++
++void nsWindow::GetCompositorWidgetInitData(
++    mozilla::widget::CompositorWidgetInitData* aInitData) {
++  CloseNativeLayerRemoteParent(false);
++
++  auto* pm = mozilla::gfx::GPUProcessManager::Get();
++  mozilla::ipc::EndpointProcInfo gpuProcessInfo =
++      pm ? pm->GPUEndpointProcInfo()
++         : mozilla::ipc::EndpointProcInfo::Invalid();
++
++  mozilla::ipc::EndpointProcInfo childProcessInfo =
++      gpuProcessInfo != mozilla::ipc::EndpointProcInfo::Invalid()
++          ? gpuProcessInfo
++          : mozilla::ipc::EndpointProcInfo::Current();
++
++  mozilla::ipc::Endpoint<PNativeLayerRemoteParent> parentEndpoint;
++  mozilla::ipc::Endpoint<PNativeLayerRemoteChild> childEndpoint;
++  auto rv = PNativeLayerRemote::CreateEndpoints(
++      mozilla::ipc::EndpointProcInfo::Current(), childProcessInfo,
++      &parentEndpoint, &childEndpoint);
++  MOZ_RELEASE_ASSERT(NS_SUCCEEDED(rv));
++  MOZ_RELEASE_ASSERT(parentEndpoint.IsValid());
++  MOZ_RELEASE_ASSERT(childEndpoint.IsValid());
++
++  RefPtr<NativeLayerRootRemoteMacParent> nativeLayerRemoteParent =
++      new NativeLayerRootRemoteMacParent(mNativeLayerRoot);
++
++  MOZ_ASSERT(CompositorThread());
++
++  Monitor monitor("nsWindow::GetCompositorWidgetInitData");
++  bool didBindParentEndpoint = false;
++
++  CompositorThread()->Dispatch(NS_NewRunnableFunction(
++      "nsWindow::GetCompositorWidgetInitData bind endpoint", [&]() {
++        MOZ_ALWAYS_TRUE(parentEndpoint.Bind(nativeLayerRemoteParent));
++        MonitorAutoLock lock(monitor);
++        didBindParentEndpoint = true;
++        lock.Notify();
++      }));
++
++  {
++    MonitorAutoLock lock(monitor);
++    while (!didBindParentEndpoint) {
++      lock.Wait();
++    }
++  }
++
++  auto clientSize = GetClientBounds().Size();
++  if (clientSize.IsEmpty()) {
++    clientSize = mBounds.Size();
++  }
++  if (clientSize.IsEmpty()) {
++    clientSize = LayoutDeviceIntSize(1, 1);
++  }
++  *aInitData = mozilla::widget::CocoaCompositorWidgetInitData(
++      clientSize, mNativeLayerRoot->BackingScale(), std::move(childEndpoint));
++
++  mNativeLayerRootRemoteMacParent = std::move(nativeLayerRemoteParent);
++
++  if (mSizeMode == nsSizeMode_Fullscreen) {
++    UpdateHostedWindowFullscreen(true);
++  }
++  if (mVideoFrameRequest) {
++    SendVideoFrameRequest();
++  }
++}
++
++void nsWindow::DestroyCompositor() {
++  if (mNativeLayerRoot) {
++    mNativeLayerRoot->SetLayers({});
++  }
++
++  CloseNativeLayerRemoteParent(false);
++
++  nsIWidget::DestroyCompositor();
++}
++
++void nsWindow::NotifyCompositorSessionLost(
++    mozilla::layers::CompositorSession* aSession) {
++  const double kTriggerPaintDelayAfterCompositorSessionLoss = 0.4;
++  [mNativeView performSelector:@selector(markLayerForDisplay)
++                    withObject:nil
++                    afterDelay:kTriggerPaintDelayAfterCompositorSessionLoss];
++
++  nsIWidget::NotifyCompositorSessionLost(aSession);
++}
++
+ void nsWindow::HandleMainThreadCATransaction() {
+   // Trigger a synchronous OMTC composite. This will call NextSurface and
+   // NotifySurfaceReady on the compositor thread to update mNativeLayerRoot's
+@@ -1132,11 +1888,8 @@ - (UIAccessibilityContainerType)accessibilityContainerType {
+   {
+     // Apply the changes inside mNativeLayerRoot to the underlying CALayers. Now
+     // is a good time to call this because we know we're currently inside a main
+-    // thread CATransaction, and the lock makes sure that no composition is
+-    // currently in progress, so we won't present half-composited state to the
+-    // screen.
+-    // TODO: We don't have a lock oops
+-    // MutexAutoLock lock(mCompositingLock);
++    // thread CATransaction. The lock in CommitToScreen() prevents us from
++    // presenting an incomplete layer update batch.
+     mNativeLayerRoot->CommitToScreen();
+   }
+ 
+@@ -1177,6 +1930,10 @@ - (UIAccessibilityContainerType)accessibilityContainerType {
+ }
+ 
+ void nsWindow::MaybeScheduleUnsuspendAsyncCATransactions() {
++  if (mCoveredByVideoPlayer) {
++    return;
++  }
++
+   if (mNativeLayerRoot->AreOffMainThreadCommitsSuspended() &&
+       !mUnsuspendAsyncCATransactionsRunnable) {
+     mUnsuspendAsyncCATransactionsRunnable = NewCancelableRunnableMethod(
+@@ -1199,6 +1956,21 @@ - (UIAccessibilityContainerType)accessibilityContainerType {
+   }
+ }
+ 
++void nsWindow::SetCoveredByVideoPlayer(bool aCovered) {
++  if (!mNativeLayerRoot || mCoveredByVideoPlayer == aCovered) {
++    return;
++  }
++
++  mCoveredByVideoPlayer = aCovered;
++  if (aCovered) {
++    mNativeLayerRoot->SuspendOffMainThreadCommits();
++  } else {
++    UnsuspendAsyncCATransactions();
++  }
++}
++
++// Event dispatch and APZ
++
+ EventDispatcher* nsWindow::GetEventDispatcher() const {
+   if (mIOSView) {
+     return mIOSView->mEventDispatcher;
+@@ -1206,28 +1978,231 @@ - (UIAccessibilityContainerType)accessibilityContainerType {
+   return nullptr;
+ }
+ 
+-already_AddRefed<nsIWidget> nsIWidget::CreateTopLevelWindow() {
+-  nsCOMPtr<nsIWidget> window = new nsWindow();
+-  return window.forget();
++void nsWindow::OnLoadRequest(nsIURI* aUri, int32_t aFlags) {
++  EventDispatcher* dispatcher = GetEventDispatcher();
++  if (!dispatcher) {
++    return;
++  }
++
++  nsAutoCString spec;
++  aUri->GetDisplaySpec(spec);
++  dispatcher->DispatchToEmbedder(
++      u"GeckoView:OnLoadRequest"_ns,
++      @{@"uri" : XPCOMStringToNSString(spec),
++        @"flags" : @(aFlags)});
+ }
+ 
+-already_AddRefed<nsIWidget> nsIWidget::CreateChildWindow() {
+-  nsCOMPtr<nsIWidget> window = new nsWindow();
+-  return window.forget();
++void nsWindow::SetIOSView(already_AddRefed<IOSView> aView) {
++  mIOSView = aView;
++  if (StaticPrefs::widget_uikit_video_native_player_AtStartup()) {
++    mVideoFullscreenSupport =
++        [[GeckoVideoFullscreenSupport alloc] initWithGeckoChild:this];
++  }
++  [mNativeView setupAutofill];
+ }
+ 
+-/* static */
+-already_AddRefed<nsWindow> nsWindow::From(nsPIDOMWindowOuter* aDOMWindow) {
+-  nsCOMPtr<nsIWidget> widget = WidgetUtils::DOMWindowToWidget(aDOMWindow);
+-  return From(widget);
++bool nsWindow::DispatchWindowEvent(WidgetGUIEvent& aEvent) {
++  if (aEvent.mMessage == eSwipeGestureMayStart && mNativeView) {
++    return [mNativeView->mPointerSupport
++        handleEdgeSwipeMayStart:*aEvent.AsSimpleGestureEvent()];
++  }
++
++  return nsIWidget::DispatchWindowEvent(aEvent);
+ }
+ 
+-/* static */
+-already_AddRefed<nsWindow> nsWindow::From(nsIWidget* aWidget) {
+-  RefPtr<nsWindow> window = do_QueryObject(aWidget);
+-  return window.forget();
++void nsWindow::DispatchPanGestureInput(PanGestureInput& aInput) {
++  MOZ_ASSERT(NS_IsMainThread());
++
++  if (mNativeView &&
++      [mNativeView->mPointerSupport handleEdgeSwipeInput:aInput]) {
++    return;
++  }
++
++  APZEventResult result;
++  if (mAPZC) {
++    MOZ_ASSERT(APZThreadUtils::IsControllerThread());
++    result = mAPZC->Bridge()->ReceiveInputEvent(aInput);
++    if (result.GetStatus() == nsEventStatus_eConsumeNoDefault) {
++      return;
++    }
++  }
++
++  WidgetWheelEvent event = aInput.ToWidgetEvent(this);
++  if (mAPZC) {
++    event = MayStartSwipe(aInput, result);
++  }
++
++  ProcessUntransformedAPZEvent(&event, result);
++}
++
++void nsWindow::ReportSwipeStarted(uint64_t aInputBlockId, bool aStartSwipe) {
++  if (!mSwipeEventQueue || mSwipeEventQueue->inputBlockId != aInputBlockId) {
++    return;
++  }
++
++  if (aStartSwipe) {
++    const nsTArray<PanGestureInput>& queuedEvents =
++        mSwipeEventQueue->queuedEvents;
++    TrackScrollEventAsSwipe(queuedEvents[0],
++                            mSwipeEventQueue->allowedDirections, aInputBlockId,
++                            SwipeInputSource::Touchpad);
++    for (size_t i = 1; mNativeView && i < queuedEvents.Length(); i++) {
++      [mNativeView->mPointerSupport handleEdgeSwipeInput:queuedEvents[i]];
++    }
++  } else if (mAPZC) {
++    mAPZC->Bridge()->SetBrowserGestureResponse(
++        aInputBlockId, BrowserGestureResponse::NotConsumed);
++  }
++  mSwipeEventQueue = nullptr;
++}
++
++void nsWindow::TrackScrollEventAsSwipe(const PanGestureInput& aSwipeStartEvent,
++                                       uint32_t aAllowedDirections,
++                                       uint64_t aInputBlockId,
++                                       SwipeInputSource aInputSource) {
++  if (mNativeView) {
++    [mNativeView->mPointerSupport beginEdgeSwipe:aSwipeStartEvent];
++  }
++
++  if (mAPZC) {
++    mAPZC->Bridge()->SetBrowserGestureResponse(
++        aInputBlockId, BrowserGestureResponse::Consumed);
++  }
++}
++
++void nsWindow::DispatchTouchStart(MultiTouchInput& aInput,
++                                  uint64_t aSequenceId) {
++  MOZ_ASSERT(NS_IsMainThread());
++
++  if (!mAPZC) {
++    WidgetTouchEvent event = aInput.ToWidgetEvent(this);
++    DispatchEvent(&event);
++    return;
++  }
++
++  APZBridge::InputBlockCallback callback =
++      [window = RefPtr{this}, aSequenceId](
++          uint64_t, const APZHandledResult& aHandledResult) {
++        window->NotifyAPZInputResult(aSequenceId, aHandledResult);
++      };
++  APZEventResult result =
++      mAPZC->Bridge()->ReceiveInputEvent(aInput, std::move(callback));
++
++  if (result.GetStatus() != nsEventStatus_eConsumeNoDefault) {
++    WidgetTouchEvent event = aInput.ToWidgetEvent(this);
++    ProcessUntransformedAPZEvent(&event, result);
++  }
++
++  if (result.GetHandledResult()) {
++    NotifyAPZInputResult(aSequenceId, result.GetHandledResult().ref());
++  }
++}
++
++void nsWindow::NotifyAPZInputResult(uint64_t aSequenceId,
++                                    const APZHandledResult& aHandledResult) {
++  if (!mNativeView) {
++    return;
++  }
++
++  GeckoInputHandling handling = GeckoInputHandlingUnhandled;
++  switch (aHandledResult.mPlace) {
++    case APZHandledPlace::HandledByRoot:
++      handling = GeckoInputHandlingBrowser;
++      break;
++    case APZHandledPlace::HandledByContent:
++      handling = GeckoInputHandlingContent;
++      break;
++    case APZHandledPlace::Unhandled:
++      break;
++    case APZHandledPlace::Invalid:
++      return;
++  }
++
++  GeckoScrollableEdges scrollableEdges = 0;
++  if (aHandledResult.mScrollableDirections & SideBits::eTop) {
++    scrollableEdges |= GeckoScrollableEdgeTop;
++  }
++  if (aHandledResult.mScrollableDirections & SideBits::eRight) {
++    scrollableEdges |= GeckoScrollableEdgeRight;
++  }
++  if (aHandledResult.mScrollableDirections & SideBits::eBottom) {
++    scrollableEdges |= GeckoScrollableEdgeBottom;
++  }
++  if (aHandledResult.mScrollableDirections & SideBits::eLeft) {
++    scrollableEdges |= GeckoScrollableEdgeLeft;
++  }
++
++  GeckoOverscrollAxes overscrollAxes = 0;
++  if (aHandledResult.mOverscrollDirections.contains(
++          HorizontalScrollDirection)) {
++    overscrollAxes |= GeckoOverscrollAxisHorizontal;
++  }
++  if (aHandledResult.mOverscrollDirections.contains(VerticalScrollDirection)) {
++    overscrollAxes |= GeckoOverscrollAxisVertical;
++  }
++
++  [mNativeView->mTouchSupport
++                  resolveTouchSequence:aSequenceId
++                              handling:handling
++                       scrollableEdges:scrollableEdges
++                        overscrollAxes:overscrollAxes
++                    isDefaultPrevented:aHandledResult.mIsDefaultPrevented
++      hitsVerticallyScrollableSubframe:aHandledResult
++                                           .mHitsVerticallyScrollableSubframe];
++}
++
++void nsWindow::UpdateOverscrollOffset(float aX, float aY) {
++  if (!NS_IsMainThread()) {
++    NS_DispatchToMainThread(NewRunnableMethod<float, float>(
++        "nsWindow::UpdateOverscrollOffset", this,
++        &nsWindow::UpdateOverscrollOffset, aX, aY));
++    return;
++  }
++
++  if (mNativeView) {
++    const CGFloat scale = BackingScaleFactor();
++    [mNativeView->mTouchSupport
++        rootOverscrollDidChange:CGPointMake(aX / scale, aY / scale)];
++  }
++}
++
++void nsWindow::UpdateOverscrollVelocity(float aX, float aY) {
++  if (!NS_IsMainThread()) {
++    NS_DispatchToMainThread(NewRunnableMethod<float, float>(
++        "nsWindow::UpdateOverscrollVelocity", this,
++        &nsWindow::UpdateOverscrollVelocity, aX, aY));
++    return;
++  }
++
++  if (mNativeView) {
++    const CGFloat scale = BackingScaleFactor();
++    [mNativeView->mTouchSupport
++        rootOverscrollDidEndWithVelocity:CGPointMake(aX / scale, aY / scale)];
++  }
++}
++
++void nsWindow::NotifyRootContentTransformEnd() {
++  if (!NS_IsMainThread()) {
++    NS_DispatchToMainThread(
++        NewRunnableMethod("nsWindow::NotifyRootContentTransformEnd", this,
++                          &nsWindow::NotifyRootContentTransformEnd));
++    return;
++  }
++
++  if (mNativeView) {
++    [mNativeView->mTouchSupport compositorScrollDidEnd];
++  }
++}
++
++already_AddRefed<GeckoContentController>
++nsWindow::CreateRootContentController() {
++  auto controller =
++      MakeRefPtr<UIKitContentController>(this, mAPZEventState, mAPZC);
++  return controller.forget();
+ }
+ 
++// GeckoView integration
++
+ NS_IMPL_ISUPPORTS(IOSView, nsIGeckoViewEventDispatcher, nsIGeckoViewView)
+ 
+ nsresult IOSView::GetInitData(JSContext* aCx,
+@@ -1243,11 +2218,214 @@ @interface GeckoViewWindowImpl : NSObject <GeckoViewWindow> {
+ 
+ @end
+ 
++static DynamicToolbarAnchor ToDynamicToolbarAnchor(
++    GeckoDynamicToolbarAnchor aAnchor) {
++  switch (aAnchor) {
++    case GeckoDynamicToolbarAnchorNone:
++      return DynamicToolbarAnchor::eNone;
++    case GeckoDynamicToolbarAnchorTop:
++      return DynamicToolbarAnchor::eTop;
++    case GeckoDynamicToolbarAnchorTopWhenAtTop:
++      return DynamicToolbarAnchor::eTopWhenAtTop;
++    case GeckoDynamicToolbarAnchorBottom:
++      return DynamicToolbarAnchor::eBottom;
++  }
++  MOZ_ASSERT_UNREACHABLE("Unexpected dynamic toolbar anchor");
++  return DynamicToolbarAnchor::eTopWhenAtTop;
++}
++
+ @implementation GeckoViewWindowImpl
+ - (UIView*)view {
+   return mWindow ? (UIView*)mWindow->GetNativeData(NS_NATIVE_WIDGET) : nil;
+ }
+ 
++- (void)snapshotWithScale:(CGFloat)scale
++               completion:(void (^)(UIImage* _Nullable))completion {
++  if (!mWindow) {
++    completion(nil);
++    return;
++  }
++
++  const CGFloat imageScale = mWindow->BackingScaleFactor() * scale;
++  void (^callback)(UIImage*) = [completion copy];
++  mWindow->Snapshot(
++      scale, [callback, imageScale](CFTypeRefPtr<IOSurfaceRef> aSurface) {
++        UIImage* image = nil;
++        if (aSurface) {
++          auto cgImage = CFTypeRefPtr<CGImageRef>::WrapUnderCreateRule(
++              UICreateCGImageFromIOSurface(aSurface.get()));
++          image = [UIImage imageWithCGImage:cgImage.get()
++                                      scale:imageScale
++                                orientation:UIImageOrientationDownMirrored];
++        }
++        callback(image);
++        [callback release];
++      });
++}
++
++- (void)pauseComposition {
++  if (mWindow) {
++    mWindow->PauseComposition();
++  }
++}
++
++- (void)resumeCompositionWithCompletion:(void (^)(void))completion {
++  if (!mWindow) {
++    completion();
++    return;
++  }
++
++  void (^callback)(void) = [completion copy];
++  mWindow->ResumeComposition([callback]() {
++    callback();
++    [callback release];
++  });
++}
++
++- (void)setInteractionDelegate:(id<GeckoViewInteractionDelegate>)delegate {
++  if (mWindow) {
++    [(ChildView*)mWindow->GetNativeData(NS_NATIVE_WIDGET)
++        setInteractionDelegate:delegate];
++  }
++}
++
++- (void)setKeyCommandDelegate:(id<GeckoViewKeyCommandDelegate>)delegate {
++  if (mWindow) {
++    [(ChildView*)mWindow->GetNativeData(NS_NATIVE_WIDGET)
++        setKeyCommandDelegate:delegate];
++  }
++}
++
++- (void)setDynamicToolbarMaxHeight:(CGFloat)height
++                         minHeight:(CGFloat)minHeight {
++  if (mWindow) {
++    const CGFloat scale = mWindow->BackingScaleFactor();
++    mWindow->UpdateDynamicToolbarHeights(
++        ScreenIntCoord(lround(height * scale)),
++        ScreenIntCoord(lround(minHeight * scale)));
++  }
++}
++
++- (void)setContentOffsets:(CGFloat)top
++                   bottom:(CGFloat)bottom
++                 topInset:(CGFloat)topInset
++           scrollTopInset:(CGFloat)scrollTopInset
++              bottomInset:(CGFloat)bottomInset
++      contentTranslationY:(CGFloat)contentTranslationY
++                   anchor:(GeckoDynamicToolbarAnchor)anchor
++              isAnimating:(BOOL)isAnimating {
++  if (mWindow) {
++    const CGFloat scale = mWindow->BackingScaleFactor();
++    mWindow->UpdateDynamicToolbarOffset(
++        ScreenIntCoord(lround(top * scale)),
++        ScreenIntCoord(lround(bottom * scale)),
++        ScreenIntCoord(lround(topInset * scale)),
++        ScreenIntCoord(lround(scrollTopInset * scale)),
++        ScreenIntCoord(lround(bottomInset * scale)),
++        ScreenIntCoord(lround(contentTranslationY * scale)),
++        ToDynamicToolbarAnchor(anchor), isAnimating);
++  }
++}
++
++- (void)setContentTranslation:(CGPoint)translation clipTop:(CGFloat)clipTop {
++  if (UIView* view = [self view]) {
++    [(ChildView*)view setContentTranslation:translation clipTop:clipTop];
++  }
++}
++
++- (void)updateScreenOrientation:(NSInteger)interfaceOrientation {
++  if (!mWindow) {
++    return;
++  }
++
++  UIView* view = (UIView*)mWindow->GetNativeData(NS_NATIVE_WIDGET);
++  UIScreen* screen = view.window.screen;
++  if (screen) {
++    ScreenHelperUIKit::RefreshScreens(
++        screen, static_cast<int32_t>(interfaceOrientation));
++  }
++}
++
++- (BOOL)focusForHardwareKeyboard {
++  return mWindow && mWindow->FocusForHardwareKeyboard();
++}
++
++- (void)dismissSoftwareKeyboard {
++  if (mWindow) {
++    mWindow->DismissSoftwareKeyboard();
++  }
++}
++
++- (BOOL)isInHardwareKeyboardMode {
++  Class keyboardClass = NSClassFromString(@"UIKeyboard");
++  MOZ_RELEASE_ASSERT(keyboardClass);
++  return [keyboardClass isInHardwareKeyboardMode];
++}
++
++- (dom::WindowGlobalParent*)errorPageWindowForURI:(NSString*)aPageURI {
++  if (!mOuterWindow) {
++    return nullptr;
++  }
++
++  nsCOMPtr<nsIDocShellTreeOwner> treeOwner = mOuterWindow->GetTreeOwner();
++  if (!treeOwner) {
++    return nullptr;
++  }
++
++  RefPtr<dom::BrowsingContext> context;
++  if (NS_FAILED(treeOwner->GetPrimaryContentBrowsingContext(
++          getter_AddRefs(context))) ||
++      !context) {
++    return nullptr;
++  }
++
++  auto* window = context->Canonical()->GetCurrentWindowGlobal();
++  if (!window) {
++    return nullptr;
++  }
++
++  if (aPageURI) {
++    nsCOMPtr<nsIChannel> channel = window->GetFailedChannel();
++    NSString* documentURI =
++        XPCOMStringToNSString(window->GetDocumentURI()->GetSpecOrDefault());
++    if (!channel || ![aPageURI isEqualToString:documentURI]) {
++      return nullptr;
++    }
++  }
++
++  return window;
++}
++
++- (NSString*)errorPageURI {
++  auto* window = [self errorPageWindowForURI:nil];
++  return window ? XPCOMStringToNSString(
++                      window->GetDocumentURI()->GetSpecOrDefault())
++                : nil;
++}
++
++- (BOOL)addCertExceptionForPageURI:(NSString*)aPageURI {
++  RefPtr<dom::WindowGlobalParent> window =
++      [self errorPageWindowForURI:aPageURI];
++  return window && NS_SUCCEEDED(window->DoAddCertException(true));
++}
++
++- (BOOL)reloadWithHttpsOnlyExceptionForPageURI:(NSString*)aPageURI {
++  RefPtr<dom::WindowGlobalParent> window =
++      [self errorPageWindowForURI:aPageURI];
++  return window && window->RecvReloadWithHttpsOnlyException();
++}
++
++- (void)printToPDFWithBrowsingContextId:(NSNumber*)browsingContextId
++                             completion:
++                                 (void (^)(NSURL*, NSError*))aCompletion {
++  PrintToPDF(mOuterWindow, browsingContextId, aCompletion);
++}
++
++- (void)savePDFDocumentAtURL:(NSString*)sourceURL
++                  completion:(void (^)(NSURL*, NSError*))aCompletion {
++  SavePDFDocument(sourceURL, aCompletion);
++}
++
+ - (void)close {
+   if (mWindow) {
+     if (IOSView* iosView = mWindow->GetIOSView()) {
+@@ -1261,6 +2439,7 @@ - (void)close {
+     outerWin->ForceClose();
+   }
+ }
++
+ @end
+ 
+ id<GeckoViewWindow> GeckoViewOpenWindow(NSString* aId,

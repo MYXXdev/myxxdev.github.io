@@ -1,0 +1,24 @@
+diff --git a/hal/moz.build b/hal/moz.build
+index 50af526f9acb..a6950f1a1011 100644
+--- a/hal/moz.build
++++ b/hal/moz.build
+@@ -85,6 +85,19 @@ elif CONFIG["MOZ_WIDGET_TOOLKIT"] == "cocoa":
+         "fallback/FallbackScreenConfiguration.cpp",
+         "fallback/FallbackVibration.cpp",
+     ]
++elif CONFIG["MOZ_WIDGET_TOOLKIT"] == "uikit":
++    UNIFIED_SOURCES += [
++        "fallback/FallbackVibration.cpp",
++        "uikit/UIKitBattery.mm",
++        "uikit/UIKitHeterogeneousCpuInfo.cpp",
++        "uikit/UIKitProcessPriority.cpp",
++        "uikit/UIKitSensor.mm",
++    ]
++    # UIKitScreenConfiguration.mm cannot be built in unified mode because it
++    # relies on HalImpl.h.
++    SOURCES += [
++        "uikit/UIKitScreenConfiguration.mm",
++    ]
+ elif CONFIG["OS_TARGET"] in ("OpenBSD", "NetBSD", "FreeBSD", "DragonFly"):
+     UNIFIED_SOURCES += [
+         "fallback/FallbackHeterogeneousCpuInfo.cpp",

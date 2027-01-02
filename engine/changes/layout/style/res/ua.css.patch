@@ -1,0 +1,17 @@
+diff --git a/layout/style/res/ua.css b/layout/style/res/ua.css
+index 01dd7bd13139..7b54a367b848 100644
+--- a/layout/style/res/ua.css
++++ b/layout/style/res/ua.css
+@@ -9,6 +9,12 @@
+             them
+ */
+ 
++/* And do not let websites override selection colors. */
++*|*::selection {
++  color: HighlightText !important;
++  background-color: Highlight !important;
++}
++
+ /* Tables */
+ 
+ *|*::-moz-table {

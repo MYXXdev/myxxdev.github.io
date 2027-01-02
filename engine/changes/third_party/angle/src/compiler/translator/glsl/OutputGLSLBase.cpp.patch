@@ -1,0 +1,26 @@
+diff --git a/third_party/angle/src/compiler/translator/glsl/OutputGLSLBase.cpp b/third_party/angle/src/compiler/translator/glsl/OutputGLSLBase.cpp
+index c3ba2fd05215..8579f5dc7cdb 100644
+--- a/third_party/angle/src/compiler/translator/glsl/OutputGLSLBase.cpp
++++ b/third_party/angle/src/compiler/translator/glsl/OutputGLSLBase.cpp
+@@ -359,6 +359,21 @@ void TOutputGLSLBase::writeQualifier(TQualifier qualifier, const TType &type, co
+ 
+ const char *TOutputGLSLBase::mapQualifierToString(TQualifier qualifier)
+ {
++#if defined(ANGLE_PLATFORM_IOS)
++    if (mOutput == SH_ESSL_OUTPUT)
++    {
++        switch (qualifier)
++        {
++            case EvqSmoothIn:
++                return "in";
++            case EvqSmoothOut:
++                return "out";
++            default:
++                break;
++        }
++    }
++#endif
++
+     if (sh::IsGLSL410OrOlder(mOutput) && mShaderVersion >= 300 &&
+         mCompileOptions.removeInvariantAndCentroidForESSL3)
+     {

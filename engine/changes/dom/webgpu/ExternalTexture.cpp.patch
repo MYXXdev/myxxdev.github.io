@@ -1,0 +1,22 @@
+diff --git a/dom/webgpu/ExternalTexture.cpp b/dom/webgpu/ExternalTexture.cpp
+index 573dcb2bf7c0..b090b16a04f1 100644
+--- a/dom/webgpu/ExternalTexture.cpp
++++ b/dom/webgpu/ExternalTexture.cpp
+@@ -29,7 +29,7 @@
+ #  include "mozilla/layers/GpuProcessD3D11TextureMap.h"
+ #  include "mozilla/layers/TextureD3D11.h"
+ #endif
+-#ifdef XP_MACOSX
++#if defined(XP_MACOSX) || defined(XP_IOS)
+ #  include "mozilla/gfx/MacIOSurface.h"
+ #  include "mozilla/layers/MacIOSurfaceTextureHostOGL.h"
+ #endif
+@@ -831,7 +831,7 @@ ExternalTextureSourceHost::CreateFromMacIOSurfaceTextureHost(
+     WebGPUParent* aParent, RawId aDeviceId,
+     const ExternalTextureSourceDescriptor& aDesc,
+     const layers::MacIOSurfaceTextureHostOGL* aTextureHost) {
+-#ifdef XP_MACOSX
++#if defined(XP_MACOSX) || defined(XP_IOS)
+   const RefPtr<MacIOSurface> ioSurface = aTextureHost->mSurface;
+   if (!ioSurface) {
+     gfxCriticalErrorOnce() << "Failed to lookup MacIOSurface";

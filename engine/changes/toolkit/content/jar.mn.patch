@@ -1,0 +1,14 @@
+diff --git a/toolkit/content/jar.mn b/toolkit/content/jar.mn
+index cf24e466dba5..fbff5ff1faf9 100644
+--- a/toolkit/content/jar.mn
++++ b/toolkit/content/jar.mn
+@@ -55,9 +55,7 @@ toolkit.jar:
+    content/global/buildconfig.css
+    content/global/colorpicker.html
+    content/global/contentAreaUtils.js
+-#ifndef MOZ_GECKOVIEW
+    content/global/editMenuOverlay.js
+-#endif
+    content/global/filepicker.properties
+    content/global/customElements.js
+    content/global/globalOverlay.js

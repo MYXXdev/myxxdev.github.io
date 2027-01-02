@@ -1,0 +1,723 @@
+diff --git a/gfx/layers/apz/src/APZCTreeManager.cpp b/gfx/layers/apz/src/APZCTreeManager.cpp
+index 53dd5dad2aee..0bfc33ca14f3 100644
+--- a/gfx/layers/apz/src/APZCTreeManager.cpp
++++ b/gfx/layers/apz/src/APZCTreeManager.cpp
+@@ -4,11 +4,13 @@
+ 
+ #include "APZCTreeManager.h"
+ 
++#include <algorithm>
+ #include <stack>
+ #include <unordered_set>
+ #include <utility>
+ 
+ #include "AsyncPanZoomController.h"
++#include "Axis.h"
+ #include "Compositor.h"             // for Compositor
+ #include "DragTracker.h"            // for DragTracker
+ #include "GenericFlingAnimation.h"  // for FLING_LOG
+@@ -62,6 +64,11 @@
+ #include "nsPoint.h"        // for nsIntPoint
+ #include "nsThreadUtils.h"  // for NS_IsMainThread
+ 
++#ifdef MOZ_WIDGET_UIKIT
++#  include "mozilla/NativeTextInput.h"
++#  include "mozilla/widget/UIKitCompositorWidget.h"
++#endif
++
+ mozilla::LazyLogModule mozilla::layers::APZCTreeManager::sLog("apz.manager");
+ 
+ // Shared with the content-side EventListenerManager.cpp.
+@@ -803,7 +810,8 @@ void APZCTreeManager::UpdateFocusState(LayersId aRootLayerTreeId,
+   mFocusState.Update(aRootLayerTreeId, aOriginatingLayersId, aFocusTarget);
+ }
+ 
+-void APZCTreeManager::SampleForWebRender(const Maybe<VsyncId>& aVsyncId,
++void APZCTreeManager::SampleForWebRender(const wr::WrWindowId& aWindowId,
++                                         const Maybe<VsyncId>& aVsyncId,
+                                          wr::TransactionWrapper& aTxn,
+                                          const SampleTime& aSampleTime) {
+   AssertOnSamplerThread();
+@@ -977,16 +985,20 @@ void APZCTreeManager::SampleForWebRender(const Maybe<VsyncId>& aVsyncId,
+ 
+   for (const FixedPositionInfo& info : mFixedPositionInfo) {
+     MOZ_ASSERT(info.mFixedPositionAnimationId.isSome());
+-    if (!IsFixedToRootContent(info, lock)) {
++    auto* apzc = GetRootContentApzc(info.mLayersId, info.mFixedPosTarget, lock);
++    if (!apzc) {
+       continue;
+     }
+ 
+     ScreenPoint translation = ComputeFixedMarginsOffset(
+         lock, info.mFixedPosSides, mGeckoFixedLayerMargins);
+ 
+-    LayerToParentLayerMatrix4x4 transform =
+-        LayerToParentLayerMatrix4x4::Translation(ViewAs<ParentLayerPixel>(
+-            translation, PixelCastJustification::ScreenIsParentLayerForRoot));
++    LayoutDevicePoint layoutTranslation =
++        ViewAs<ParentLayerPixel>(
++            translation, PixelCastJustification::ScreenIsParentLayerForRoot) /
++        apzc->GetCurrentPinchZoomScale(AsyncTransformConsumer::eForCompositing);
++    auto transform =
++        LayoutDeviceToLayoutDeviceMatrix4x4::Translation(layoutTranslation);
+ 
+     transforms.AppendElement(
+         wr::ToWrTransformProperty(*info.mFixedPositionAnimationId, transform));
+@@ -994,25 +1006,51 @@ void APZCTreeManager::SampleForWebRender(const Maybe<VsyncId>& aVsyncId,
+ 
+   for (const StickyPositionInfo& info : mStickyPositionInfo) {
+     MOZ_ASSERT(info.mStickyPositionAnimationId.isSome());
+-    SideBits sides = SidesStuckToRootContent(
+-        info, AsyncTransformConsumer::eForCompositing, lock);
+-    if (sides == SideBits::eNone) {
++    auto* apzc =
++        GetRootContentApzc(info.mLayersId, info.mStickyPosTarget, lock);
++    if (!apzc) {
+       continue;
+     }
++    ScreenPoint translation = ComputeStickyMarginsOffset(
++        info, apzc, AsyncTransformConsumer::eForCompositing, lock);
+ 
+-    ScreenPoint translation =
+-        ComputeFixedMarginsOffset(lock, sides, mGeckoFixedLayerMargins);
+-
+-    LayerToParentLayerMatrix4x4 transform =
+-        LayerToParentLayerMatrix4x4::Translation(ViewAs<ParentLayerPixel>(
+-            translation, PixelCastJustification::ScreenIsParentLayerForRoot));
++    LayoutDevicePoint layoutTranslation =
++        ViewAs<ParentLayerPixel>(
++            translation, PixelCastJustification::ScreenIsParentLayerForRoot) /
++        apzc->GetCurrentPinchZoomScale(AsyncTransformConsumer::eForCompositing);
++    auto transform =
++        LayoutDeviceToLayoutDeviceMatrix4x4::Translation(layoutTranslation);
+ 
+     transforms.AppendElement(
+         wr::ToWrTransformProperty(*info.mStickyPositionAnimationId, transform));
+   }
+ 
+   aTxn.AppendTransformProperties(transforms);
++
++#ifdef MOZ_WIDGET_UIKIT
++  if (!mNativeTextInputScrollers.IsEmpty()) {
++    nsTArray<NativeTextInputScrollUpdate> scrollUpdates;
++    scrollUpdates.SetCapacity(mNativeTextInputScrollers.Length());
++    for (const auto& guid : mNativeTextInputScrollers) {
++      auto entry = mApzcMap.find(guid);
++      if (entry != mApzcMap.end()) {
++        scrollUpdates.AppendElement(
++            entry->second.apzc->GetNativeTextInputScrollUpdate());
++      }
++    }
++
++    widget::AttachNativeTextInputScrollUpdates(aWindowId, aTxn, scrollUpdates);
++  }
++#endif
++}
++
++#ifdef MOZ_WIDGET_UIKIT
++void APZCTreeManager::SetNativeTextInputScrollers(
++    const nsTArray<ScrollableLayerGuid>& aScrollers) {
++  MutexAutoLock lock(mMapLock);
++  mNativeTextInputScrollers = aScrollers.Clone();
+ }
++#endif
+ 
+ ParentLayerRect APZCTreeManager::ComputeClippedCompositionBounds(
+     const MutexAutoLock& aProofOfMapLock, ClippedCompositionBoundsMap& aDestMap,
+@@ -1378,9 +1416,23 @@ HitTestingTreeNode* APZCTreeManager::PrepareNodeForLayer(
+       node->SetLastChild(nullptr);
+     }
+ 
++    Maybe<ScrollMetadata> rootContentMetadata;
+     if (aMetrics.IsRootContent()) {
+       apzc->SetZoomAnimationId(aState.mZoomAnimationId);
+       aState.mZoomAnimationId = Nothing();
++
++      rootContentMetadata.emplace(aLayer.Metadata());
++      MutexAutoLock lock(mMapLock);
++      rootContentMetadata->GetMetrics().ApplyToolbarInsets(
++          ViewAs<ParentLayerPixel>(
++              mContentTopInset,
++              PixelCastJustification::ScreenIsParentLayerForRoot),
++          ViewAs<ParentLayerPixel>(
++              mContentBottomInset,
++              PixelCastJustification::ScreenIsParentLayerForRoot),
++          ViewAs<ParentLayerPixel>(
++              mObscuredTopInset,
++              PixelCastJustification::ScreenIsParentLayerForRoot));
+     }
+ 
+     APZCTM_LOG("Using APZC %p for layer %p with identifiers %" PRIx64
+@@ -1389,10 +1441,11 @@ HitTestingTreeNode* APZCTreeManager::PrepareNodeForLayer(
+                aMetrics.GetScrollId());
+ 
+     apzc->NotifyMainThreadTransaction(
+-        aLayer.Metadata(), AsyncPanZoomController::LayersUpdateFlags{
+-                               .mIsFirstPaint = aLayer.IsFirstPaint(),
+-                               .mThisLayerTreeUpdated =
+-                                   (aLayersId == aState.mOriginatingLayersId)});
++        rootContentMetadata ? *rootContentMetadata : aLayer.Metadata(),
++        AsyncPanZoomController::LayersUpdateFlags{
++            .mIsFirstPaint = aLayer.IsFirstPaint(),
++            .mThisLayerTreeUpdated =
++                (aLayersId == aState.mOriginatingLayersId)});
+ 
+     // Since this is the first time we are encountering an APZC with this guid,
+     // the node holding it must be the primary holder. It may be newly-created
+@@ -1685,12 +1738,9 @@ APZEventResult APZCTreeManager::ReceiveInputEvent(
+           // like we do for other content. Scrollbars are "special" because they
+           // have special handling in AsyncCompositionManager when resolution is
+           // applied. TODO: we should find a better way to deal with this.
+-          ScreenToParentLayerMatrix4x4 transformToApzc =
+-              GetScreenToApzcTransform(state.mHit.mTargetApzc);
+-          ParentLayerToScreenMatrix4x4 transformToGecko =
+-              GetApzcToGeckoTransformForHit(state.mHit);
+           ScreenToScreenMatrix4x4 outTransform =
+-              transformToApzc * transformToGecko;
++              GetScreenToGeckoTransformForHit(state.mHit.mTargetApzc,
++                                              state.mHit);
+           Maybe<ScreenPoint> untransformedRefPoint =
+               UntransformBy(outTransform, mouseInput.mOrigin);
+           if (untransformedRefPoint) {
+@@ -1751,8 +1801,7 @@ APZEventResult APZCTreeManager::ReceiveInputEvent(
+         // events). Since we just flushed the pending repaints the transform to
+         // gecko space should only consist of overscroll-cancelling transforms.
+         ScreenToScreenMatrix4x4 transformToGecko =
+-            GetScreenToApzcTransform(state.mHit.mTargetApzc) *
+-            GetApzcToGeckoTransformForHit(state.mHit);
++            GetScreenToGeckoTransformForHit(state.mHit.mTargetApzc, state.mHit);
+         Maybe<ScreenPoint> untransformedOrigin =
+             UntransformBy(transformToGecko, wheelInput.mOrigin);
+ 
+@@ -1826,8 +1875,7 @@ APZEventResult APZCTreeManager::ReceiveInputEvent(
+         // transform to gecko space should only consist of overscroll-cancelling
+         // transforms.
+         ScreenToScreenMatrix4x4 transformToGecko =
+-            GetScreenToApzcTransform(state.mHit.mTargetApzc) *
+-            GetApzcToGeckoTransformForHit(state.mHit);
++            GetScreenToGeckoTransformForHit(state.mHit.mTargetApzc, state.mHit);
+         Maybe<ScreenPoint> untransformedStartPoint =
+             UntransformBy(transformToGecko, panInput.mPanStartPoint);
+         Maybe<ScreenPoint> untransformedDisplacement =
+@@ -1874,8 +1922,7 @@ APZEventResult APZCTreeManager::ReceiveInputEvent(
+ 
+       if (state.mHit.mTargetApzc) {
+         ScreenToScreenMatrix4x4 outTransform =
+-            GetScreenToApzcTransform(state.mHit.mTargetApzc) *
+-            GetApzcToGeckoTransformForHit(state.mHit);
++            GetScreenToGeckoTransformForHit(state.mHit.mTargetApzc, state.mHit);
+         Maybe<ScreenPoint> untransformedFocusPoint =
+             UntransformBy(outTransform, pinchInput.mFocusPoint);
+ 
+@@ -1900,8 +1947,7 @@ APZEventResult APZCTreeManager::ReceiveInputEvent(
+         MOZ_ASSERT(state.mHit.mHitResult != CompositorHitTestInvisibleToHit);
+ 
+         ScreenToScreenMatrix4x4 outTransform =
+-            GetScreenToApzcTransform(state.mHit.mTargetApzc) *
+-            GetApzcToGeckoTransformForHit(state.mHit);
++            GetScreenToGeckoTransformForHit(state.mHit.mTargetApzc, state.mHit);
+         Maybe<ScreenIntPoint> untransformedPoint =
+             UntransformBy(outTransform, tapInput.mPoint);
+ 
+@@ -2150,7 +2196,8 @@ void APZCTreeManager::ProcessTouchInput(InputHandlingState& aState,
+     // (By contrast, if we're in overscroll but not panning, such as after
+     // putting two fingers down during an overscroll animation, we process the
+     // second touch and proceed to pinch.)
+-    if (mTouchBlockHitResult.mTargetApzc &&
++    if (mTouchCounter.GetActiveTouchCount() > 0 &&
++        mTouchBlockHitResult.mTargetApzc &&
+         mTouchBlockHitResult.mTargetApzc->IsInPanningState() &&
+         BuildOverscrollHandoffChain(mTouchBlockHitResult.mTargetApzc)
+             ->HasOverscrolledApzc()) {
+@@ -2250,63 +2297,31 @@ void APZCTreeManager::ProcessTouchInput(InputHandlingState& aState,
+                                    : Some(std::move(touchBehaviors)),
+           initialTouchMove);
+ 
+-      // For computing the event to pass back to Gecko, use up-to-date
+-      // transforms (i.e. not anything cached in an input block). This ensures
+-      // that transformToApzc and transformToGecko are in sync.
+-      // Note: we are not using ConvertToGecko() here, because we don't
+-      // want to multiply transformToApzc and transformToGecko once
+-      // for each touch point.
+-      ScreenToParentLayerMatrix4x4 transformToApzc =
+-          GetScreenToApzcTransform(mTouchBlockHitResult.mTargetApzc);
+-      ParentLayerToScreenMatrix4x4 transformToGecko =
+-          GetApzcToGeckoTransformForHit(mTouchBlockHitResult);
+-      ScreenToScreenMatrix4x4 outTransform = transformToApzc * transformToGecko;
++      ScreenToScreenMatrix4x4 outTransform = GetScreenToGeckoTransformForHit(
++          mTouchBlockHitResult.mTargetApzc, mTouchBlockHitResult);
+ 
+       for (size_t i = 0; i < aInput.mTouches.Length(); i++) {
+         SingleTouchData& touchData = aInput.mTouches[i];
+-        Maybe<ScreenIntPoint> untransformedScreenPoint =
++        auto untransformedScreenPoint =
+             UntransformBy(outTransform, touchData.mScreenPoint);
+         if (!untransformedScreenPoint) {
+           aState.mResult.SetStatusAsIgnore();
+           return;
+         }
+         touchData.mScreenPoint = *untransformedScreenPoint;
+-        AdjustEventPointForDynamicToolbar(touchData.mScreenPoint,
+-                                          mTouchBlockHitResult);
+       }
+     }
+   }
+ 
+   mTouchCounter.Update(aInput);
+ 
+-  // If it's the end of the touch sequence then clear out variables so we
+-  // don't keep dangling references and leak things.
++  // Keep the hit result for tap gestures dispatched after the finger lifts.
+   if (mTouchCounter.GetActiveTouchCount() == 0) {
+-    mTouchBlockHitResult = HitTestResult();
+     mRetainedTouchIdentifier = -1;
+     mInScrollbarTouchDrag = false;
+   }
+ }
+ 
+-void APZCTreeManager::AdjustEventPointForDynamicToolbar(
+-    ScreenIntPoint& aEventPoint, const HitTestResult& aHit) {
+-  if (aHit.mFixedPosSides != SideBits::eNone) {
+-    MutexAutoLock lock(mMapLock);
+-    aEventPoint -= RoundedToInt(ComputeFixedMarginsOffset(
+-        lock, aHit.mFixedPosSides, mGeckoFixedLayerMargins));
+-  } else if (aHit.mNode && aHit.mNode->GetStickyPositionAnimationId()) {
+-    SideBits sideBits = SideBits::eNone;
+-    {
+-      RecursiveMutexAutoLock lock(mTreeLock);
+-      sideBits = SidesStuckToRootContent(
+-          aHit.mNode.Get(lock), AsyncTransformConsumer::eForEventHandling);
+-    }
+-    MutexAutoLock lock(mMapLock);
+-    aEventPoint -= RoundedToInt(
+-        ComputeFixedMarginsOffset(lock, sideBits, mGeckoFixedLayerMargins));
+-  }
+-}
+-
+ static MouseInput::MouseType MultiTouchTypeToMouseType(
+     MultiTouchInput::MultiTouchType aType) {
+   switch (aType) {
+@@ -2409,11 +2424,13 @@ void APZCTreeManager::SetupScrollbarDrag(
+     // Only consider the translation, since we do not support both
+     // zooming and scrollbar dragging on any platform.
+     // FIXME: We do now.
+-    OuterCSSCoord thumbStart =
+-        thumbData.mThumbStart +
+-        ((*thumbData.mDirection == ScrollDirection::eHorizontal)
+-             ? thumbTransform._41
+-             : thumbTransform._42);
++    const OuterCSSCoord thumbTranslation =
++        dragStart -
++        aApzc->ConvertScrollbarPoint(
++            aMouseInput.mLocalOrigin -
++                ParentLayerPoint(thumbTransform._41, thumbTransform._42),
++            thumbData);
++    OuterCSSCoord thumbStart = thumbData.mThumbStart + thumbTranslation;
+     dragStart -= thumbStart;
+ 
+     // Content can't prevent scrollbar dragging with preventDefault(),
+@@ -2580,11 +2597,8 @@ void APZCTreeManager::ProcessUnhandledEvent(LayoutDeviceIntPoint* aRefPoint,
+   if (hit.mTargetApzc) {
+     MOZ_ASSERT(hit.mHitResult != CompositorHitTestInvisibleToHit);
+     hit.mTargetApzc->GetGuid(aOutTargetGuid);
+-    ScreenToParentLayerMatrix4x4 transformToApzc =
+-        GetScreenToApzcTransform(hit.mTargetApzc);
+-    ParentLayerToScreenMatrix4x4 transformToGecko =
+-        GetApzcToGeckoTransformForHit(hit);
+-    ScreenToScreenMatrix4x4 outTransform = transformToApzc * transformToGecko;
++    ScreenToScreenMatrix4x4 outTransform =
++        GetScreenToGeckoTransformForHit(hit.mTargetApzc, hit);
+     Maybe<ScreenIntPoint> untransformedRefPoint =
+         UntransformBy(outTransform, refPointAsScreen);
+     if (untransformedRefPoint) {
+@@ -2831,8 +2845,11 @@ void APZCTreeManager::ClearTree() {
+   // Ensure that no references to APZCs are alive in any lingering input
+   // blocks. This breaks cycles from InputBlockState::mTargetApzc back to
+   // the InputQueue.
+-  APZThreadUtils::RunOnControllerThread(NewRunnableMethod(
+-      "layers::InputQueue::Clear", mInputQueue, &InputQueue::Clear));
++  APZThreadUtils::RunOnControllerThread(NS_NewRunnableFunction(
++      "layers::APZCTreeManager::ClearInputState", [self = RefPtr{this}] {
++        self->mInputQueue->Clear();
++        self->mTouchBlockHitResult = HitTestResult();
++      }));
+ 
+   RecursiveMutexAutoLock lock(mTreeLock);
+ 
+@@ -3604,15 +3621,89 @@ ParentLayerToScreenMatrix4x4 APZCTreeManager::GetApzcToGeckoTransform(
+       PixelCastJustification::ScreenIsParentLayerForRoot);
+ }
+ 
+-ParentLayerToScreenMatrix4x4 APZCTreeManager::GetApzcToGeckoTransformForHit(
+-    HitTestResult& aHitResult) const {
++ScreenToScreenMatrix4x4 APZCTreeManager::GetScreenToGeckoTransformForHit(
++    const AsyncPanZoomController* aApzc, const HitTestResult& aHit) const {
+   // Fixed content is only subject to the visual component of the async
+   // transform.
+   AsyncTransformComponents components =
+-      aHitResult.mFixedPosSides == SideBits::eNone
++      aHit.mFixedPosSides == SideBits::eNone
+           ? LayoutAndVisual
+           : AsyncTransformComponents{AsyncTransformComponent::eVisual};
+-  return GetApzcToGeckoTransform(aHitResult.mTargetApzc, components);
++  ScreenToScreenMatrix4x4 transform =
++      GetScreenToApzcTransform(aApzc) *
++      GetApzcToGeckoTransform(aApzc, components);
++
++  // Account for viewport movement when an iframe skips the root scroll frame.
++  {
++    RecursiveMutexAutoLock treeLock(mTreeLock);
++    RefPtr<HitTestingTreeNode> targetNode = GetTargetNode(
++        aApzc->GetGuid(), &ScrollableLayerGuid::EqualsIgnoringPresShell);
++    for (auto* node = targetNode.get(); node; node = node->GetParent()) {
++      if (node->GetApzc() && node->GetApzc()->IsRootContent()) {
++        break;
++      }
++
++      if (auto zoomId = node->GetAsyncZoomContainerId()) {
++        MutexAutoLock mapLock(mMapLock);
++        if (auto* rootApzc =
++                GetRootContentApzc(node->GetLayersId(), *zoomId, mapLock)) {
++          const AsyncTransformComponents visual{
++              AsyncTransformComponent::eVisual};
++          const Matrix4x4 asyncUntransform =
++              rootApzc
++                  ->GetAsyncTransformForInputTransformation(
++                      visual, aApzc->GetLayersId())
++                  .Inverse()
++                  .ToUnknownMatrix();
++          const Matrix4x4 paintTransform =
++              rootApzc->GetTransformToLastDispatchedPaint(visual,
++                                                          aApzc->GetLayersId());
++          transform = ViewAs<ScreenToScreenMatrix4x4>(asyncUntransform *
++                                                      paintTransform) *
++                      transform;
++        }
++        break;
++      }
++    }
++  }
++
++  ScreenPoint translation;
++  if (aHit.mFixedPosSides != SideBits::eNone && aHit.mTargetApzc &&
++      aHit.mTargetApzc->IsRootContent()) {
++    MutexAutoLock lock(mMapLock);
++    translation = ComputeFixedMarginsOffset(lock, aHit.mFixedPosSides,
++                                            mGeckoFixedLayerMargins);
++  } else if (aHit.mNode && aHit.mNode->GetFixedPositionAnimationId() &&
++             !aApzc->IsRootContent()) {
++    RecursiveMutexAutoLock treeLock(mTreeLock);
++    MutexAutoLock mapLock(mMapLock);
++    const auto* node = aHit.mNode.Get(treeLock);
++    if (GetRootContentApzc(node->GetLayersId(), node->GetFixedPosTarget(),
++                           mapLock)) {
++      translation = ComputeFixedMarginsOffset(mapLock, node->GetFixedPosSides(),
++                                              mGeckoFixedLayerMargins);
++    }
++  } else if (aHit.mNode && aHit.mNode->GetStickyPositionAnimationId()) {
++    RecursiveMutexAutoLock treeLock(mTreeLock);
++    MutexAutoLock mapLock(mMapLock);
++    // A sticky item in an inner scroller can inherit toolbar movement from
++    // a sticky ancestor attached to the root scroller.
++    for (const auto* node = aHit.mNode.Get(treeLock);
++         node && node->GetLayersId() == aHit.mLayersId;
++         node = node->GetParent()) {
++      if (!node->GetStickyPositionAnimationId()) {
++        continue;
++      }
++      if (auto* apzc = GetRootContentApzc(
++              node->GetLayersId(), node->GetStickyPosTarget(), mapLock)) {
++        translation = ComputeStickyMarginsOffset(
++            StickyPositionInfo(node), apzc,
++            AsyncTransformConsumer::eForEventHandling, mapLock);
++        break;
++      }
++    }
++  }
++  return ScreenToScreenMatrix4x4::Translation(-translation) * transform;
+ }
+ 
+ CSSToCSSMatrix4x4 APZCTreeManager::GetOopifToRootContentTransform(
+@@ -3726,19 +3817,7 @@ Maybe<ScreenIntPoint> APZCTreeManager::ConvertToGecko(
+   const HitTestResult& hit = mInputQueue->GetCurrentTouchBlock()
+                                  ? mTouchBlockHitResult
+                                  : mTapGestureHitResult;
+-  AsyncTransformComponents components =
+-      hit.mFixedPosSides == SideBits::eNone
+-          ? LayoutAndVisual
+-          : AsyncTransformComponents{AsyncTransformComponent::eVisual};
+-  ScreenToScreenMatrix4x4 transformScreenToGecko =
+-      GetScreenToApzcTransform(aApzc) *
+-      GetApzcToGeckoTransform(aApzc, components);
+-  Maybe<ScreenIntPoint> geckoPoint =
+-      UntransformBy(transformScreenToGecko, aPoint);
+-  if (geckoPoint) {
+-    AdjustEventPointForDynamicToolbar(*geckoPoint, hit);
+-  }
+-  return geckoPoint;
++  return UntransformBy(GetScreenToGeckoTransformForHit(aApzc, hit), aPoint);
+ }
+ 
+ already_AddRefed<AsyncPanZoomController> APZCTreeManager::CommonAncestor(
+@@ -3788,68 +3867,70 @@ already_AddRefed<AsyncPanZoomController> APZCTreeManager::CommonAncestor(
+   return ancestor.forget();
+ }
+ 
+-bool APZCTreeManager::IsFixedToRootContent(
+-    const FixedPositionInfo& aFixedInfo,
++AsyncPanZoomController* APZCTreeManager::GetRootContentApzc(
++    LayersId aLayersId, ScrollableLayerGuid::ViewID aScrollId,
+     const MutexAutoLock& aProofOfMapLock) const {
+-  ScrollableLayerGuid::ViewID fixedTarget = aFixedInfo.mFixedPosTarget;
+-  if (fixedTarget == ScrollableLayerGuid::NULL_SCROLL_ID) {
+-    return false;
++  if (aScrollId == ScrollableLayerGuid::NULL_SCROLL_ID) {
++    return nullptr;
+   }
+-  auto it =
+-      mApzcMap.find(ScrollableLayerGuid(aFixedInfo.mLayersId, 0, fixedTarget));
++  auto it = mApzcMap.find(ScrollableLayerGuid(aLayersId, 0, aScrollId));
+   if (it == mApzcMap.end()) {
+-    return false;
++    return nullptr;
+   }
+-  RefPtr<AsyncPanZoomController> targetApzc = it->second.apzc;
+-  return targetApzc && targetApzc->IsRootContent();
+-}
+-
+-SideBits APZCTreeManager::SidesStuckToRootContent(
+-    const HitTestingTreeNode* aNode, AsyncTransformConsumer aMode) const {
+-  MutexAutoLock lock(mMapLock);
+-  return SidesStuckToRootContent(StickyPositionInfo(aNode), aMode, lock);
++  auto* apzc = it->second.apzc.get();
++  return apzc && apzc->IsRootContent() ? apzc : nullptr;
+ }
+ 
+-SideBits APZCTreeManager::SidesStuckToRootContent(
+-    const StickyPositionInfo& aStickyInfo, AsyncTransformConsumer aMode,
+-    const MutexAutoLock& aProofOfMapLock) const {
+-  SideBits result = SideBits::eNone;
+-
+-  ScrollableLayerGuid::ViewID stickyTarget = aStickyInfo.mStickyPosTarget;
+-  if (stickyTarget == ScrollableLayerGuid::NULL_SCROLL_ID) {
+-    return result;
+-  }
+-
+-  // We support the dynamic toolbar at top and bottom.
+-  if ((aStickyInfo.mFixedPosSides & SideBits::eTopBottom) == SideBits::eNone) {
+-    return result;
+-  }
+-
+-  auto it = mApzcMap.find(
+-      ScrollableLayerGuid(aStickyInfo.mLayersId, 0, stickyTarget));
+-  if (it == mApzcMap.end()) {
+-    return result;
+-  }
+-  RefPtr<AsyncPanZoomController> stickyTargetApzc = it->second.apzc;
+-  if (!stickyTargetApzc || !stickyTargetApzc->IsRootContent()) {
+-    return result;
+-  }
+-
+-  ParentLayerPoint translation =
+-      stickyTargetApzc
++ScreenPoint APZCTreeManager::ComputeStickyMarginsOffset(
++    const StickyPositionInfo& aStickyInfo, const AsyncPanZoomController* aApzc,
++    AsyncTransformConsumer aMode, const MutexAutoLock& aProofOfMapLock) const {
++  ScreenPoint result;
++  const ParentLayerPoint translation =
++      aApzc
+           ->GetCurrentAsyncTransform(
+               aMode, AsyncTransformComponents{AsyncTransformComponent::eLayout})
+           .mTranslation;
+-
+-  if (apz::IsStuckAtTop(translation.y, aStickyInfo.mStickyScrollRangeInner,
+-                        aStickyInfo.mStickyScrollRangeOuter)) {
+-    result |= SideBits::eTop;
+-  }
+-  if (apz::IsStuckAtBottom(translation.y, aStickyInfo.mStickyScrollRangeInner,
+-                           aStickyInfo.mStickyScrollRangeOuter)) {
+-    result |= SideBits::eBottom;
+-  }
+-  return result;
++  const float asyncZoom = aApzc->GetCurrentPinchZoomScale(aMode).scale /
++                          aApzc->GetCumulativeResolution().scale;
++  float ancestorOffset = 0;
++  float ancestorOffsetWithoutMargins = 0;
++
++  // WebRender includes each parent's sticky movement when positioning children.
++  for (const auto& range : aStickyInfo.mScrollRanges) {
++    result = ScreenPoint();
++    if ((range.mSides & SideBits::eTopBottom) == SideBits::eNone) {
++      continue;
++    }
++    const float scrollDelta = -translation.y * asyncZoom - ancestorOffset;
++    const float innerTop = range.mInner.YMost() * asyncZoom;
++    const float outerTop = range.mOuter.YMost() * asyncZoom;
++    const float innerBottom = range.mInner.Y() * asyncZoom;
++    const float outerBottom = range.mOuter.Y() * asyncZoom;
++    auto stickyOffset = [&](float aDelta) {
++      return std::clamp(aDelta, innerTop, outerTop) -
++             std::clamp(0.0f, innerTop, outerTop) +
++             std::clamp(aDelta, outerBottom, innerBottom) -
++             std::clamp(0.0f, outerBottom, innerBottom);
++    };
++
++    SideBits sides = SideBits::eNone;
++    if (apz::IsStuckAtTop(-scrollDelta / asyncZoom, range.mInner,
++                          range.mOuter)) {
++      sides |= SideBits::eTop;
++    }
++    if (apz::IsStuckAtBottom(-scrollDelta / asyncZoom, range.mInner,
++                             range.mOuter)) {
++      sides |= SideBits::eBottom;
++    }
++    result = ComputeFixedMarginsOffset(aProofOfMapLock, sides,
++                                       mGeckoFixedLayerMargins);
++    ancestorOffset += stickyOffset(scrollDelta) + result.y;
++    ancestorOffsetWithoutMargins +=
++        stickyOffset(-translation.y * asyncZoom - ancestorOffsetWithoutMargins);
++  }
++  return aMode == AsyncTransformConsumer::eForEventHandling
++             ? ScreenPoint(0, ancestorOffset - ancestorOffsetWithoutMargins)
++             : result;
+ }
+ 
+ LayerToParentLayerMatrix4x4 APZCTreeManager::ComputeTransformForScrollThumbNode(
+@@ -3965,6 +4046,23 @@ void APZCTreeManager::SendSubtreeTransformsToChromeMainThread(
+       // Note, mRootNode needs to be checked with mTreeLock held.
+       return;
+     }
++
++    // Include fixed elements when the root viewport moves.
++    bool useZoomContainer = false;
++    if (aAncestor && aAncestor->IsRootContent()) {
++      useZoomContainer = aAncestor->GetZoomAnimationId().isSome();
++    }
++
++    auto isAtAncestor = [&](HitTestingTreeNode* aNode) {
++      if (useZoomContainer) {
++        return aNode->GetLayersId() == aAncestor->GetLayersId() &&
++               aNode->GetAsyncZoomContainerId() ==
++                   Some(aAncestor->GetGuid().mScrollId);
++      }
++
++      return aAncestor && aNode->GetApzc() == aAncestor;
++    };
++
+     // This formulation duplicates matrix multiplications closer
+     // to the root of the tree. For now, aiming for separation
+     // of concerns rather than minimum number of multiplications.
+@@ -3972,7 +4070,7 @@ void APZCTreeManager::SendSubtreeTransformsToChromeMainThread(
+         mRootNode.get(),
+         [&](HitTestingTreeNode* aNode) {
+           mTreeLock.AssertCurrentThreadIn();
+-          bool atAncestor = (aAncestor && aNode->GetApzc() == aAncestor);
++          bool atAncestor = isAtAncestor(aNode);
+           MOZ_ASSERT(!(underAncestor && atAncestor));
+           underAncestor |= atAncestor;
+           if (!underAncestor) {
+@@ -3991,14 +4089,26 @@ void APZCTreeManager::SendSubtreeTransformsToChromeMainThread(
+               // It's important to pass aRemoteLayersId=layersId here (not
+               // parent->GetLayersId()). layersId is the LayersId of the
+               // remote content for which this transform is being computed.
++              RefPtr<AsyncPanZoomController> rootContentApzc;
++
++              for (auto* node = parent; node; node = node->GetParent()) {
++                if (auto zoomId = node->GetAsyncZoomContainerId()) {
++                  MutexAutoLock mapLock(mMapLock);
++                  rootContentApzc =
++                      GetRootContentApzc(node->GetLayersId(), *zoomId, mapLock);
++                  break;
++                }
++              }
+               messages.AppendElement(MatrixMessage(
+-                  Some(parent->GetTransformToGecko(layersId)),
+-                  parent->GetRemoteDocumentScreenRect(layersId), layersId));
++                  Some(parent->GetTransformToGecko(layersId, rootContentApzc)),
++                  parent->GetRemoteDocumentScreenRect(layersId,
++                                                      rootContentApzc),
++                  layersId));
+             }
+           }
+         },
+         [&](HitTestingTreeNode* aNode) {
+-          bool atAncestor = (aAncestor && aNode->GetApzc() == aAncestor);
++          bool atAncestor = isAtAncestor(aNode);
+           if (atAncestor) {
+             MOZ_ASSERT(underAncestor);
+             underAncestor = false;
+@@ -4015,23 +4125,46 @@ void APZCTreeManager::SendSubtreeTransformsToChromeMainThread(
+ }
+ 
+ void APZCTreeManager::SetFixedLayerMargins(ScreenIntCoord aTop,
+-                                           ScreenIntCoord aBottom) {
++                                           ScreenIntCoord aBottom,
++                                           ScreenIntCoord aTopInset,
++                                           ScreenIntCoord aBottomInset,
++                                           ScreenIntCoord aObscuredBottomInset,
++                                           DynamicToolbarAnchor aAnchor) {
+   {
+     MutexAutoLock lock(mMapLock);
+-    mCompositorFixedLayerMargins.top = ScreenCoord(aTop);
++    // The root layout viewport starts below the top margin, which moves fixed
++    // layers along with the page, so only the bottom margin translates them.
+     mCompositorFixedLayerMargins.bottom = ScreenCoord(aBottom);
++    mObscuredTopInset = ScreenCoord(aTop);
++    mContentTopInset = ScreenCoord(aTopInset);
++    mContentBottomInset = ScreenCoord(aBottomInset);
++    mObscuredBottomInset = ScreenCoord(aObscuredBottomInset);
+   }
+   {
+     RecursiveMutexAutoLock lock(mTreeLock);
+-    SetFixedLayerMarginsOnRootContentApzcs(lock);
++    SetFixedLayerMarginsOnRootContentApzcs(lock, aAnchor);
+   }
+ }
+ 
+ void APZCTreeManager::SetFixedLayerMarginsOnRootContentApzcs(
+-    const RecursiveMutexAutoLock& aProofOfTreeLock) {
+-  ScreenMargin margins = GetCompositorFixedLayerMargins();
++    const RecursiveMutexAutoLock& aProofOfTreeLock,
++    DynamicToolbarAnchor aAnchor) {
++  ScreenMargin margins;
++  ScreenCoord topInset;
++  ScreenCoord bottomInset;
++  ScreenCoord obscuredTopInset;
++  ScreenCoord obscuredBottomInset;
++  {
++    MutexAutoLock lock(mMapLock);
++    margins = GetCompositorFixedLayerMargins(lock);
++    topInset = mContentTopInset;
++    bottomInset = mContentBottomInset;
++    obscuredTopInset = mObscuredTopInset;
++    obscuredBottomInset = mObscuredBottomInset;
++  }
+   for (auto* apzc : mRootContentApzcs) {
+-    apzc->SetFixedLayerMargins(margins);
++    apzc->SetFixedLayerMargins(margins, topInset, bottomInset, obscuredTopInset,
++                               obscuredBottomInset, aAnchor);
+   }
+ }
+ 
+@@ -4161,11 +4294,18 @@ APZCTreeManager::FixedPositionInfo::FixedPositionInfo(
+ APZCTreeManager::StickyPositionInfo::StickyPositionInfo(
+     const HitTestingTreeNode* aNode) {
+   mStickyPositionAnimationId = aNode->GetStickyPositionAnimationId();
+-  mFixedPosSides = aNode->GetFixedPosSides();
+   mStickyPosTarget = aNode->GetStickyPosTarget();
+   mLayersId = aNode->GetLayersId();
+-  mStickyScrollRangeInner = aNode->GetStickyScrollRangeInner();
+-  mStickyScrollRangeOuter = aNode->GetStickyScrollRangeOuter();
++  for (const auto* node = aNode; node; node = node->GetParent()) {
++    if (node->GetLayersId() == mLayersId &&
++        node->GetStickyPosTarget() == mStickyPosTarget &&
++        node->GetStickyPositionAnimationId()) {
++      mScrollRanges.push_back({node->GetFixedPosSides(),
++                               node->GetStickyScrollRangeInner(),
++                               node->GetStickyScrollRangeOuter()});
++    }
++  }
++  std::reverse(mScrollRanges.begin(), mScrollRanges.end());
+ }
+ 
+ }  // namespace layers

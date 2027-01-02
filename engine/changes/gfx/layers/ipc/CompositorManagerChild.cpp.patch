@@ -1,0 +1,13 @@
+diff --git a/gfx/layers/ipc/CompositorManagerChild.cpp b/gfx/layers/ipc/CompositorManagerChild.cpp
+index a42a5d5c2e18..83ab9bd8af20 100644
+--- a/gfx/layers/ipc/CompositorManagerChild.cpp
++++ b/gfx/layers/ipc/CompositorManagerChild.cpp
+@@ -142,7 +142,7 @@ bool CompositorManagerChild::CreateContentCompositorBridge(
+     return false;
+   }
+ 
+-  bridge->InitForContent(aNamespace);
++  bridge->InitForContent(aNamespace, sInstance->mProcessToken);
+   return true;
+ }
+ 

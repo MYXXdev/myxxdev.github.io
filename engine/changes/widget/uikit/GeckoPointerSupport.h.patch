@@ -1,0 +1,54 @@
+diff --git a/widget/uikit/GeckoPointerSupport.h b/widget/uikit/GeckoPointerSupport.h
+new file mode 100644
+index 000000000000..588471807e43
+--- /dev/null
++++ b/widget/uikit/GeckoPointerSupport.h
+@@ -0,0 +1,48 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++/* This source code is introduced during the work of an iOS 13+ browser
++ * https://github.com/minh-ton/reynard-browser in Feb 2026. */
++
++#ifndef mozilla_widget_GeckoPointerSupport_h
++#define mozilla_widget_GeckoPointerSupport_h
++
++#import <UIKit/UIKit.h>
++
++#include "GeckoViewSwiftSupport.h"
++
++class nsWindow;
++
++namespace mozilla {
++class PanGestureInput;
++class WidgetSimpleGestureEvent;
++}  // namespace mozilla
++
++@class ChildView;
++
++@interface GeckoPointerSupport
++    : NSObject <UIGestureRecognizerDelegate, UIPointerInteractionDelegate>
++
++- (instancetype)initWithView:(ChildView*)view geckoChild:(nsWindow*)geckoChild;
++- (void)requireTextInteractionsToFail:
++    (NSArray<UITextInteraction*>*)textInteractions;
++- (void)setInteractionDelegate:
++    (id<GeckoViewInteractionDelegate>)interactionDelegate;
++- (void)handlePointerInputBegan:(NSSet<UITouch*>*)pointerTouches
++                      withEvent:(UIEvent*)event;
++- (void)handlePointerInputCancelled:(NSSet<UITouch*>*)pointerTouches;
++- (void)handlePointerInputEnded:(NSSet<UITouch*>*)pointerTouches
++                      withEvent:(UIEvent*)event;
++- (void)handlePointerInputMoved:(NSSet<UITouch*>*)pointerTouches
++                      withEvent:(UIEvent*)event;
++- (void)releasePointerButtons;
++- (void)invalidatePointerInteraction;
++- (BOOL)handleEdgeSwipeMayStart:(mozilla::WidgetSimpleGestureEvent&)event;
++- (void)beginEdgeSwipe:(const mozilla::PanGestureInput&)startEvent;
++- (BOOL)handleEdgeSwipeInput:(const mozilla::PanGestureInput&)input;
++- (void)widgetDestroyed;
++
++@end
++
++#endif

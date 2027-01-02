@@ -1,0 +1,14 @@
+diff --git a/widget/cocoa/nsCocoaWindow.mm b/widget/cocoa/nsCocoaWindow.mm
+index 244a680ece5b..d6a349ba444d 100644
+--- a/widget/cocoa/nsCocoaWindow.mm
++++ b/widget/cocoa/nsCocoaWindow.mm
+@@ -1110,7 +1110,8 @@ static void blinkRgn(RgnHandle rgn) {
+ 
+   auto deviceIntRect = GetClientBounds();
+   *aInitData = mozilla::widget::CocoaCompositorWidgetInitData(
+-      deviceIntRect.Size(), std::move(childEndpoint));
++      deviceIntRect.Size(), mNativeLayerRoot->BackingScale(),
++      std::move(childEndpoint));
+ 
+   mNativeLayerRootRemoteMacParent = std::move(nativeLayerRemoteParent);
+ }

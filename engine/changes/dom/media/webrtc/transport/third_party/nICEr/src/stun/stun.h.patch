@@ -1,0 +1,15 @@
+diff --git a/dom/media/webrtc/transport/third_party/nICEr/src/stun/stun.h b/dom/media/webrtc/transport/third_party/nICEr/src/stun/stun.h
+index 86f42540a102..a05172f0d217 100644
+--- a/dom/media/webrtc/transport/third_party/nICEr/src/stun/stun.h
++++ b/dom/media/webrtc/transport/third_party/nICEr/src/stun/stun.h
+@@ -52,8 +52,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ #include <netinet/in.h>
+ #ifndef LINUX
+ #include <net/if.h>
++#ifndef MOZ_WIDGET_UIKIT
+ #include <netinet/in_var.h>
+ #endif
++#endif
+ #include <arpa/inet.h>
+ #include <netdb.h>
+ #endif

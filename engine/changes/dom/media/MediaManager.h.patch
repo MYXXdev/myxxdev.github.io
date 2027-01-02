@@ -1,0 +1,22 @@
+diff --git a/dom/media/MediaManager.h b/dom/media/MediaManager.h
+index 04123966fa63..545c6a44c6d9 100644
+--- a/dom/media/MediaManager.h
++++ b/dom/media/MediaManager.h
+@@ -89,7 +89,8 @@ class MediaDevice final {
+   MediaDevice(MediaEngine* aEngine, dom::MediaSourceEnum aMediaSource,
+               const nsString& aRawName, const nsString& aRawID,
+               const nsString& aRawGroupID, IsScary aIsScary,
+-              const OsPromptable canRequestOsLevelPrompt);
++              const OsPromptable canRequestOsLevelPrompt,
++              Maybe<dom::VideoFacingModeEnum> aFacingMode = Nothing());
+ 
+   MediaDevice(MediaEngine* aEngine,
+               const RefPtr<AudioDeviceInfo>& aAudioDeviceInfo,
+@@ -115,6 +116,7 @@ class MediaDevice final {
+   const nsString mRawID;
+   const nsString mRawGroupID;
+   const nsString mRawName;
++  const Maybe<dom::VideoFacingModeEnum> mFacingMode;
+ };
+ 
+ /**

@@ -1,0 +1,17 @@
+diff --git a/netwerk/build/components.conf b/netwerk/build/components.conf
+index fa718393c511..cd39bbef6523 100644
+--- a/netwerk/build/components.conf
++++ b/netwerk/build/components.conf
+@@ -874,6 +874,12 @@ elif toolkit == 'android':
+         'headers': ['/netwerk/system/android/nsAndroidNetworkLinkService.h'],
+         'init_method': 'Init',
+     }
++elif toolkit == 'uikit':
++    link_service = {
++        'type': 'nsIOSNetworkLinkService',
++        'headers': ['/netwerk/system/ios/nsIOSNetworkLinkService.h'],
++        'init_method': 'Init',
++    }
+ elif buildconfig.substs['OS_ARCH'] == 'Linux':
+     link_service = {
+         'type': 'nsNetworkLinkService',

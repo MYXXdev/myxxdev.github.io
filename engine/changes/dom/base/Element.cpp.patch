@@ -1,0 +1,21 @@
+diff --git a/dom/base/Element.cpp b/dom/base/Element.cpp
+index e81d203fbc3b..c6cb02d09c49 100644
+--- a/dom/base/Element.cpp
++++ b/dom/base/Element.cpp
+@@ -4905,8 +4905,14 @@ nsresult Element::PostHandleEventForLinks(EventChainPostVisitor& aVisitor) {
+     case ePointerClick: {
+       WidgetMouseEvent* mouseEvent = aVisitor.mEvent->AsMouseEvent();
+       if (mouseEvent->IsLeftClickEvent()) {
+-        if (!mouseEvent->IsControl() && !mouseEvent->IsMeta() &&
+-            !mouseEvent->IsAlt() && !mouseEvent->IsShift()) {
++#if defined(XP_IOS)
++        const bool isCommandClick = mouseEvent->IsMeta();
++#else
++        const bool isCommandClick = false;
++#endif
++        if (isCommandClick ||
++            (!mouseEvent->IsControl() && !mouseEvent->IsMeta() &&
++             !mouseEvent->IsAlt() && !mouseEvent->IsShift())) {
+           if (OwnerDoc()->MayHaveDOMActivateListeners()) {
+             // The default action is simply to dispatch DOMActivate.
+             // But dispatch that only if needed.

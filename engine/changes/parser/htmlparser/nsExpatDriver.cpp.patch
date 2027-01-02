@@ -1,0 +1,14 @@
+diff --git a/parser/htmlparser/nsExpatDriver.cpp b/parser/htmlparser/nsExpatDriver.cpp
+index 06040b467e07..5c310407e417 100644
+--- a/parser/htmlparser/nsExpatDriver.cpp
++++ b/parser/htmlparser/nsExpatDriver.cpp
+@@ -1443,7 +1443,8 @@ RLBoxExpatSandboxPool::CreateSandboxData(uint64_t aSize) {
+   // Create expat sandbox
+   auto sandbox = std::make_unique<rlbox_sandbox_expat>();
+ 
+-#ifdef MOZ_WASM_SANDBOXING_EXPAT
++// Use NOOP sandbox for iOS
++#if defined(MOZ_WASM_SANDBOXING_EXPAT) && !defined(XP_IOS)
+   const w2c_mem_capacity capacity =
+       get_valid_wasm2c_memory_capacity(aSize, true /* 32-bit wasm memory*/);
+   bool create_ok = sandbox->create_sandbox(/* shouldAbortOnFailure = */ false,

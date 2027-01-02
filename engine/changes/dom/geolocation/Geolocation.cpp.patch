@@ -1,0 +1,25 @@
+diff --git a/dom/geolocation/Geolocation.cpp b/dom/geolocation/Geolocation.cpp
+index fa6b66fec2cc..d568478ec834 100644
+--- a/dom/geolocation/Geolocation.cpp
++++ b/dom/geolocation/Geolocation.cpp
+@@ -321,6 +321,12 @@ NS_IMPL_ISUPPORTS0(CancelSystemGeolocationPermissionRequest)
+ void Geolocation::ReallowWithSystemPermissionOrCancel(
+     BrowsingContext* aBrowsingContext,
+     geolocation::ParentRequestResolver&& aResolver) {
++#ifdef MOZ_WIDGET_UIKIT
++  RefPtr<SystemGeolocationPermissionRequest> permissionRequest =
++      geolocation::RequestLocationPermissionFromUser(aBrowsingContext,
++                                                     std::move(aResolver));
++  return;
++#else
+   // Make sure we don't return without responding to the geolocation request.
+   auto denyPermissionOnError =
+       MakeScopeExit([&aResolver]() MOZ_CAN_RUN_SCRIPT_BOUNDARY_LAMBDA {
+@@ -402,6 +408,7 @@ void Geolocation::ReallowWithSystemPermissionOrCancel(
+       new CancelSystemGeolocationPermissionRequest(permissionRequest));
+ 
+   cancelRequestOnError.release();
++#endif
+ }
+ 
+ NS_IMETHODIMP

@@ -1,0 +1,25 @@
+diff --git a/gfx/layers/wr/WebRenderImageHost.cpp b/gfx/layers/wr/WebRenderImageHost.cpp
+index 4fcf138cd7c1..fcaac17c42e6 100644
+--- a/gfx/layers/wr/WebRenderImageHost.cpp
++++ b/gfx/layers/wr/WebRenderImageHost.cpp
+@@ -420,6 +420,20 @@ TextureHost* WebRenderImageHost::GetAsTextureHostForComposite(
+   return mCurrentTextureHost;
+ }
+ 
++#ifdef MOZ_WIDGET_UIKIT
++TextureHost* WebRenderImageHost::GetTextureHostAt(
++    const TimeStamp& aTime) const {
++  TextureHost* texture = nullptr;
++  for (const auto& image : Images()) {
++    if (texture && !image.mTimeStamp.IsNull() && image.mTimeStamp > aTime) {
++      break;
++    }
++    texture = image.mTextureHost;
++  }
++  return texture;
++}
++#endif
++
+ void WebRenderImageHost::SetCurrentTextureHost(TextureHost* aTexture) {
+   if (aTexture == mCurrentTextureHost.get()) {
+     return;

@@ -1,0 +1,62 @@
+diff --git a/gfx/layers/opengl/MacIOSurfaceTextureHostOGL.cpp b/gfx/layers/opengl/MacIOSurfaceTextureHostOGL.cpp
+index 078206cf6177..d8bd93da5e04 100644
+--- a/gfx/layers/opengl/MacIOSurfaceTextureHostOGL.cpp
++++ b/gfx/layers/opengl/MacIOSurfaceTextureHostOGL.cpp
+@@ -7,6 +7,7 @@
+ #include "mozilla/gfx/MacIOSurface.h"
+ #include "mozilla/gfx/gfxVars.h"
+ #include "mozilla/layers/CompositeProcessFencesHolderMap.h"
++#include "mozilla/layers/IOSurfacePort.h"
+ #include "mozilla/webrender/RenderMacIOSurfaceTextureHost.h"
+ #include "mozilla/webrender/RenderThread.h"
+ #include "mozilla/webrender/WebRenderAPI.h"
+@@ -14,15 +15,30 @@
+ namespace mozilla {
+ namespace layers {
+ 
++static already_AddRefed<MacIOSurface> LookupSurface(
++    const SurfaceDescriptorMacIOSurface& aDescriptor) {
++  MacIOSurface::AllowAlpha allowAlpha = aDescriptor.isOpaque()
++                                            ? MacIOSurface::AllowAlpha::No
++                                            : MacIOSurface::AllowAlpha::Yes;
++  CFTypeRefPtr<IOSurfaceRef> surfaceRef =
++      aDescriptor.surfacePort().GetSurface();
++  if (surfaceRef) {
++    RefPtr<MacIOSurface> surface =
++        new MacIOSurface(std::move(surfaceRef), aDescriptor.yUVColorSpace(),
++                         aDescriptor.transferFunction(), allowAlpha);
++    return surface.forget();
++  }
++
++  return MacIOSurface::LookupSurface(
++      aDescriptor.surfaceId(), aDescriptor.yUVColorSpace(),
++      aDescriptor.transferFunction(), allowAlpha);
++}
++
+ MacIOSurfaceTextureHostOGL::MacIOSurfaceTextureHostOGL(
+     TextureFlags aFlags, const SurfaceDescriptorMacIOSurface& aDescriptor)
+     : TextureHost(TextureHostType::MacIOSurface, aFlags),
+       mDescriptor(aDescriptor),
+-      mSurface(MacIOSurface::LookupSurface(
+-          aDescriptor.surfaceId(), aDescriptor.yUVColorSpace(),
+-          aDescriptor.transferFunction(),
+-          aDescriptor.isOpaque() ? MacIOSurface::AllowAlpha::No
+-                                 : MacIOSurface::AllowAlpha::Yes)) {
++      mSurface(LookupSurface(aDescriptor)) {
+   MOZ_COUNT_CTOR(MacIOSurfaceTextureHostOGL);
+   if (!mSurface) {
+     gfxCriticalNote << "Failed to look up MacIOSurface";
+@@ -147,7 +163,12 @@ void MacIOSurfaceTextureHostOGL::PushResourceUpdates(
+                     ? &wr::TransactionBuilder::AddExternalImage
+                     : &wr::TransactionBuilder::UpdateExternalImage;
+   auto imageType = wr::ExternalImageType::TextureHandle(
+-      aResources.GetCapabilities().mIOSurfaceImageKind);
++#ifdef XP_MACOSX
++      wr::ImageBufferKind::TextureRect
++#else
++      wr::ImageBufferKind::Texture2D
++#endif
++  );
+ 
+   switch (GetFormat()) {
+     case gfx::SurfaceFormat::B8G8R8A8:

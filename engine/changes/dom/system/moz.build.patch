@@ -1,0 +1,20 @@
+diff --git a/dom/system/moz.build b/dom/system/moz.build
+index 445751dc707a..eb2e55a52ed1 100644
+--- a/dom/system/moz.build
++++ b/dom/system/moz.build
+@@ -37,12 +37,14 @@ if toolkit == "windows":
+     DIRS += ["windows"]
+ elif toolkit == "cocoa":
+     DIRS += ["mac"]
++elif toolkit == "uikit":
++    DIRS += ["uikit"]
+ elif toolkit == "android":
+     DIRS += ["android"]
+ elif toolkit == "gtk":
+     DIRS += ["linux"]
+ 
+-if toolkit != "cocoa":
++if toolkit not in ("cocoa", "uikit"):
+     EXPORTS += [
+         "nsOSPermissionRequest.h",
+     ]

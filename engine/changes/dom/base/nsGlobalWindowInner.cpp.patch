@@ -1,0 +1,13 @@
+diff --git a/dom/base/nsGlobalWindowInner.cpp b/dom/base/nsGlobalWindowInner.cpp
+index 5e9b2ab38f1e..4a3af86cca67 100644
+--- a/dom/base/nsGlobalWindowInner.cpp
++++ b/dom/base/nsGlobalWindowInner.cpp
+@@ -7074,7 +7074,7 @@ void nsGlobalWindowInner::SyncGamepadState() {
+ void nsGlobalWindowInner::StopGamepadHaptics() {
+   if (mHasSeenGamepadInput) {
+     RefPtr<GamepadManager> gamepadManager(GamepadManager::GetService());
+-    gamepadManager->StopHaptics();
++    gamepadManager->StopHaptics(this);
+   }
+ }
+ 

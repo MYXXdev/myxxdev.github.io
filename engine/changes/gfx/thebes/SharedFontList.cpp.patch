@@ -1,0 +1,47 @@
+diff --git a/gfx/thebes/SharedFontList.cpp b/gfx/thebes/SharedFontList.cpp
+index 66de7a385f6c..f159bdec87b3 100644
+--- a/gfx/thebes/SharedFontList.cpp
++++ b/gfx/thebes/SharedFontList.cpp
+@@ -506,6 +506,8 @@ Face* Family::FindFaceForStyle(FontList* aList, const gfxFontStyle& aStyle,
+ 
+ void Family::SearchAllFontsForChar(FontList* aList,
+                                    GlobalFontMatch* aMatchData) {
++  const bool prefersColor = PrefersColor(aMatchData->mPresentation);
++
+   auto* charmap = mCharacterMap.ToPtr<const SharedBitSet>(aList);
+   if (!charmap) {
+     // If the face list is not yet initialized, or if character maps have
+@@ -520,7 +522,7 @@ void Family::SearchAllFontsForChar(FontList* aList,
+     }
+     charmap = mCharacterMap.ToPtr<const SharedBitSet>(aList);
+   }
+-  if (charmap && !charmap->test(aMatchData->mCh)) {
++  if (charmap && !charmap->test(aMatchData->mCh) && !prefersColor) {
+     return;
+   }
+ 
+@@ -544,7 +546,7 @@ void Family::SearchAllFontsForChar(FontList* aList,
+     // Check style distance if the char is supported, or if charmap not known
+     // (so that we don't trigger cmap-loading for faces that would be a worse
+     // match than what we've already found).
+-    if (!charmap || charmap->test(aMatchData->mCh)) {
++    if (!charmap || charmap->test(aMatchData->mCh) || prefersColor) {
+       double distance = WSSDistance(face, aMatchData->mStyle);
+       if (distance < aMatchData->mMatchDistance) {
+         // It's a better style match: get a fontEntry, and if we haven't
+@@ -559,8 +561,13 @@ void Family::SearchAllFontsForChar(FontList* aList,
+         if (!fe || fe->IsUnusable()) {
+           continue;
+         }
+-        if (!charmap && !fe->HasCharacter(aMatchData->mCh)) {
+-          continue;
++        if ((!charmap || !charmap->test(aMatchData->mCh)) &&
++            !fe->HasCharacter(aMatchData->mCh)) {
++          RefPtr<gfxFont> font = fe->FindOrMakeFont(&aMatchData->mStyle);
++          if (!font ||
++              !font->HasColorGlyphFor(aMatchData->mCh, aMatchData->mNextCh)) {
++            continue;
++          }
+         }
+         if (aMatchData->mPresentation != FontPresentation::Any) {
+           RefPtr<gfxFont> font = fe->FindOrMakeFont(&aMatchData->mStyle);

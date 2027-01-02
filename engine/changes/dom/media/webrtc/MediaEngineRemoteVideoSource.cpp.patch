@@ -1,0 +1,275 @@
+diff --git a/dom/media/webrtc/MediaEngineRemoteVideoSource.cpp b/dom/media/webrtc/MediaEngineRemoteVideoSource.cpp
+index 8f635e2131cf..02321e49750f 100644
+--- a/dom/media/webrtc/MediaEngineRemoteVideoSource.cpp
++++ b/dom/media/webrtc/MediaEngineRemoteVideoSource.cpp
+@@ -184,9 +184,10 @@ MediaEngineRemoteVideoSource::MediaEngineRemoteVideoSource(
+       mDeviceUUID(NS_ConvertUTF16toUTF8(aMediaDevice->mRawID)) {
+   LOG("{}", __PRETTY_FUNCTION__);
+   if (mCapEngine == camera::CameraEngine) {
+-    // Only cameras can have a facing mode.
+-    Maybe<VideoFacingModeEnum> facingMode =
+-        GetFacingMode(mMediaDevice->mRawName);
++    Maybe<VideoFacingModeEnum> facingMode = mMediaDevice->mFacingMode;
++    if (facingMode.isNothing()) {
++      facingMode = GetFacingMode(mMediaDevice->mRawName);
++    }
+     if (facingMode.isSome()) {
+       mFacingMode.emplace(
+           NS_ConvertASCIItoUTF16(dom::GetEnumString(*facingMode)));
+@@ -637,49 +638,7 @@ int MediaEngineRemoteVideoSource::DeliverFrame(
+     uint8_t* aBuffer, const camera::VideoFrameProperties& aProps) {
+   // Cameras IPC thread - take great care with accessing members!
+ 
+-  // media.webrtc.capture.apply-rotation makes the parent straighten a quarter
+-  // turn, leaving the frame with its dimensions swapped relative to the
+-  // capability it was negotiated against.
+-  const bool dimensionsSwapped =
+-      aProps.rotationApplied() &&
+-      (aProps.originalRotationRequired() == VideoRotation::kDegree_90 ||
+-       aProps.originalRotationRequired() == VideoRotation::kDegree_270);
+-
+-  DesiredSizeInput input{};
+-  {
+-    MutexAutoLock lock(mMutex);
+-    MOZ_ASSERT(mState == kStarted);
+-    mIncomingImageSize = {aProps.width(), aProps.height()};
+-    const int32_t& cw = mCapability.width;
+-    const int32_t& ch = mCapability.height;
+-
+-    input = {
+-        .mConstraints = *mConstraints,
+-        .mCanCropAndScale = mPrefs->mResizeModeEnabled
+-                                ? Some(mCalculation == kFeasibility)
+-                                : Nothing(),
+-        .mCapabilityWidth = cw ? Some(cw) : Nothing(),
+-        .mCapabilityHeight = ch ? Some(ch) : Nothing(),
+-        .mCapEngine = mCapEngine,
+-        // mediacapture-main: width, height and aspectRatio constraints and
+-        // capabilities are considered in the primary orientation only, so
+-        // normalise the delivered frame to it.
+-        .mInputWidth = dimensionsSwapped ? aProps.height() : aProps.width(),
+-        .mInputHeight = dimensionsSwapped ? aProps.width() : aProps.height(),
+-    };
+-    if (!mFrameDeliveringTrackingId) {
+-      mFrameDeliveringTrackingId = Some(mTrackingId);
+-    }
+-  }
+-
+-  gfx::IntSize dstSize = CalculateDesiredSize(input);
+-
+-  // mediacapture-main: getSettings() must report the dimensions of the video
+-  // actually delivered, so flip back out of the primary orientation. This is
+-  // also the orientation the delivered buffer is cropped and scaled in.
+-  if (dimensionsSwapped) {
+-    std::swap(dstSize.width, dstSize.height);
+-  }
++  gfx::IntSize dstSize = PrepareFrame(aProps);
+ 
+   std::function<void()> callback_unused = []() {};
+   webrtc::scoped_refptr<webrtc::I420BufferInterface> buffer =
+@@ -734,25 +693,96 @@ int MediaEngineRemoteVideoSource::DeliverFrame(
+     rec.Record();
+   }
+ 
++  return DeliverImage(image.forget(), aProps, dstSize);
++}
++
++int MediaEngineRemoteVideoSource::DeliverFrame(
++    layers::Image* aImage, const camera::VideoFrameProperties& aProps) {
++  return DeliverImage(do_AddRef(aImage), aProps, PrepareFrame(aProps));
++}
++
++gfx::IntSize MediaEngineRemoteVideoSource::PrepareFrame(
++    const camera::VideoFrameProperties& aProps) {
++  // media.webrtc.capture.apply-rotation makes the parent straighten a quarter
++  // turn, leaving the frame with its dimensions swapped relative to the
++  // capability it was negotiated against.
++  bool dimensionsSwapped =
++      aProps.rotationApplied() &&
++      (aProps.originalRotationRequired() == VideoRotation::kDegree_90 ||
++       aProps.originalRotationRequired() == VideoRotation::kDegree_270);
++
++  DesiredSizeInput input{};
++  {
++    MutexAutoLock lock(mMutex);
++    MOZ_ASSERT(mState == kStarted);
++    mIncomingImageSize = {aProps.width(), aProps.height()};
++    const int32_t& cw = mCapability.width;
++    const int32_t& ch = mCapability.height;
++
++#ifdef MOZ_WIDGET_UIKIT
++    // AVFoundation rotates camera buffers before delivering them.
++    if (mCapEngine == camera::CameraEngine && cw && ch) {
++      dimensionsSwapped =
++          (cw > ch && aProps.width() < aProps.height()) ||
++          (cw < ch && aProps.width() > aProps.height());
++    }
++#endif
++
++    input = {
++        .mConstraints = *mConstraints,
++        .mCanCropAndScale = mPrefs->mResizeModeEnabled
++                                ? Some(mCalculation == kFeasibility)
++                                : Nothing(),
++        .mCapabilityWidth = cw ? Some(cw) : Nothing(),
++        .mCapabilityHeight = ch ? Some(ch) : Nothing(),
++        .mCapEngine = mCapEngine,
++        // mediacapture-main: width, height and aspectRatio constraints and
++        // capabilities are considered in the primary orientation only, so
++        // normalise the delivered frame to it.
++        .mInputWidth = dimensionsSwapped ? aProps.height() : aProps.width(),
++        .mInputHeight = dimensionsSwapped ? aProps.width() : aProps.height(),
++    };
++
++    if (!mFrameDeliveringTrackingId) {
++      mFrameDeliveringTrackingId = Some(mTrackingId);
++    }
++  }
++
++  gfx::IntSize dstSize = CalculateDesiredSize(input);
++
++  // mediacapture-main: getSettings() must report the dimensions of the video
++  // actually delivered, so flip back out of the primary orientation. This is
++  // also the orientation the delivered buffer is cropped and scaled in.
++  if (dimensionsSwapped) {
++    std::swap(dstSize.width, dstSize.height);
++  }
++  return dstSize;
++}
++
++int MediaEngineRemoteVideoSource::DeliverImage(
++    already_AddRefed<layers::Image> aImage,
++    const camera::VideoFrameProperties& aProps, const gfx::IntSize& aSize) {
++  RefPtr<layers::Image> image = aImage;
++
+ #ifdef DEBUG
+   static uint32_t frame_num = 0;
+   LOG_FRAME(
+       "frame {} ({}x{})->({}x{}); rotation {} (applied {}), rtpTimeStamp {}, "
+       "ntpTimeMs {}, renderTimeMs {}",
+-      frame_num++, aProps.width(), aProps.height(), dstSize.width,
+-      dstSize.height, static_cast<int>(aProps.originalRotationRequired()),
++      frame_num++, aProps.width(), aProps.height(), aSize.width, aSize.height,
++      static_cast<int>(aProps.originalRotationRequired()),
+       aProps.rotationApplied(), aProps.rtpTimeStamp(), aProps.ntpTimeMs(),
+       aProps.renderTimeMs());
+ #endif
+ 
+-  if (mLastReportedSize != Some(dstSize)) {
+-    mLastReportedSize = Some(dstSize);
++  if (mLastReportedSize != Some(aSize)) {
++    mLastReportedSize = Some(aSize);
+     NS_DispatchToMainThread(NS_NewRunnableFunction(
+         "MediaEngineRemoteVideoSource::FrameSizeChange",
+         [settings = mSettings, updated = mSettingsUpdatedByFrame,
+-         holder = std::move(mFirstFramePromiseHolder), dstSize]() mutable {
+-          settings->mWidth.Value() = dstSize.width;
+-          settings->mHeight.Value() = dstSize.height;
++         holder = std::move(mFirstFramePromiseHolder), size = aSize]() mutable {
++          settings->mWidth.Value() = size.width;
++          settings->mHeight.Value() = size.height;
+           updated->mValue = true;
+           // Since mImageSize was initialized to (0,0), we end up here on the
+           // arrival of the first frame. We resolve the promise representing
+@@ -766,7 +796,7 @@ int MediaEngineRemoteVideoSource::DeliverFrame(
+     MutexAutoLock lock(mMutex);
+     MOZ_ASSERT(mState == kStarted);
+     VideoSegment segment;
+-    mScaledImageSize = image->GetSize();
++    mScaledImageSize = aSize;
+     segment.AppendWebrtcLocalFrame(
+         image.forget(), mScaledImageSize, mPrincipal,
+         /* aForceBlack */ false, TimeStamp::Now(), aProps.captureTime(),
+@@ -788,6 +818,54 @@ uint32_t MediaEngineRemoteVideoSource::GetDistance(
+   return GetFitnessDistance(aCandidate, aConstraints);
+ }
+ 
++static uint32_t FrameRateFitnessDistance(
++    const webrtc::CaptureCapability& aCandidate,
++    const NormalizedConstraintSet::DoubleRange& aConstraint) {
++  using H = MediaConstraintsHelper;
++
++  if (!aCandidate.maxFPS) {
++    return 0;
++  }
++
++  if (aCandidate.minFPS <= 0) {
++    return H::FitnessDistance(double(aCandidate.maxFPS), aConstraint);
++  }
++
++  const double min = std::max(double(aCandidate.minFPS), aConstraint.mMin);
++  const double max = std::min(double(aCandidate.maxFPS), aConstraint.mMax);
++
++  if (min > max) {
++    return UINT32_MAX;
++  }
++
++  return H::FitnessDistance(
++      std::clamp(aConstraint.mIdeal.valueOr(max), min, max), aConstraint);
++}
++
++static uint32_t FrameRateFeasibilityDistance(
++    const webrtc::CaptureCapability& aCandidate,
++    const NormalizedConstraintSet::DoubleRange& aConstraint) {
++  using H = MediaConstraintsHelper;
++
++  if (!aCandidate.maxFPS) {
++    return 0;
++  }
++
++  if (aCandidate.minFPS <= 0) {
++    return H::FeasibilityDistance(double(aCandidate.maxFPS), aConstraint);
++  }
++
++  const double min = std::max(double(aCandidate.minFPS), aConstraint.mMin);
++  const double max = double(aCandidate.maxFPS);
++
++  if (min > max) {
++    return UINT32_MAX;
++  }
++
++  return H::FeasibilityDistance(
++      std::clamp(aConstraint.mIdeal.valueOr(max), min, max), aConstraint);
++}
++
+ uint32_t MediaEngineRemoteVideoSource::GetFitnessDistance(
+     const webrtc::CaptureCapability& aCandidate,
+     const NormalizedConstraintSet& aConstraints) const {
+@@ -806,9 +884,7 @@ uint32_t MediaEngineRemoteVideoSource::GetFitnessDistance(
+                    ? H::FitnessDistance(int32_t(aCandidate.height),
+                                         aConstraints.mHeight)
+                    : 0) +
+-      uint64_t(aCandidate.maxFPS ? H::FitnessDistance(double(aCandidate.maxFPS),
+-                                                      aConstraints.mFrameRate)
+-                                 : 0);
++      uint64_t(FrameRateFitnessDistance(aCandidate, aConstraints.mFrameRate));
+   return uint32_t(std::min(distance, uint64_t(UINT32_MAX)));
+ }
+ 
+@@ -831,10 +907,8 @@ uint32_t MediaEngineRemoteVideoSource::GetFeasibilityDistance(
+                    ? H::FeasibilityDistance(int32_t(aCandidate.height),
+                                             aConstraints.mHeight)
+                    : 0) +
+-      uint64_t(aCandidate.maxFPS
+-                   ? H::FeasibilityDistance(double(aCandidate.maxFPS),
+-                                            aConstraints.mFrameRate)
+-                   : 0);
++      uint64_t(
++          FrameRateFeasibilityDistance(aCandidate, aConstraints.mFrameRate));
+   return uint32_t(std::min(distance, uint64_t(UINT32_MAX)));
+ }
+ 
+@@ -1153,6 +1227,13 @@ bool MediaEngineRemoteVideoSource::ChooseCapability(
+ 
+   aCapability = candidateSet[0].mCapability;
+ 
++  if (aCapability.minFPS > 0) {
++    const int32_t requestedFPS =
++        SaturatingCast<int32_t>(std::lround(c.mFrameRate.Get(aPrefs.mFPS)));
++    aCapability.maxFPS =
++        std::clamp(requestedFPS, aCapability.minFPS, aCapability.maxFPS);
++  }
++
+   LogCapability("Chosen capability", aCapability, sameDistance);
+   return true;
+ }

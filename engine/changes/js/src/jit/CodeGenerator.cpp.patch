@@ -1,0 +1,25 @@
+diff --git a/js/src/jit/CodeGenerator.cpp b/js/src/jit/CodeGenerator.cpp
+index 6961c0f5934f..b9f29b5231f4 100644
+--- a/js/src/jit/CodeGenerator.cpp
++++ b/js/src/jit/CodeGenerator.cpp
+@@ -5008,7 +5008,7 @@ void CodeGenerator::visitMegamorphicLoadSlotPermissive(
+   masm.movePropertyKey(lir->mir()->name(), temp1);
+   pushArg(temp2);
+   pushArg(temp1);
+-  pushArg(obj);
++  pushArg(temp3);
+ 
+   using Fn = bool (*)(JSContext*, HandleObject, HandleId,
+                       MegamorphicCacheEntry*, MutableHandleValue);
+@@ -5149,7 +5149,11 @@ void CodeGenerator::visitMegamorphicLoadSlotByValuePermissive(
+ 
+   pushArg(temp2);
+   pushArg(idVal);
++#ifndef JS_CODEGEN_X86
++  pushArg(temp3);
++#else
+   pushArg(obj);
++#endif
+ 
+   using Fn = bool (*)(JSContext*, HandleObject, HandleValue,
+                       MegamorphicCacheEntry*, MutableHandleValue);

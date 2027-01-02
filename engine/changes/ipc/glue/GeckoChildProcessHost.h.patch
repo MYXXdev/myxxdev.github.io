@@ -1,0 +1,45 @@
+diff --git a/ipc/glue/GeckoChildProcessHost.h b/ipc/glue/GeckoChildProcessHost.h
+index 86bce1e6bbd3..46e9ceb087bb 100644
+--- a/ipc/glue/GeckoChildProcessHost.h
++++ b/ipc/glue/GeckoChildProcessHost.h
+@@ -32,7 +32,7 @@
+ #include "nsString.h"
+ 
+ #if defined(XP_IOS)
+-#  include "mozilla/ipc/ExtensionKitUtils.h"
++#  include "mozilla/ipc/NSExtensionUtils.h"
+ #endif
+ 
+ #if defined(XP_WIN) && defined(MOZ_SANDBOX)
+@@ -184,6 +184,8 @@ class GeckoChildProcessHost
+ 
+ #ifdef XP_MACOSX
+   task_t GetChildTask();
++#elif defined(XP_IOS)
++  DarwinObjectPtr<xpc_connection_t> GetChildConnection();
+ #endif
+ 
+ #ifdef ALLOW_GECKO_CHILD_PROCESS_ARCH
+@@ -193,6 +195,10 @@ class GeckoChildProcessHost
+   // For bug 943174: Skip the EnsureProcessTerminated call in the destructor.
+   void SetAlreadyDead();
+ 
++#if defined(MOZ_WIDGET_UIKIT)
++  void ForceInvalidateForTermination();
++#endif
++
+ #if defined(MOZ_SANDBOX) && defined(XP_MACOSX)
+   // Start the sandbox from the child process.
+   static bool StartMacSandbox(int aArgc, char** aArgv,
+@@ -284,10 +290,8 @@ class GeckoChildProcessHost
+   task_t mChildTask MOZ_GUARDED_BY(mHandleLock);
+ #endif
+ #if defined(MOZ_WIDGET_UIKIT)
+-  Maybe<ExtensionKitProcess> mExtensionKitProcess MOZ_GUARDED_BY(mHandleLock);
++  Maybe<NSExtensionProcess> mNSExtensionProcess MOZ_GUARDED_BY(mHandleLock);
+   DarwinObjectPtr<xpc_connection_t> mXPCConnection MOZ_GUARDED_BY(mHandleLock);
+-  UniqueBEProcessCapabilityGrant mForegroundCapabilityGrant
+-      MOZ_GUARDED_BY(mHandleLock);
+ #endif
+   RefPtr<ProcessHandlePromise> mHandlePromise;
+ 

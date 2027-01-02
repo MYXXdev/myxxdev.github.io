@@ -1,0 +1,128 @@
+diff --git a/widget/nsGUIEventIPC.h b/widget/nsGUIEventIPC.h
+index 41476f14bd09..44827c0c5d68 100644
+--- a/widget/nsGUIEventIPC.h
++++ b/widget/nsGUIEventIPC.h
+@@ -16,6 +16,7 @@
+ #include "mozilla/Maybe.h"
+ #include "mozilla/MiscEvents.h"
+ #include "mozilla/MouseEvents.h"
++#include "mozilla/NativeTextInput.h"
+ #include "mozilla/TextEvents.h"
+ #include "mozilla/TouchEvents.h"
+ #include "mozilla/WheelHandlingHelper.h"  // for WheelDeltaAdjustmentStrategy
+@@ -26,6 +27,47 @@
+ 
+ namespace IPC {
+ 
++template <>
++struct ParamTraits<mozilla::NativeTextInputQuery>
++    : public ContiguousEnumSerializerInclusive<
++          mozilla::NativeTextInputQuery, mozilla::NativeTextInputQuery::State,
++          mozilla::NativeTextInputQuery::ClearSelection> {};
++
++template <>
++struct ParamTraits<mozilla::NativeTextInputDirection>
++    : public ContiguousEnumSerializerInclusive<
++          mozilla::NativeTextInputDirection,
++          mozilla::NativeTextInputDirection::Forward,
++          mozilla::NativeTextInputDirection::Down> {};
++
++DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::NativeTextInputRequest, mQuery,
++                                  mDirection, mOffset, mLength, mCount,
++                                  mAssociateWithNext, mAnimated, mPoint, mText);
++DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::NativeTextInputStickyScrollRange,
++                                  mOuter, mInner);
++DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::NativeTextInputScrollReference,
++                                  mGuid, mGeneration, mOffset, mXAxis, mYAxis,
++                                  mOrigin, mZoom, mFixed, mStickyRanges);
++DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::NativeTextInputRect, mRect,
++                                  mUntransformedRect, mTransform, mStartOffset,
++                                  mEndOffset, mRTL, mVertical, mContainsStart,
++                                  mContainsEnd, mScrollReferences,
++                                  mAssociateWithNext);
++DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::NativeTextInputLineBoundary, mOffset,
++                                  mAssociateWithNext, mBackward,
++                                  mBoundaryOffset, mBoundaryAssociateWithNext);
++DEFINE_IPC_SERIALIZER_WITH_FIELDS(
++    mozilla::NativeTextInputReply, mSucceeded, mEditable, mSelectable, mHasText,
++    mCanUndo, mCanRedo, mCanFormat, mScrolled, mCaretColor, mCaretColorIsAuto,
++    mSuppressSelectionDisplay, mText, mSelectionStart, mSelectionLength,
++    mOffset, mCharacterOffset, mAssociateWithNext, mHitSelectableContent, mRect,
++    mRTL, mBackward, mRects, mSelectionScrollers, mScrollReferences, mClipRects,
++    mCaretRects, mLineBoundaries, mSequence);
++
++DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::NativeTextInputScrollUpdate, mGuid,
++                                  mGeneration, mVisualOffset, mLayoutOffset,
++                                  mZoom, mScrolling);
++
+ template <>
+ struct ParamTraits<mozilla::EventMessage>
+     : public ContiguousEnumSerializer<
+@@ -360,6 +402,7 @@ struct ParamTraits<mozilla::WidgetDragEvent> {
+     WriteParam(aWriter, aParam.mUserCancelled);
+     WriteParam(aWriter, aParam.mDefaultPreventedOnContent);
+     WriteParam(aWriter, aParam.mInHTMLEditorEventListener);
++    WriteParam(aWriter, aParam.mOnlyEditableText);
+   }
+ 
+   static bool Read(MessageReader* aReader, paramType* aResult) {
+@@ -367,7 +410,8 @@ struct ParamTraits<mozilla::WidgetDragEvent> {
+                aReader, mozilla::eDragEventClass, aResult) &&
+            ReadParam(aReader, &aResult->mUserCancelled) &&
+            ReadParam(aReader, &aResult->mDefaultPreventedOnContent) &&
+-           ReadParam(aReader, &aResult->mInHTMLEditorEventListener);
++           ReadParam(aReader, &aResult->mInHTMLEditorEventListener) &&
++           ReadParam(aReader, &aResult->mOnlyEditableText);
+   }
+ };
+ 
+@@ -677,6 +721,7 @@ struct ParamTraits<mozilla::WidgetSelectionEvent> {
+     WriteParam(aWriter, aParam.mLength);
+     WriteParam(aWriter, aParam.mDirection);
+     WriteParam(aWriter, aParam.mExpandToClusterBoundary);
++    WriteParam(aWriter, aParam.mAssociateWithNext);
+     WriteParam(aWriter, aParam.mSucceeded);
+   }
+ 
+@@ -687,6 +732,7 @@ struct ParamTraits<mozilla::WidgetSelectionEvent> {
+            ReadParam(aReader, &aResult->mLength) &&
+            ReadParam(aReader, &aResult->mDirection) &&
+            ReadParam(aReader, &aResult->mExpandToClusterBoundary) &&
++           ReadParam(aReader, &aResult->mAssociateWithNext) &&
+            ReadParam(aReader, &aResult->mSucceeded);
+   }
+ };
+@@ -821,11 +867,11 @@ struct ParamTraits<mozilla::widget::InputContext::Origin>
+           mozilla::widget::InputContext::Origin::ORIGIN_MAIN,
+           mozilla::widget::InputContext::Origin::ORIGIN_CONTENT> {};
+ 
+-DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::widget::InputContext, mIMEState,
+-                                  mHTMLInputType, mHTMLInputMode, mActionHint,
+-                                  mAutocapitalize, mAutocorrect, mOrigin,
+-                                  mHasHandledUserInput, mInPrivateBrowsing,
+-                                  mURI);
++DEFINE_IPC_SERIALIZER_WITH_FIELDS(
++    mozilla::widget::InputContext, mIMEState, mHTMLInputType, mHTMLInputMode,
++    mActionHint, mAutocapitalize, mAutocorrect, mSpellCheckingEnabled,
++    mWritingSuggestionsEnabled, mHasBeenPassword, mHasEditableHost, mReadOnly,
++    mOrigin, mHasHandledUserInput, mInPrivateBrowsing, mURI);
+ 
+ template <>
+ struct ParamTraits<mozilla::widget::InputContextAction::Cause>
+@@ -1030,6 +1076,7 @@ struct ParamTraits<mozilla::PanGestureInput>
+     WriteParam(aWriter, aParam.mMayTriggerSwipe);
+     WriteParam(aWriter, aParam.mOverscrollBehaviorAllowsSwipe);
+     WriteParam(aWriter, aParam.mSimulateMomentum);
++    WriteParam(aWriter, aParam.mAllowFlingAcceleration);
+     WriteParam(aWriter, aParam.mIsNoLineOrPageDelta);
+   }
+ 
+@@ -1053,6 +1100,8 @@ struct ParamTraits<mozilla::PanGestureInput>
+                                &paramType::SetOverscrollBehaviorAllowsSwipe) &&
+            ReadBoolForBitfield(aReader, aResult,
+                                &paramType::SetSimulateMomentum) &&
++           ReadBoolForBitfield(aReader, aResult,
++                               &paramType::SetAllowFlingAcceleration) &&
+            ReadBoolForBitfield(aReader, aResult,
+                                &paramType::SetIsNoLineOrPageDelta);
+   }

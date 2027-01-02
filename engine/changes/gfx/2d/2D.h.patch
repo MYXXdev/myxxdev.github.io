@@ -1,0 +1,40 @@
+diff --git a/gfx/2d/2D.h b/gfx/2d/2D.h
+index 8bf0728d6c73..e6cd6ee57a07 100644
+--- a/gfx/2d/2D.h
++++ b/gfx/2d/2D.h
+@@ -1311,6 +1311,12 @@ class AutoLockSharedFTFace {
+ 
+ class UnscaledFont : public SupportsThreadSafeWeakPtr<UnscaledFont> {
+  public:
++  enum class DescriptorProvenance : uint8_t {
++    NativeFace,
++    SystemUI,
++    SystemUISerif,
++  };
++
+   MOZ_DECLARE_REFCOUNTED_VIRTUAL_TYPENAME(UnscaledFont)
+ 
+   virtual ~UnscaledFont();
+@@ -1334,6 +1340,12 @@ class UnscaledFont : public SupportsThreadSafeWeakPtr<UnscaledFont> {
+ 
+   virtual bool GetFontDescriptor(FontDescriptorOutput, void*) { return false; }
+ 
++  virtual DescriptorProvenance GetDescriptorProvenance() const {
++    return DescriptorProvenance::NativeFace;
++  }
++
++  virtual uint32_t GetSystemFontTraits() const { return 0; }
++
+   virtual already_AddRefed<ScaledFont> CreateScaledFont(
+       Float aGlyphSize, const uint8_t* aInstanceData,
+       uint32_t aInstanceDataLength, const wr::FontVariation* aVariations,
+@@ -2341,7 +2353,8 @@ class GFX2D_API Factory {
+    */
+   static already_AddRefed<UnscaledFont> CreateUnscaledFontFromFontDescriptor(
+       FontType aType, const uint8_t* aData, uint32_t aDataLength,
+-      uint32_t aIndex);
++      uint32_t aIndex, UnscaledFont::DescriptorProvenance aProvenance,
++      uint32_t aSystemFontTraits);
+ 
+   /**
+    * This creates a simple data source surface for a certain size. It allocates

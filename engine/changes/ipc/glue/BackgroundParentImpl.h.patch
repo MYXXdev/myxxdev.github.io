@@ -1,0 +1,14 @@
+diff --git a/ipc/glue/BackgroundParentImpl.h b/ipc/glue/BackgroundParentImpl.h
+index 71f940203654..6f0362a7a38a 100644
+--- a/ipc/glue/BackgroundParentImpl.h
++++ b/ipc/glue/BackgroundParentImpl.h
+@@ -344,7 +344,8 @@ class BackgroundParentImpl : public PBackgroundParent {
+       EnsureUtilityProcessAndCreateBridgeResolver&& aResolver) override;
+ 
+   mozilla::ipc::IPCResult RecvRequestCameraAccess(
+-      const bool& aAllowPermissionRequest,
++      const bool& aAllowPermissionRequest, const bool& aRequestCamera,
++      const bool& aRequestMicrophone,
+       RequestCameraAccessResolver&& aResolver) override;
+ 
+   already_AddRefed<PLockManagerParent> AllocPLockManagerParent(

@@ -1,0 +1,61 @@
+diff --git a/widget/uikit/EventDispatcher.mm b/widget/uikit/EventDispatcher.mm
+index db8380bd78c2..30f1a1dec1ad 100644
+--- a/widget/uikit/EventDispatcher.mm
++++ b/widget/uikit/EventDispatcher.mm
+@@ -6,6 +6,7 @@
+ 
+ #include "CFTypeRefPtr.h"
+ #include "jsapi.h"
++#include "mozilla/CycleCollectedJSContext.h"
+ #include "mozilla/MacStringHelpers.h"
+ #include "mozilla/dom/ScriptSettings.h"
+ #include "mozilla/dom/TypedArray.h"
+@@ -84,7 +85,7 @@ nsresult BoxArray(JSContext* aCx, JS::Handle<JSObject*> aArray,
+     }
+     nsresult rv = BoxValue(aCx, valJS, valCF);
+     NS_ENSURE_SUCCESS(rv, rv);
+-    CFArrayAppendValue(array.get(), valCF.get());
++    CFArrayAppendValue(array.get(), valCF ? valCF.get() : kCFNull);
+   }
+ 
+   // NOTE: A CFRetain() and CFRelease() could be avoided here if we could steal
+@@ -395,6 +396,8 @@ static void CallbackFromSwift(nsIGeckoViewEventCallback* aCallback,
+                                   JS::Handle<JS::Value>, JSContext*)) {
+   MOZ_ASSERT(NS_IsMainThread());
+ 
++  nsAutoMicroTask mt;
++
+   // Use either the attached window's realm or a default realm.
+ 
+   dom::AutoJSAPI jsapi;
+@@ -520,6 +523,17 @@ - (BOOL)hasListener:(NSString*)type {
+   return NS_OK;
+ }
+ 
++void EventDispatcher::DispatchToEmbedder(const nsAString& aEvent, id aMessage) {
++  AssertIsOnMainThread();
++  if (!mDispatcher) {
++    return;
++  }
++  id<SwiftEventDispatcher> dispatcher = (id<SwiftEventDispatcher>)mDispatcher;
++  [dispatcher dispatchToSwift:XPCOMStringToNSString(aEvent)
++                      message:aMessage
++                     callback:nil];
++}
++
+ void EventDispatcher::Attach(id aDispatcher) {
+   AssertIsOnMainThread();
+   MOZ_ASSERT(aDispatcher);
+@@ -579,6 +593,12 @@ - (BOOL)hasListener:(NSString*)type {
+   mDispatcher = nullptr;
+ }
+ 
++/* static */
++nsresult EventDispatcher::BoxBundle(JSContext* aCx, JS::Handle<JSObject*> aData,
++                                    CFTypeRefPtr<CFTypeRef>& aOut) {
++  return detail::BoxObject(aCx, aData, aOut);
++}
++
+ /* static */
+ nsresult EventDispatcher::UnboxBundle(JSContext* aCx, CFDictionaryRef aData,
+                                       JS::MutableHandle<JS::Value> aOut) {

@@ -1,0 +1,90 @@
+diff --git a/widget/uikit/moz.build b/widget/uikit/moz.build
+index 3f86e230427a..27110cc8acfc 100644
+--- a/widget/uikit/moz.build
++++ b/widget/uikit/moz.build
+@@ -8,36 +8,67 @@ with Files("**"):
+ with Files("*TextInput*"):
+     BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
+ 
++with Files("GeckoEditableSupport.*"):
++    BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
++
+ EXPORTS += [
+     "IOSBridge.h",
+ ]
+ 
+ EXPORTS.mozilla.widget += [
++    "BackgroundColor.h",
++    "CompositorWidgetChild.h",
++    "CompositorWidgetParent.h",
+     "EventDispatcher.h",
++    "GeckoViewRuntimeSupport.h",
+     "GeckoViewSupport.h",
+     "IOSView.h",
+     "nsWindow.h",
++    "UIKitCompositorWidget.h",
+ ]
+ 
+ EXPORTS.GeckoView += [
++    "GeckoViewRuntimeSupport.h",
+     "GeckoViewSwiftSupport.h",
+ ]
+ 
+ SOURCES += [
++    "BackgroundColor.mm",
++    "CompositorWidgetChild.cpp",
++    "CompositorWidgetParent.cpp",
+     "EventDispatcher.mm",
++    "ExternalResponseService.mm",
++    "GeckoDragDropSupport.mm",
++    "GeckoEditableSupport.mm",
++    "GeckoGamepadSupport.mm",
++    "GeckoKeyboardSupport.mm",
++    "GeckoPencilSupport.mm",
++    "GeckoPointerSupport.mm",
++    "GeckoTouchSupport.mm",
++    "GeckoVideoFullscreenSupport.mm",
++    "GeckoViewPrintSupport.mm",
++    "GeckoViewStreamListener.mm",
+     "GfxInfo.cpp",
+     "IOSBridge.mm",
+     "MediaKeysEventSourceFactory.cpp",
+     "nsAppShell.mm",
+     "nsBidiKeyboard.mm",
++    "nsClipboard.mm",
++    "nsDeviceContextUIKit.mm",
++    "nsDragService.mm",
+     "nsLookAndFeel.mm",
+     "nsNativeThemeUIKit.mm",
++    "nsPrintSettingsServiceUIKit.mm",
+     "nsUserIdleServiceUIKit.cpp",
+     "nsWidgetFactory.mm",
+     "nsWindow.mm",
+     "ScreenHelperUIKit.mm",
+     "TextInputHandler.mm",
++    "UIKitAlerts.mm",
++    "UIKitCompositorWidget.cpp",
++    "UIKitContentController.mm",
+     "UIKitUtils.mm",
++    "WebExecutorSupport.mm",
+ ]
+ 
+ include("/ipc/chromium/chromium-config.mozbuild")
+@@ -55,6 +86,10 @@ XPCOM_MANIFESTS += [
+ ]
+ 
+ OS_LIBS += [
++    "-framework AVKit",
++    "-framework CoreGraphics",
++    "-framework CoreHaptics",
++    "-framework GameController",
+     "-framework UIKit",
+ ]
+ 
+@@ -68,5 +103,6 @@ SOURCE_HEADERS += [
+     "nsWidgetFactory.h",
+     "ScreenHelperUIKit.h",
+     "TextInputHandler.h",
++    "UIKitAlerts.h",
+     "UIKitUtils.h",
+ ]

@@ -1,0 +1,103 @@
+diff --git a/layout/base/PresShell.cpp b/layout/base/PresShell.cpp
+index e43aa8d11a47..f23a4a5414fa 100644
+--- a/layout/base/PresShell.cpp
++++ b/layout/base/PresShell.cpp
+@@ -48,6 +48,7 @@
+ #include "mozilla/IntegerRange.h"
+ #include "mozilla/Likely.h"
+ #include "mozilla/Logging.h"
++#include "mozilla/LookAndFeel.h"
+ #include "mozilla/MemoryReporting.h"
+ #include "mozilla/MouseEvents.h"
+ #include "mozilla/PerfStats.h"
+@@ -1899,7 +1900,19 @@ void PresShell::ResizeReflow(const nsSize& aSize,
+     mMobileViewportManager->RequestReflow(false);
+     return;
+   }
+-  ResizeReflowIgnoreOverride(aSize, aOptions);
++  
++  // Callers pass either the viewer bounds, which include the area under the
++  // dynamic toolbar, or the current layout viewport size. Size the layout
++  // viewport from the viewer bounds minus the toolbar, as the MVM does.
++  nsSize size = aSize;
++  LayoutDeviceIntSize viewerSize;
++  if (mMobileViewportManager &&
++      !(aOptions & ResizeReflowOptions::BSizeLimit) &&
++      nsLayoutUtils::GetDocumentViewerSize(mPresContext, viewerSize)) {
++    size = LayoutDeviceIntSize::ToAppUnits(viewerSize,
++                                           mPresContext->AppUnitsPerDevPixel());
++  }
++  ResizeReflowIgnoreOverride(size, aOptions);
+ }
+ 
+ bool PresShell::SimpleResizeReflow(const nsSize& aSize) {
+@@ -5810,7 +5823,32 @@ nscolor PresShell::GetDefaultBackgroundColorToDraw() const {
+ }
+ 
+ void PresShell::UpdateCanvasBackground() {
+-  mCanvasBackground = ComputeCanvasBackground();
++  CanvasBackground canvasBackground = ComputeCanvasBackground();
++
++#ifdef XP_IOS
++  const auto& oldViewportBackground = mCanvasBackground.mViewport;
++  const auto& newViewportBackground = canvasBackground.mViewport;
++  const bool backgroundChanged =
++      oldViewportBackground.mColor != newViewportBackground.mColor ||
++      oldViewportBackground.mCSSSpecified !=
++          newViewportBackground.mCSSSpecified;
++  if (backgroundChanged && this == GetRootPresShell() &&
++      mDocument->GetBrowsingContext() &&
++      mDocument->GetBrowsingContext()->IsTopContent()) {
++    nscolor backgroundColor = newViewportBackground.mColor;
++    if (!newViewportBackground.mCSSSpecified) {
++      backgroundColor = LookAndFeel::Color(
++          LookAndFeel::ColorID::Window, LookAndFeel::SystemColorScheme(),
++          LookAndFeel::UseStandins::No, NS_RGB(255, 255, 255));
++    }
++    if (BrowserChild* browserChild =
++            BrowserChild::GetFrom(mDocument->GetDocShell())) {
++      browserChild->UpdateBackgroundColor(backgroundColor);
++    }
++  }
++#endif
++
++  mCanvasBackground = canvasBackground;
+ }
+ 
+ static SingleCanvasBackground ComputeSingleCanvasBackground(nsIFrame* aCanvas) {
+@@ -12129,7 +12167,7 @@ void PresShell::SetIsActive(bool aIsActive) {
+     if (!aIsActive && presContext &&
+         presContext->IsRootContentDocumentCrossProcess()) {
+       // Reset the dynamic toolbar offset state.
+-      presContext->UpdateDynamicToolbarOffset(0);
++      presContext->UpdateDynamicToolbarOffset(0, false);
+     }
+ #endif
+   }
+@@ -12573,6 +12611,17 @@ nsPoint PresShell::GetVisualViewportOffsetRelativeToLayoutViewport() const {
+   return GetVisualViewportOffset() - GetLayoutViewportOffset();
+ }
+ 
++void PresShell::SetFixedPositionMargins(const Maybe<CSSMargin>& aMargins) {
++  if (mFixedPositionMargins == aMargins) {
++    return;
++  }
++  mFixedPositionMargins = aMargins;
++  if (nsIWidget* widget = GetOwnWidget();
++      widget && widget->GetInputContext().mIMEState.IsEditable()) {
++    IMEStateManager::NotifyIME(widget::NOTIFY_IME_OF_POSITION_CHANGE, widget);
++  }
++}
++
+ nsPoint PresShell::GetLayoutViewportOffset() const {
+   nsPoint result;
+   if (ScrollContainerFrame* sf = GetRootScrollContainerFrame()) {
+@@ -12618,7 +12667,7 @@ nsSize PresShell::GetFixedViewportSize() const {
+     return layoutViewportSize;
+   }
+   layoutViewportSize.height +=
+-      mPresContext->GetBimodalDynamicToolbarHeightForFixedPosInAppUnits();
++      mPresContext->GetHiddenDynamicToolbarHeightForFixedPosInAppUnits();
+   return layoutViewportSize;
+ }
+ 

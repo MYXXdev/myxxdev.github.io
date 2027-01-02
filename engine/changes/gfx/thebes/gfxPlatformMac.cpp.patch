@@ -1,0 +1,38 @@
+diff --git a/gfx/thebes/gfxPlatformMac.cpp b/gfx/thebes/gfxPlatformMac.cpp
+index db2a47562997..00a1184ae336 100644
+--- a/gfx/thebes/gfxPlatformMac.cpp
++++ b/gfx/thebes/gfxPlatformMac.cpp
+@@ -19,6 +19,8 @@
+ #ifdef MOZ_WIDGET_COCOA
+ #  include "mozilla/MacAutoreleasePool.h"
+ #  include "nsCocoaFeatures.h"
++#else
++#  include "gfxUIKitVsyncSource.h"
+ #endif
+ #include "GeckoProfiler.h"
+ #include "gfx2DGlue.h"
+@@ -1031,8 +1033,22 @@ gfxPlatformMac::CreateGlobalHardwareVsyncSource() {
+   osxVsyncSource->DisableVsync();
+   return osxVsyncSource.forget();
+ #else
+-  // TODO: CADisplayLink
+-  return GetSoftwareVsyncSource();
++  RefPtr<VsyncSource> uikitVsyncSource = CreateUIKitVsyncSource();
++  if (!uikitVsyncSource) {
++    gfxWarning()
++        << "UIKit Vsync source not created. Falling back to software vsync.";
++    return GetSoftwareVsyncSource();
++  }
++
++  uikitVsyncSource->EnableVsync();
++  if (!uikitVsyncSource->IsVsyncEnabled()) {
++    gfxWarning()
++        << "UIKit Vsync source not enabled. Falling back to software vsync.";
++    return GetSoftwareVsyncSource();
++  }
++
++  uikitVsyncSource->DisableVsync();
++  return uikitVsyncSource.forget();
+ #endif
+ }
+ 

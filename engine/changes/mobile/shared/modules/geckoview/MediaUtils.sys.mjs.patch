@@ -1,0 +1,45 @@
+diff --git a/mobile/shared/modules/geckoview/MediaUtils.sys.mjs b/mobile/shared/modules/geckoview/MediaUtils.sys.mjs
+index 834b5dcaeae9..49faac0962e4 100644
+--- a/mobile/shared/modules/geckoview/MediaUtils.sys.mjs
++++ b/mobile/shared/modules/geckoview/MediaUtils.sys.mjs
+@@ -15,9 +15,9 @@ export const MediaUtils = {
+       seekable: !!aElement.seekable,
+       audioTrackCount:
+         (aElement.audioTracks?.length ??
+-        aElement.mozHasAudio ??
+-        aElement.webkitAudioDecodedByteCount ??
+-        MediaUtils.isAudioElement(aElement))
++          aElement.mozHasAudio ??
++          aElement.webkitAudioDecodedByteCount ??
++          MediaUtils.isAudioElement(aElement))
+           ? 1
+           : 0,
+       videoTrackCount:
+@@ -66,6 +66,11 @@ export const MediaUtils = {
+     return null;
+   },
+ 
++  findVisibleVideoElement(aElement) {
++    const video = MediaUtils.findVideoElement(aElement);
++    return video?.checkVisibility() ? video : null;
++  },
++
+   findAudioElement(aElement) {
+     if (!aElement || MediaUtils.isAudioElement(aElement)) {
+       return aElement;
+@@ -76,4 +81,15 @@ export const MediaUtils = {
+     }
+     return null;
+   },
++
++  getWidgetRect(aElement) {
++    const { left, top, width, height } = aElement.getBoundingClientRect();
++    const rect = aElement.documentGlobal.windowUtils.toTopLevelWidgetRect(
++      left,
++      top,
++      width,
++      height
++    );
++    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
++  },
+ };

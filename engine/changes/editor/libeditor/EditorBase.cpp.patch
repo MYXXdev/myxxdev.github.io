@@ -1,0 +1,69 @@
+diff --git a/editor/libeditor/EditorBase.cpp b/editor/libeditor/EditorBase.cpp
+index 4705f1a881b4..ec8821d3c78b 100644
+--- a/editor/libeditor/EditorBase.cpp
++++ b/editor/libeditor/EditorBase.cpp
+@@ -4468,6 +4468,36 @@ nsresult EditorBase::OnCompositionChange(
+   MOZ_ASSERT(!aCompositionChangeEvent.mData.IsVoid());
+   editActionData.SetData(aCompositionChangeEvent.mData);
+ 
++#ifdef MOZ_WIDGET_UIKIT
++  if (Text* composingText = mComposition->GetContainerTextNode();
++      composingText && !composingText->IsInComposedDoc()) {
++    RefPtr<Text> text = Text::FromNodeOrNull(SelectionRef().GetFocusNode());
++    const bool sameText = text && text->TextEquals(composingText);
++    const bool sameField =
++        text && text->IsInComposedDoc() &&
++        text->IsInclusiveDescendantOf(mComposition->GetEventTargetNode());
++
++    if (sameText && sameField) {
++      // Web apps can replace the composing text node after a selection change.
++      // Keep the composition on its copy in the same editing field.
++      RefPtr<TextComposition> composition = mComposition;
++      composition->OnUpdateCompositionInEditor(
++          composition->String(), *text,
++          composition->StartOffsetMaybeInFollowingTextNode());
++      nsresult rv = CompositionTransaction::SetIMESelection(
++          *this, text, composition->ClampedStartOffsetInTextNode(),
++          composition->ClampedLengthInTextNode(), composition->GetRanges());
++
++      if (NS_FAILED(rv)) {
++        return rv;
++      }
++      if (!mComposition) {
++        return NS_OK;
++      }
++    }
++  }
++#endif
++
+   // If we're an `HTMLEditor` and this is second or later composition change,
+   // we should set target range to the range of composition string.
+   // Otherwise, set target ranges to selection ranges (will be done by
+@@ -5194,6 +5224,9 @@ nsresult EditorBase::DeleteSelectionAsAction(
+     case nsIEditor::eToEndOfLine:
+       editAction = EditAction::eDeleteToEndOfSoftLine;
+       break;
++    case nsIEditor::eToEndOfParagraph:
++      editAction = EditAction::eDeleteToEndOfHardLine;
++      break;
+   }
+ 
+   AutoEditActionDataSetter editActionData(*this, editAction, aPrincipal);
+@@ -5211,7 +5244,8 @@ nsresult EditorBase::DeleteSelectionAsAction(
+       case eNextWord:
+       case ePreviousWord:
+       case eToBeginningOfLine:
+-      case eToEndOfLine: {
++      case eToEndOfLine:
++      case eToEndOfParagraph: {
+         if (mCaretStyle != 1) {
+           aDirectionAndAmount = eNone;
+           break;
+@@ -5250,6 +5284,7 @@ nsresult EditorBase::DeleteSelectionAsAction(
+         break;
+       case EditAction::eDeleteWordForward:
+       case EditAction::eDeleteToEndOfSoftLine:
++      case EditAction::eDeleteToEndOfHardLine:
+         editActionData.UpdateEditAction(EditAction::eDeleteForward);
+         break;
+       default:

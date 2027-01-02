@@ -1,0 +1,13 @@
+diff --git a/widget/TextEvents.h b/widget/TextEvents.h
+index 406f3f63ffad..50f3957ffdac 100644
+--- a/widget/TextEvents.h
++++ b/widget/TextEvents.h
+@@ -1528,6 +1528,8 @@ class WidgetSelectionEvent final : public WidgetGUIEvent {
+   // Cluster-based or character-based
+   ExpandToClusterBoundary mExpandToClusterBoundary =
+       ExpandToClusterBoundary::Yes;
++  // At a line wrap, native text controls can choose which line gets the caret.
++  Maybe<bool> mAssociateWithNext;
+   // true if setting selection succeeded.
+   bool mSucceeded = false;
+   // true if TextEventDispatcher dispatches this event.

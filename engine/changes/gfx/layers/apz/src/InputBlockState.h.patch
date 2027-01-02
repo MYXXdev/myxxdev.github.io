@@ -1,0 +1,13 @@
+diff --git a/gfx/layers/apz/src/InputBlockState.h b/gfx/layers/apz/src/InputBlockState.h
+index b1767d4f81b5..c8cc9beaea69 100644
+--- a/gfx/layers/apz/src/InputBlockState.h
++++ b/gfx/layers/apz/src/InputBlockState.h
+@@ -689,7 +689,7 @@ class TouchBlockState : public BrowserGesturableBlockState {
+   // block.
+   TouchSwipableDirectionsCallback mTouchSwipableDirectionsCallback;
+   apz::SingleTapState mSingleTapState;
+-  ScreenIntPoint mSlopOrigin;
++  SingleTouchData::ScreenPointType mSlopOrigin;
+   // A reference to the InputQueue's touch counter
+   TouchCounter& mTouchCounter;
+   TimeStamp mStartTime;

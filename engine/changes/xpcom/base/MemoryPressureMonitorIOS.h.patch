@@ -1,0 +1,61 @@
+diff --git a/xpcom/base/MemoryPressureMonitorIOS.h b/xpcom/base/MemoryPressureMonitorIOS.h
+new file mode 100644
+index 000000000000..66a6ccdf7f21
+--- /dev/null
++++ b/xpcom/base/MemoryPressureMonitorIOS.h
+@@ -0,0 +1,55 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++/* This source code is introduced during the work of an iOS 13+ browser
++ * https://github.com/minh-ton/reynard-browser in Feb 2026. */
++
++#ifndef mozilla_MemoryPressureMonitorIOS_h
++#define mozilla_MemoryPressureMonitorIOS_h
++
++#include <dispatch/dispatch.h>
++
++#include "mozilla/MemoryPressureLevelIOS.h"
++#include "mozilla/TimeStamp.h"
++
++namespace mozilla {
++
++class MemoryPressureMonitorIOS final {
++ public:
++  using LevelHandler = void (*)(IOSMemoryPressureLevel aLevel);
++
++  static void Initialize(LevelHandler aLevelHandler);
++  static void Shutdown();
++
++  explicit MemoryPressureMonitorIOS(LevelHandler aLevelHandler);
++  ~MemoryPressureMonitorIOS();
++
++  MemoryPressureMonitorIOS(const MemoryPressureMonitorIOS&) = delete;
++  MemoryPressureMonitorIOS& operator=(const MemoryPressureMonitorIOS&) = delete;
++
++ private:
++  static void HandleMemoryPressureEvent(void* aContext);
++  static void HandleMeasurementTimer(void* aContext);
++  static void HandleSourceCancellation(void* aContext);
++
++  static bool IsAboveProcessLimitWarning();
++
++  void MemoryPressureEvent();
++  void MeasurementTimerFired();
++  void ApplyLevel(IOSMemoryPressureLevel aLevel);
++
++  LevelHandler mLevelHandler;
++  dispatch_queue_t mQueue;
++  dispatch_group_t mCancellationGroup;
++  dispatch_source_t mMemoryPressureSource;
++  dispatch_source_t mMeasurementTimer;
++  IOSMemoryPressureLevel mSystemLevel;
++  IOSMemoryPressureLevel mLevel;
++  bool mIsNearProcessLimit;
++  TimeStamp mLastFullMemoryPressure;
++};
++
++}  // namespace mozilla
++
++#endif  // mozilla_MemoryPressureMonitorIOS_h

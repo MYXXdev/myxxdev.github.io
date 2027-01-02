@@ -1,0 +1,276 @@
+diff --git a/widget/uikit/nsWindow.h b/widget/uikit/nsWindow.h
+index 027dbf683744..5138cc8c2888 100644
+--- a/widget/uikit/nsWindow.h
++++ b/widget/uikit/nsWindow.h
+@@ -6,25 +6,46 @@
+ #define NSWINDOW_H_
+ 
+ #include <CoreFoundation/CoreFoundation.h>
++#include <IOSurface/IOSurfaceRef.h>
+ #include <objc/objc.h>
+ 
++#include <functional>
++
++#include "CFTypeRefPtr.h"
++#include "base/process.h"
+ #include "gfxPoint.h"
++#include "mozilla/UniquePtrExtensions.h"
+ #include "mozilla/widget/IOSView.h"
+ #include "nsIWidget.h"
+ #include "nsTArray.h"
+ 
++class nsIURI;
++
+ #ifdef __OBJC__
+ @class ChildView;
++@class GeckoVideoFullscreenSupport;
+ #else
+ typedef struct objc_object ChildView;
++typedef struct objc_object GeckoVideoFullscreenSupport;
+ #endif
+ 
++namespace mozilla::ipc {
++class ByteBuf;
++}  // namespace mozilla::ipc
++
++namespace mozilla {
++struct NativeTextInputScrollUpdate;
++}  // namespace mozilla
++
+ namespace mozilla::layers {
++struct APZHandledResult;
+ class NativeLayerRootCA;
+-}
++class NativeLayerRootRemoteMacParent;
++}  // namespace mozilla::layers
+ 
+ namespace mozilla::widget {
+ class EventDispatcher;
++class PlatformCompositorWidgetDelegate;
+ class TextInputHandler;
+ }  // namespace mozilla::widget
+ 
+@@ -54,12 +75,16 @@ class nsWindow final : public nsIWidget {
+   LayoutDeviceIntPoint WidgetToScreenOffset() override;
+ 
+   void SetBackgroundColor(const nscolor& aColor) override;
++  void SetCursor(const Cursor& aCursor) override;
+   void* GetNativeData(uint32_t aDataType) override;
+ 
+   void Move(const DesktopPoint&) override;
+   nsSizeMode SizeMode() override { return mSizeMode; }
+   void SetSizeMode(nsSizeMode aMode) override;
+-  void EnteredFullScreen(bool aFullScreen);
++  [[nodiscard]] nsresult MakeFullScreen(bool aFullScreen) override
++      MOZ_REQUIRES(mozilla::sMainThreadCapability);
++  void EnteredFullScreen(bool aFullScreen)
++      MOZ_REQUIRES(mozilla::sMainThreadCapability);
+   void Resize(const DesktopSize&, bool aRepaint) override;
+   void Resize(const DesktopRect&, bool aRepaint) override;
+   void DoResize(double aX, double aY, double aWidth, double aHeight,
+@@ -76,14 +101,45 @@ class nsWindow final : public nsIWidget {
+     // XXX: terrible
+     return 326.0f;
+   }
++  uint32_t GetMaxTouchPoints() const override;
+   double GetDefaultScaleInternal() override { return BackingScaleFactor(); }
+   int32_t RoundsWidgetCoordinatesTo() override;
++  void NotifyCompositorScrollUpdates(
++      const nsTArray<mozilla::layers::CompositorScrollUpdate>& aUpdates)
++      override;
++
++  void UpdateDynamicToolbarOffset(mozilla::ScreenIntCoord aTopOffset,
++                                  mozilla::ScreenIntCoord aBottomOffset,
++                                  mozilla::ScreenIntCoord aTopInset,
++                                  mozilla::ScreenIntCoord aScrollTopInset,
++                                  mozilla::ScreenIntCoord aBottomInset,
++                                  mozilla::ScreenIntCoord aContentTranslationY,
++                                  mozilla::layers::DynamicToolbarAnchor aAnchor,
++                                  bool aIsAnimating);
++  void UpdateFixedLayerMargins(
++      mozilla::layers::DynamicToolbarAnchor aAnchor =
++          mozilla::layers::DynamicToolbarAnchor::eTopWhenAtTop);
++  void UpdateDynamicToolbarHeights(mozilla::ScreenIntCoord aMaxHeight,
++                                   mozilla::ScreenIntCoord aMinHeight);
++  mozilla::ScreenIntCoord GetDynamicToolbarMaxHeight() const override {
++    return mDynamicToolbarMaxHeight;
++  }
++  mozilla::ScreenIntCoord GetDynamicToolbarMinHeight() const override {
++    return mDynamicToolbarMinHeight;
++  }
++
++  mozilla::LayoutDeviceIntMargin GetSafeAreaInsets() const override;
++  void UpdateSafeAreaInsets(const mozilla::LayoutDeviceIntMargin&);
+ 
+   nsresult SetTitle(const nsAString& aTitle) override { return NS_OK; }
+ 
+   void Invalidate(const LayoutDeviceIntRect& aRect) override;
+ 
+   void PaintWindow();
++  void PauseComposition();
++  void ResumeComposition(std::function<void()>&& aFirstPaintCallback);
++  void DidComposite(mozilla::layers::TransactionId aTransactionId) override;
++  void RemoteFramePaintRetainedChanged(bool aRetained) override;
+ 
+   bool HasModalDescendents() { return false; }
+ 
+@@ -92,23 +148,52 @@ class nsWindow final : public nsIWidget {
+   void SetInputContext(const InputContext& aContext,
+                        const InputContextAction& aAction) override;
+   InputContext GetInputContext() override;
++  void NotifyWindowActivationState(bool aActive);
++  void SetCompositorWidgetDelegate(
++      mozilla::widget::CompositorWidgetDelegate* aDelegate) override;
+   TextEventDispatcherListener* GetNativeTextEventDispatcherListener() override;
++  nsEventStatus DispatchEvent(mozilla::WidgetGUIEvent* aEvent) override;
++  void PostHandleKeyEvent(mozilla::WidgetKeyboardEvent* aEvent) override;
+ 
+   mozilla::widget::TextInputHandler* GetTextInputHandler() const {
+     return mTextInputHandler;
+   }
++  bool FocusForHardwareKeyboard();
++  void DismissSoftwareKeyboard();
+   bool IsVirtualKeyboardDisabled() const;
+-
+-  /*
+-  virtual bool ExecuteNativeKeyBinding(
+-                      NativeKeyBindingsType aType,
+-                      const mozilla::WidgetKeyboardEvent& aEvent,
+-                      DoCommandCallback aCallback,
+-                      void* aCallbackData) override;
+-  */
++  bool IsSoftwareKeyboardSuppressed() const {
++    return mSoftwareKeyboardSuppressed;
++  }
++  MOZ_CAN_RUN_SCRIPT bool GetEditCommands(
++      mozilla::NativeKeyBindingsType aType,
++      const mozilla::WidgetKeyboardEvent& aEvent,
++      nsTArray<mozilla::CommandInt>& aCommands) override;
++
++  void SetNativeTextInputScrollers(
++      const nsTArray<mozilla::layers::ScrollableLayerGuid>& aScrollers);
++  void OnUiCompositorControllerOpen() override;
++  void NotifyNativeTextInputScrollUpdates(
++      mozilla::ipc::ByteBuf&& aData, mozilla::UniqueMachSendRight&& aFence);
++  const mozilla::NativeTextInputScrollUpdate* GetNativeTextInputScrollUpdate(
++      const mozilla::layers::ScrollableLayerGuid& aGuid) const;
++  bool IsAsyncScrolling(
++      const nsTArray<mozilla::layers::ScrollableLayerGuid>& aScrollers) const;
+ 
+   mozilla::layers::NativeLayerRoot* GetNativeLayerRoot() override;
+ 
++  void StartVideoFrames(
++      base::ProcessId aPid, uint64_t aHandle,
++      std::function<void(CFTypeRefPtr<IOSurfaceRef>)>&& aCallback);
++  void StopVideoFrames();
++  void Snapshot(float aScale,
++                std::function<void(CFTypeRefPtr<IOSurfaceRef>)>&& aCallback);
++
++  void GetCompositorWidgetInitData(
++      mozilla::widget::CompositorWidgetInitData* aInitData) override;
++  void DestroyCompositor() override;
++  void NotifyCompositorSessionLost(
++      mozilla::layers::CompositorSession* aSession) override;
++
+   void HandleMainThreadCATransaction();
+ 
+   // Called when the main thread enters a phase during which visual changes
+@@ -128,24 +213,51 @@ class nsWindow final : public nsIWidget {
+   // and we can start modifying CALayers from the compositor thread again.
+   void UnsuspendAsyncCATransactions();
+ 
++  void SetCoveredByVideoPlayer(bool aCovered);
++
+   mozilla::widget::EventDispatcher* GetEventDispatcher() const;
+ 
++  void OnLoadRequest(nsIURI* aUri, int32_t aFlags);
++
+   static already_AddRefed<nsWindow> From(nsPIDOMWindowOuter* aDOMWindow);
+   static already_AddRefed<nsWindow> From(nsIWidget* aWidget);
+ 
+-  void SetIOSView(already_AddRefed<mozilla::widget::IOSView> aView) {
+-    mIOSView = aView;
+-  }
++  void SetIOSView(already_AddRefed<mozilla::widget::IOSView> aView);
+   mozilla::widget::IOSView* GetIOSView() const { return mIOSView; }
++  nsCursor GetCursorType() const { return mCursor.mDefaultCursor; }
++
++  bool DispatchWindowEvent(mozilla::WidgetGUIEvent& aEvent) override;
++  void DispatchPanGestureInput(mozilla::PanGestureInput& aInput);
++  void ReportSwipeStarted(uint64_t aInputBlockId, bool aStartSwipe) override;
++  void TrackScrollEventAsSwipe(const mozilla::PanGestureInput& aSwipeStartEvent,
++                               uint32_t aAllowedDirections,
++                               uint64_t aInputBlockId,
++                               mozilla::SwipeInputSource aInputSource) override;
++  using nsIWidget::DispatchPinchGestureInput;
++  using nsIWidget::DispatchTouchInput;
++  void DispatchTouchStart(mozilla::MultiTouchInput& aInput,
++                          uint64_t aSequenceId);
++  void NotifyAPZInputResult(
++      uint64_t aSequenceId,
++      const mozilla::layers::APZHandledResult& aHandledResult);
++  void UpdateOverscrollOffset(float aX, float aY);
++  void UpdateOverscrollVelocity(float aX, float aY);
++  void NotifyRootContentTransformEnd();
+ 
+  protected:
+   virtual ~nsWindow();
++  already_AddRefed<GeckoContentController> CreateRootContentController()
++      override;
+   void BringToFront();
+   nsWindow* FindTopLevel();
+   bool IsTopLevel();
+   nsresult GetCurrentOffset(uint32_t& aOffset, uint32_t& aLength);
+   nsresult DeleteRange(int aOffset, int aLen);
+ 
++  void CloseNativeLayerRemoteParent(bool aWaitUntilClosed);
++  void UpdateHostedWindowFullscreen(bool aFullscreen);
++  void SendVideoFrameRequest();
++  void DestroyNativeLayerRoot();
+   void TearDownView();
+ 
+   ChildView* mNativeView;
+@@ -155,13 +267,43 @@ class nsWindow final : public nsIWidget {
+   nsWindow* mParent;
+ 
+   mozilla::widget::InputContext mInputContext;
++  bool mSoftwareKeyboardSuppressed;
+   RefPtr<mozilla::widget::TextInputHandler> mTextInputHandler;
++  nsTArray<mozilla::NativeTextInputScrollUpdate> mNativeTextInputScrollUpdates;
+   RefPtr<mozilla::widget::IOSView> mIOSView;
++  GeckoVideoFullscreenSupport* mVideoFullscreenSupport = nullptr;
++  mozilla::widget::PlatformCompositorWidgetDelegate* mCompositorWidgetDelegate =
++      nullptr;
+ 
+   RefPtr<mozilla::layers::NativeLayerRootCA> mNativeLayerRoot;
++  RefPtr<mozilla::layers::NativeLayerRootRemoteMacParent>
++      mNativeLayerRootRemoteMacParent;
++
++  struct VideoFrameRequest {
++    base::ProcessId mPid;
++    uint64_t mHandle;
++    std::function<void(CFTypeRefPtr<IOSurfaceRef>)> mCallback;
++  };
++  mozilla::Maybe<VideoFrameRequest> mVideoFrameRequest;
++  std::function<void()> mFirstPaintAfterResumeCallback;
++  mozilla::layers::TransactionId mLastStaleTransactionId;
++  uint32_t mRetainedRemoteFramePaintCount = 0;
++  bool mCoveredByVideoPlayer = false;
+ 
+   RefPtr<mozilla::CancelableRunnable> mUnsuspendAsyncCATransactionsRunnable;
+   LayoutDeviceIntRect mBounds;
++  mozilla::ScreenIntCoord mDynamicToolbarMaxHeight{0};
++  mozilla::ScreenIntCoord mDynamicToolbarMinHeight{0};
++  mozilla::ScreenIntCoord mContentTopInset{0};
++  // The part of the web view above the page's top while scrolled to the top.
++  mozilla::ScreenIntCoord mScrollTopInset{0};
++  mozilla::ScreenIntCoord mContentBottomInset{0};
++  mozilla::ScreenIntCoord mToolbarTopOffset{0};
++  mozilla::ScreenIntCoord mToolbarBottomOffset{0};
++  mozilla::ScreenIntCoord mContentTranslationY{0};
++  mozilla::LayoutDeviceIntMargin mSafeAreaInsets;
++
++  mozilla::ScreenIntCoord DynamicToolbarOffset() const;
+ 
+   void OnSizeChanged(const mozilla::gfx::IntSize& aSize);
+ 

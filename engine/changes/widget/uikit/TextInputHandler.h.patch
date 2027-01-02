@@ -1,0 +1,148 @@
+diff --git a/widget/uikit/TextInputHandler.h b/widget/uikit/TextInputHandler.h
+index 5073da48f88c..1c60a21f2b5e 100644
+--- a/widget/uikit/TextInputHandler.h
++++ b/widget/uikit/TextInputHandler.h
+@@ -8,13 +8,24 @@
+ #import <UIKit/UITextInput.h>
+ 
+ #include "mozilla/EventForwards.h"
++#include "mozilla/Maybe.h"
++#include "mozilla/NativeTextInput.h"
+ #include "mozilla/TextEventDispatcherListener.h"
++#include "mozilla/UniquePtr.h"
+ #include "mozilla/widget/IMEData.h"
+ #include "nsCOMPtr.h"
++#include "nsTArray.h"
+ 
+ class nsWindow;
++@class WebEvent;
++@protocol GeckoViewKeyCommandDelegate;
++
++namespace mozilla::dom {
++class BrowserParent;
++}  // namespace mozilla::dom
+ 
+ namespace mozilla::widget {
++class GeckoKeyboardSupport;
+ class TextEventDispatcher;
+ 
+ // This is the temporary input class. When implementing UITextInpt protocol, we
+@@ -36,29 +47,114 @@ class TextInputHandler final : public TextEventDispatcherListener {
+                             WidgetKeyboardEvent& aKeyboardEvent,
+                             uint32_t aIndexOfKeypress, void* aData) override;
+ 
++  bool HandleKeyEvent(WebEvent* aEvent);
++  bool HandleKeyCommand(UIEvent* aEvent);
++  void SetKeyCommandDelegate(id<GeckoViewKeyCommandDelegate> aDelegate);
++  void HandleModifierFlagsChanged(UIKeyModifierFlags aOldFlags,
++                                  UIKeyModifierFlags aNewFlags);
++  void ReleasePhysicalKey(uint16_t aNativeKeyCode);
++  void ReleasePhysicalKeys();
++  void PostHandleKeyEvent(WidgetKeyboardEvent* aEvent);
++  bool HandlePhysicalDeleteBackward();
++  bool GetEditCommands(const WidgetKeyboardEvent& aEvent,
++                       nsTArray<CommandInt>& aCommands);
++
+   // UIKeyInput delegation
+   bool InsertText(NSString* aText);
+   bool HandleCommand(Command aCommand);
+ 
++  bool MarkedRange(NSRange& aRange);
++  bool SetMarkedText(NSString* aText, const NSRange& aSelectedRange,
++                     TextRangeArray* aStyles = nullptr);
++  bool UnmarkText(bool aPreserveSelection = false);
++
++  bool SelectedRange(NSRange& aRange);
++  bool SetSelectedRange(const NSRange& aRange, bool aAssociateWithNext = true,
++                        bool aForDeletion = false);
++
++  bool QueryNativeTextInput(const NativeTextInputRequest& aRequest,
++                            NativeTextInputReply& aReply);
++  void SetWritingDirection(NativeTextInputDirection aDirection);
++  void InvalidateTextInputState(bool aFocusChanged = false);
++  void InvalidateTextInputGeometry();
++  const NativeTextInputReply* NativeTextInputState();
++  bool SynchronizeTextInputState(bool aNotifyInputDelegate = false,
++                                 bool aUsePushedState = false);
++
++  bool TextLength(uint32_t& aLength);
++  bool TextInRange(const NSRange& aRange, nsString& aText);
++  bool ReplaceRange(const NSRange& aRange, NSString* aText);
++
++  gfx::Matrix SelectionScrollTransform(
++      const nsTArray<NativeTextInputScrollReference>& aReferences) const;
++  LayoutDeviceRect TransformSelectionRect(
++      const LayoutDeviceIntRect& aRect,
++      const nsTArray<NativeTextInputScrollReference>& aReferences) const;
++  bool EditorRect(LayoutDeviceRect& aRect);
++  bool RunCommand(EventMessage aMessage, bool aOnlyEnabledCheck,
++                  bool* aIsEnabled = nullptr);
++
++  bool SelectionUsesScroller(const layers::ScrollableLayerGuid& aGuid) const;
++  void UpdateSelectionScrollState(bool aSelectionMoved = false);
++
+   void OnDestroyed();
+ 
+  private:
+-  virtual ~TextInputHandler() = default;
++  friend class GeckoKeyboardSupport;
++
++  struct KeyEventState;
++
++  virtual ~TextInputHandler();
+ 
+   bool DispatchKeyDownEvent(uint32_t aKeyCode, KeyNameIndex aKeyNameIndex,
+-                            char16_t aCharCode, nsEventStatus& aStatus);
++                            char16_t aCharCode, Modifiers aModifiers,
++                            nsEventStatus& aStatus);
+   bool DispatchKeyUpEvent(uint32_t aKeyCode, KeyNameIndex aKeyNameIndex,
+-                          char16_t aCharCode, nsEventStatus& aStatus);
++                          char16_t aCharCode, Modifiers aModifiers,
++                          nsEventStatus& aStatus);
+   bool DispatchKeyPressEvent(uint32_t aKeyCode, KeyNameIndex aKeyNameIndex,
+-                             char16_t aCharCode, nsEventStatus& aStatus);
++                             char16_t aCharCode, Modifiers aModifiers,
++                             nsEventStatus& aStatus);
+ 
+   bool EmulateKeyboardEvent(uint32_t aKeyCode, KeyNameIndex aKeyNameIndex,
+                             char16_t charCode);
++  KeyEventState* CurrentKeyEvent();
++  bool ResumeScheduledInputKeyEvent(const nsAString* aInsertString);
++  bool DispatchCurrentKeyDown(bool aProcessedByIME);
++  bool DispatchCurrentKeyPress();
++  bool PrepareCurrentKeyForIME();
++  void MarkCurrentKeyEventFailed();
++  bool DispatchPhysicalKeyDown(WebEvent* aEvent, bool aForceRepeat,
++                               bool aHasCurrentNativeEvent,
++                               Maybe<Command>& aCommand,
++                               bool* aPreventedByContent = nullptr);
++  bool CancelMarkedText();
++  void ClearCompositionState();
++  bool UsesPushedTextInputState();
++  Maybe<NativeTextInputReply> NewerPushedTextInputState();
++  const NativeTextInputReply* LatestTextInputState(
++      dom::BrowserParent& aBrowser);
++  bool HasMarkedText() const;
+ 
+   bool Destroyed() { return !mWidget; }
+ 
+   nsWindow* mWidget;  // weak ref
+   RefPtr<TextEventDispatcher> mDispatcher;
++  NSRange mMarkedRange;
++  Maybe<NSRange> mSelectedRangeOverride;
++  nsString mMarkedText;
++  RefPtr<TextRangeArray> mMarkedTextStyles;
++
++  Maybe<NativeTextInputReply> mNativeTextInputState;
++  uint64_t mNativeTextInputFocusGeneration = 0;
++  bool mNativeTextInputStateDirty = true;
++  bool mNativeTextInputGeometryDirty = true;
++  bool mSynchronizingNativeTextInputState = false;
++  bool mUpdatingSelectionFromCompositor = false;
++
++  UniquePtr<GeckoKeyboardSupport> mKeyboardSupport;
++  AutoTArray<UniquePtr<KeyEventState>, 1> mCurrentKeyEvents;
++  UniquePtr<KeyEventState> mScheduledInputKeyEvent;
+ };
+ 
+ }  // namespace mozilla::widget

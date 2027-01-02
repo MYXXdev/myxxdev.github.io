@@ -1,0 +1,1054 @@
+diff --git a/widget/uikit/TextInputHandler.mm b/widget/uikit/TextInputHandler.mm
+index e8f05ad59f6f..21e533331eb4 100644
+--- a/widget/uikit/TextInputHandler.mm
++++ b/widget/uikit/TextInputHandler.mm
+@@ -2,16 +2,23 @@
+  * License, v. 2.0. If a copy of the MPL was not distributed with this
+  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+ 
++#include <algorithm>
++
+ #include "TextInputHandler.h"
+ 
+ #import <UIKit/UIKit.h>
+ 
++#include "GeckoKeyboardSupport.h"
++#include "mozilla/BasicEvents.h"
+ #include "mozilla/EventForwards.h"
+ #include "mozilla/Logging.h"
+ #include "mozilla/MacStringHelpers.h"
+ #include "mozilla/MiscEvents.h"
++#include "mozilla/RefPtr.h"
++#include "mozilla/ScopeExit.h"
+ #include "mozilla/TextEventDispatcher.h"
+ #include "mozilla/TextEvents.h"
++#include "mozilla/TextRange.h"
+ #include "mozilla/WidgetUtils.h"
+ #include "nsIWidget.h"
+ #include "nsObjCExceptions.h"
+@@ -20,21 +27,541 @@
+ 
+ mozilla::LazyLogModule gIMELog("TextInputHandler");
+ 
++@interface ChildView : UIView
++
++@end
++
++@interface ChildView (TextInputNotifications)
++
++- (void)selectionGeometryChanged;
++- (void)clearTextAnnotations;
++
++@end
++
++@interface UIKeyboardImpl : NSObject
+++ (instancetype)sharedInstance;
++- (BOOL)isInHardwareKeyboardMode;
++- (BOOL)isShifted;
++- (BOOL)isAutoShifted;
++- (BOOL)isShiftLocked;
++- (BOOL)handleKeyTextCommandForCurrentEvent;
++- (BOOL)handleKeyAppCommandForCurrentEvent;
++- (BOOL)handleKeyInputMethodCommandForCurrentEvent;
++- (void)addInputString:(NSString*)aString
++               withFlags:(NSUInteger)aFlags
++    withInputManagerHint:(NSString*)aHint;
++- (void)deleteFromInputWithFlags:(NSUInteger)aFlags;
++@end
++
+ namespace mozilla::widget {
+ 
++enum : unichar {
++  kEnterCharacter = 0x03,
++  kBackspaceCharacter = 0x08,
++  kNewlineCharacter = 0x0A,
++  kCarriageReturnCharacter = 0x0D,
++  kDeleteCharacter = 0x7F,
++};
++
++constexpr uint16_t kReturnVirtualKeyCode = 0x0D;
++
++struct TextInputHandler::KeyEventState {
++  explicit KeyEventState(WebEvent* aEvent, uint32_t aUniqueId,
++                         bool aForceRepeat = false)
++      : mEvent([aEvent retain]),
++        mUniqueId(aUniqueId),
++        mForceRepeat(aForceRepeat) {}
++
++  ~KeyEventState() { [mEvent release]; }
++
++  WebEvent* mEvent;
++  nsString mInsertString;
++  uint32_t mUniqueId;
++  bool mForceRepeat;
++  bool mKeyDownDispatched = false;
++  bool mKeyDownHandled = false;
++  bool mKeyDownPreventedByContent = false;
++  bool mKeyPressDispatched = false;
++  bool mKeyPressHandled = false;
++  bool mKeyPressPreventedByContent = false;
++  bool mInputMethodHandled = false;
++  bool mInputScheduled = false;
++  bool mInterpretingInputMethod = false;
++  bool mCompositionDispatched = false;
++  bool mGeckoTransactionFailed = false;
++  Maybe<Command> mCommand;
++};
++
++static NSRange ClampCompositionSelectionRange(const NSRange& aSelectedRange,
++                                              NSUInteger aTextLength) {
++  const NSUInteger location = std::min(aSelectedRange.location, aTextLength);
++  const NSUInteger length =
++      std::min(aSelectedRange.length, aTextLength - location);
++  return NSMakeRange(location, length);
++}
++
++static already_AddRefed<TextRangeArray> CreateTextRangeArrayForMarkedText(
++    NSUInteger aTextLength, const NSRange& aSelectedRange,
++    const TextRangeArray* aStyles) {
++  RefPtr<TextRangeArray> ranges = new TextRangeArray();
++  if (!aTextLength) {
++    return ranges.forget();
++  }
++
++  const NSRange selectedRange =
++      ClampCompositionSelectionRange(aSelectedRange, aTextLength);
++  const uint32_t selectedStart = static_cast<uint32_t>(selectedRange.location);
++  const uint32_t selectedEnd = static_cast<uint32_t>(NSMaxRange(selectedRange));
++  const uint32_t textLength = static_cast<uint32_t>(aTextLength);
++
++  if (selectedStart > 0) {
++    TextRange rawPrefix;
++    rawPrefix.mStartOffset = 0;
++    rawPrefix.mEndOffset = selectedStart;
++    rawPrefix.mRangeType = TextRangeType::eRawClause;
++    ranges->AppendElement(rawPrefix);
++  }
++
++  if (selectedEnd > selectedStart) {
++    TextRange selectedRawClause;
++    selectedRawClause.mStartOffset = selectedStart;
++    selectedRawClause.mEndOffset = selectedEnd;
++    selectedRawClause.mRangeType = TextRangeType::eSelectedRawClause;
++    ranges->AppendElement(selectedRawClause);
++  }
++
++  if (selectedEnd < textLength) {
++    TextRange rawSuffix;
++    rawSuffix.mStartOffset = selectedEnd;
++    rawSuffix.mEndOffset = textLength;
++    rawSuffix.mRangeType = TextRangeType::eRawClause;
++    ranges->AppendElement(rawSuffix);
++  }
++
++  if (aStyles) {
++    RefPtr<TextRangeArray> styledRanges = new TextRangeArray();
++    for (const auto& clause : *ranges) {
++      for (const auto& style : *aStyles) {
++        TextRange part = clause;
++        part.mStartOffset = std::max(clause.mStartOffset, style.mStartOffset);
++        part.mEndOffset = std::min(clause.mEndOffset, style.mEndOffset);
++        if (part.mStartOffset < part.mEndOffset) {
++          part.mRangeStyle = style.mRangeStyle;
++          styledRanges->AppendElement(part);
++        }
++      }
++    }
++    ranges = styledRanges;
++  }
++
++  TextRange caret;
++  caret.mStartOffset = selectedEnd;
++  caret.mEndOffset = selectedEnd;
++  caret.mRangeType = TextRangeType::eCaret;
++  ranges->AppendElement(caret);
++  return ranges.forget();
++}
++
++static bool IsCharacterKeyEvent(WebEvent* aEvent) {
++  if (aEvent.isTabKey || !aEvent.characters.length) {
++    return false;
++  }
++  if (aEvent.keyCode == kReturnVirtualKeyCode) {
++    return true;
++  }
++
++  const unichar character = [aEvent.characters characterAtIndex:0];
++  return character >= 0x20 && character != kDeleteCharacter &&
++         !(character >= 0xF700 && character <= 0xF8FF);
++}
++
++static bool IsSameInputString(WebEvent* aEvent, const nsAString& aString) {
++  nsString characters;
++  CopyNSStringToXPCOMString(aEvent.characters ?: @"", characters);
++  if (characters.Length() == 1 && (characters[0] == kEnterCharacter ||
++                                   characters[0] == kCarriageReturnCharacter)) {
++    characters.Assign(kNewlineCharacter);
++  }
++  return characters.Equals(aString);
++}
++
+ NS_IMPL_ISUPPORTS(TextInputHandler, TextEventDispatcherListener,
+                   nsISupportsWeakReference)
+ 
+ TextInputHandler::TextInputHandler(nsWindow* aWidget)
+-    : mWidget(aWidget), mDispatcher(aWidget->GetTextEventDispatcher()) {}
++    : mWidget(aWidget),
++      mDispatcher(aWidget->GetTextEventDispatcher()),
++      mMarkedRange(NSMakeRange(NSNotFound, 0)),
++      mKeyboardSupport(std::make_unique<GeckoKeyboardSupport>(this)) {}
++
++TextInputHandler::~TextInputHandler() = default;
++
++bool TextInputHandler::HandleKeyEvent(WebEvent* aEvent) {
++  mScheduledInputKeyEvent = nullptr;
++
++  Class keyboardClass = NSClassFromString(@"UIKeyboardImpl");
++  MOZ_RELEASE_ASSERT(keyboardClass);
++  UIKeyboardImpl* keyboard = [keyboardClass sharedInstance];
++  MOZ_RELEASE_ASSERT(keyboard);
++  return [keyboard isInHardwareKeyboardMode] &&
++         mKeyboardSupport->HandleKeyEvent(aEvent);
++}
++
++bool TextInputHandler::HandleKeyCommand(UIEvent* aEvent) {
++  return mKeyboardSupport->HandleKeyCommand(aEvent);
++}
++
++void TextInputHandler::SetKeyCommandDelegate(
++    id<GeckoViewKeyCommandDelegate> aDelegate) {
++  mKeyboardSupport->SetKeyCommandDelegate(aDelegate);
++}
++
++void TextInputHandler::HandleModifierFlagsChanged(
++    UIKeyModifierFlags aOldFlags, UIKeyModifierFlags aNewFlags) {
++  mKeyboardSupport->HandleModifierFlagsChanged(aOldFlags, aNewFlags);
++}
++
++void TextInputHandler::ReleasePhysicalKey(uint16_t aNativeKeyCode) {
++  mKeyboardSupport->ReleasePhysicalKey(aNativeKeyCode);
++}
++
++void TextInputHandler::ReleasePhysicalKeys() {
++  mKeyboardSupport->ReleasePhysicalKeys();
++}
++
++void TextInputHandler::PostHandleKeyEvent(WidgetKeyboardEvent* aEvent) {
++  KeyEventState* currentKeyEvent = CurrentKeyEvent();
++  if (!currentKeyEvent || !aEvent ||
++      currentKeyEvent->mUniqueId != aEvent->mUniqueId) {
++    return;
++  }
++
++  if (aEvent->mMessage == eKeyDown) {
++    currentKeyEvent->mKeyDownPreventedByContent |=
++        aEvent->DefaultPreventedByContent();
++  } else if (aEvent->mMessage == eKeyPress) {
++    currentKeyEvent->mKeyPressPreventedByContent |=
++        aEvent->DefaultPreventedByContent();
++  }
++}
++
++TextInputHandler::KeyEventState* TextInputHandler::CurrentKeyEvent() {
++  return mCurrentKeyEvents.IsEmpty() ? nullptr
++                                     : mCurrentKeyEvents.LastElement().get();
++}
++
++bool TextInputHandler::ResumeScheduledInputKeyEvent(
++    const nsAString* aInsertString) {
++  if (!mScheduledInputKeyEvent || CurrentKeyEvent()) {
++    return false;
++  }
++
++  WebEvent* event = mScheduledInputKeyEvent->mEvent;
++  bool isKeyInput = false;
++  if (aInsertString) {
++    isKeyInput = IsSameInputString(event, *aInsertString);
++  } else if (event.characters.length) {
++    const unichar character = [event.characters characterAtIndex:0];
++    isKeyInput =
++        character == kBackspaceCharacter || character == kDeleteCharacter;
++  }
++  if (!isKeyInput) {
++    return false;
++  }
++
++  mCurrentKeyEvents.AppendElement(std::move(mScheduledInputKeyEvent));
++  return true;
++}
++
++bool TextInputHandler::DispatchCurrentKeyDown(bool aProcessedByIME) {
++  KeyEventState* currentKeyEvent = CurrentKeyEvent();
++  if (!currentKeyEvent || currentKeyEvent->mKeyDownDispatched) {
++    return currentKeyEvent && !currentKeyEvent->mKeyDownHandled;
++  }
++  if (Destroyed()) {
++    return false;
++  }
++
++  nsresult rv = mDispatcher->BeginNativeInputTransaction();
++  if (NS_FAILED(rv)) {
++    currentKeyEvent->mGeckoTransactionFailed = true;
++    return false;
++  }
++
++  WidgetKeyboardEvent keydownEvent(true, eKeyDown, mWidget);
++  mKeyboardSupport->InitKeyEvent(currentKeyEvent->mEvent, keydownEvent,
++                                 currentKeyEvent->mUniqueId, aProcessedByIME,
++                                 nullptr, currentKeyEvent->mForceRepeat);
++  if (currentKeyEvent->mForceRepeat) {
++    keydownEvent.mModifiers = mKeyboardSupport->CurrentModifiers();
++  }
++  nsEventStatus status = nsEventStatus_eIgnore;
++  currentKeyEvent->mKeyDownDispatched = mDispatcher->DispatchKeyboardEvent(
++      eKeyDown, keydownEvent, status, currentKeyEvent);
++  if (!currentKeyEvent->mKeyDownDispatched) {
++    currentKeyEvent->mGeckoTransactionFailed = true;
++  }
++  currentKeyEvent->mKeyDownHandled = status == nsEventStatus_eConsumeNoDefault;
++  return currentKeyEvent->mKeyDownDispatched &&
++         !currentKeyEvent->mKeyDownHandled && !Destroyed();
++}
++
++bool TextInputHandler::DispatchCurrentKeyPress() {
++  KeyEventState* currentKeyEvent = CurrentKeyEvent();
++  if (!currentKeyEvent || currentKeyEvent->mKeyPressDispatched ||
++      currentKeyEvent->mKeyDownHandled ||
++      currentKeyEvent->mInputMethodHandled ||
++      currentKeyEvent->mCompositionDispatched || Destroyed()) {
++    return false;
++  }
++
++  nsresult rv = mDispatcher->BeginNativeInputTransaction();
++  if (NS_FAILED(rv)) {
++    currentKeyEvent->mGeckoTransactionFailed = true;
++    return false;
++  }
++
++  WidgetKeyboardEvent keypressEvent(true, eKeyPress, mWidget);
++  const nsAString* insertString = currentKeyEvent->mInsertString.IsEmpty()
++                                      ? nullptr
++                                      : &currentKeyEvent->mInsertString;
++  mKeyboardSupport->InitKeyEvent(currentKeyEvent->mEvent, keypressEvent,
++                                 currentKeyEvent->mUniqueId, false,
++                                 insertString, currentKeyEvent->mForceRepeat);
++  if (currentKeyEvent->mForceRepeat) {
++    keypressEvent.mModifiers = mKeyboardSupport->CurrentModifiers();
++  }
++  nsEventStatus status = nsEventStatus_eIgnore;
++  currentKeyEvent->mKeyPressDispatched =
++      mDispatcher->MaybeDispatchKeypressEvents(keypressEvent, status,
++                                               currentKeyEvent, true);
++  currentKeyEvent->mKeyPressHandled = status == nsEventStatus_eConsumeNoDefault;
++  return currentKeyEvent->mKeyPressDispatched;
++}
++
++bool TextInputHandler::PrepareCurrentKeyForIME() {
++  KeyEventState* currentKeyEvent = CurrentKeyEvent();
++  if (!currentKeyEvent) {
++    return true;
++  }
++  bool shouldContinue = DispatchCurrentKeyDown(true);
++  if (currentKeyEvent->mGeckoTransactionFailed) {
++    return false;
++  }
++  currentKeyEvent->mInputMethodHandled = true;
++  return shouldContinue && !currentKeyEvent->mKeyPressPreventedByContent;
++}
++
++void TextInputHandler::MarkCurrentKeyEventFailed() {
++  if (KeyEventState* currentKeyEvent = CurrentKeyEvent()) {
++    currentKeyEvent->mGeckoTransactionFailed = true;
++  }
++}
++
++bool TextInputHandler::DispatchPhysicalKeyDown(WebEvent* aEvent,
++                                               bool aForceRepeat,
++                                               bool aHasCurrentNativeEvent,
++                                               Maybe<Command>& aCommand,
++                                               bool* aPreventedByContent) {
++  if (Destroyed()) {
++    return false;
++  }
++
++  RefPtr<nsWindow> widget(mWidget);
++  auto state = std::make_unique<KeyEventState>(
++      aEvent, mKeyboardSupport->NextUniqueId(), aForceRepeat);
++  KeyEventState* currentKeyEvent = state.get();
++  mCurrentKeyEvents.AppendElement(std::move(state));
++
++  const bool useInputMethod = aHasCurrentNativeEvent &&
++                              widget->GetInputContext().mIMEState.IsEditable();
++  const bool hasShiftModifier =
++      mKeyboardSupport->CurrentModifiers() & MODIFIER_SHIFT;
++  UIKeyboardImpl* keyboard = nil;
++  if (useInputMethod) {
++    Class keyboardClass = NSClassFromString(@"UIKeyboardImpl");
++    MOZ_RELEASE_ASSERT(keyboardClass);
++    keyboard = [keyboardClass sharedInstance];
++    MOZ_RELEASE_ASSERT(keyboard);
++    if (!hasShiftModifier) {
++      currentKeyEvent->mInterpretingInputMethod = true;
++      const bool inputMethodHandled =
++          [keyboard handleKeyInputMethodCommandForCurrentEvent];
++      currentKeyEvent->mInterpretingInputMethod = false;
++      currentKeyEvent->mInputMethodHandled |= inputMethodHandled;
++    }
++  }
++
++  if (!currentKeyEvent->mKeyDownDispatched && !Destroyed()) {
++    DispatchCurrentKeyDown(currentKeyEvent->mInputMethodHandled);
++  }
++
++  auto dispatchInput = [&] {
++    if (currentKeyEvent->mInputMethodHandled ||
++        currentKeyEvent->mCompositionDispatched) {
++      return;
++    }
++
++    if (currentKeyEvent->mKeyDownPreventedByContent ||
++        currentKeyEvent->mKeyPressPreventedByContent ||
++        currentKeyEvent->mGeckoTransactionFailed) {
++      return;
++    }
++
++    if (hasShiftModifier ||
++        (aEvent.modifierFlags & WebEventFlagMaskCommandKey)) {
++      return;
++    }
++
++    NSString* characters = aEvent.characters;
++    if (!characters.length) {
++      return;
++    }
++
++    switch ([characters characterAtIndex:0]) {
++      case kBackspaceCharacter:
++      case kDeleteCharacter:
++        [keyboard deleteFromInputWithFlags:aEvent.keyboardFlags];
++        currentKeyEvent->mInputScheduled = true;
++        break;
++      case kEnterCharacter:
++      case kCarriageReturnCharacter:
++      case kNewlineCharacter:
++        if (IsCharacterKeyEvent(aEvent)) {
++          [keyboard addInputString:@"\n" withFlags:0 withInputManagerHint:nil];
++          currentKeyEvent->mInputScheduled = true;
++        }
++        break;
++      default:
++        if (IsCharacterKeyEvent(aEvent)) {
++          [keyboard addInputString:characters
++                         withFlags:aEvent.keyboardFlags
++              withInputManagerHint:aEvent.inputManagerHint];
++          currentKeyEvent->mInputScheduled = true;
++        }
++        break;
++    }
++  };
++
++  auto canDispatchKeyInput = [&] {
++    if (currentKeyEvent->mInputMethodHandled ||
++        currentKeyEvent->mInputScheduled ||
++        currentKeyEvent->mCompositionDispatched) {
++      return false;
++    }
++
++    return !currentKeyEvent->mKeyDownHandled && !Destroyed();
++  };
++
++  if (aForceRepeat && aCommand && canDispatchKeyInput()) {
++    if (widget->GetInputContext().mIMEState.IsEditable()) {
++      HandleCommand(aCommand.value());
++    }
++  }
++
++  if (useInputMethod &&
++      !(aEvent.keyboardFlags & WebEventKeyboardInputModifierFlagsChanged) &&
++      canDispatchKeyInput()) {
++    const bool isCharacterEvent = IsCharacterKeyEvent(aEvent);
++    if (!isCharacterEvent) {
++      currentKeyEvent->mInputMethodHandled |=
++          [keyboard handleKeyTextCommandForCurrentEvent];
++    }
++
++    if (isCharacterEvent && !hasShiftModifier &&
++        !currentKeyEvent->mGeckoTransactionFailed && canDispatchKeyInput()) {
++      currentKeyEvent->mInputMethodHandled |=
++          [keyboard handleKeyAppCommandForCurrentEvent];
++    }
++
++    dispatchInput();
++  }
++
++  if (canDispatchKeyInput()) {
++    DispatchCurrentKeyPress();
++  }
++
++  const bool dispatched = currentKeyEvent->mKeyDownDispatched ||
++                          currentKeyEvent->mKeyPressDispatched ||
++                          currentKeyEvent->mInputMethodHandled ||
++                          currentKeyEvent->mInputScheduled ||
++                          currentKeyEvent->mCompositionDispatched;
++  const bool handled =
++      !currentKeyEvent->mGeckoTransactionFailed && !Destroyed() && dispatched;
++  if (aPreventedByContent) {
++    *aPreventedByContent = currentKeyEvent->mKeyDownPreventedByContent ||
++                           currentKeyEvent->mKeyPressPreventedByContent;
++  }
++  aCommand = currentKeyEvent->mCommand;
++  MOZ_ASSERT(mCurrentKeyEvents.LastElement().get() == currentKeyEvent);
++  UniquePtr<KeyEventState> finishedKeyEvent =
++      mCurrentKeyEvents.PopLastElement();
++  if (finishedKeyEvent->mInputScheduled) {
++    mScheduledInputKeyEvent = std::move(finishedKeyEvent);
++  }
++  return handled;
++}
++
++bool TextInputHandler::GetEditCommands(const WidgetKeyboardEvent& aEvent,
++                                       nsTArray<CommandInt>& aCommands) {
++  KeyEventState* currentKeyEvent = CurrentKeyEvent();
++  if (!currentKeyEvent || !currentKeyEvent->mCommand ||
++      currentKeyEvent->mUniqueId != aEvent.mUniqueId) {
++    return true;
++  }
++  aCommands.AppendElement(
++      static_cast<CommandInt>(currentKeyEvent->mCommand.value()));
++  return true;
++}
+ 
+ nsresult TextInputHandler::NotifyIME(TextEventDispatcher* aTextEventDispatcher,
+                                      const IMENotification& aNotification) {
++  if (Destroyed() || aTextEventDispatcher != mDispatcher) {
++    return NS_OK;
++  }
++
++  switch (aNotification.mMessage) {
++    case REQUEST_TO_COMMIT_COMPOSITION:
++      UnmarkText();
++      break;
++    case REQUEST_TO_CANCEL_COMPOSITION:
++      CancelMarkedText();
++      break;
++    case NOTIFY_IME_OF_BLUR:
++      ClearCompositionState();
++      [[fallthrough]];
++    case NOTIFY_IME_OF_FOCUS:
++      mNativeTextInputState.reset();
++      InvalidateTextInputState(true);
++      [static_cast<ChildView*>(mWidget->GetNativeData(NS_NATIVE_WIDGET))
++          clearTextAnnotations];
++      [[fallthrough]];
++    case NOTIFY_IME_OF_TEXT_CHANGE:
++    case NOTIFY_IME_OF_SELECTION_CHANGE:
++    case NOTIFY_IME_OF_POSITION_CHANGE: {
++      if (aNotification.mMessage == NOTIFY_IME_OF_POSITION_CHANGE) {
++        InvalidateTextInputGeometry();
++      } else if (aNotification.mMessage == NOTIFY_IME_OF_TEXT_CHANGE ||
++                 aNotification.mMessage == NOTIFY_IME_OF_SELECTION_CHANGE) {
++        InvalidateTextInputState();
++      }
++      ChildView* view =
++          static_cast<ChildView*>(mWidget->GetNativeData(NS_NATIVE_WIDGET));
++      if (view) {
++        [view selectionGeometryChanged];
++      }
++      break;
++    }
++    default:
++      break;
++  }
++
+   return NS_OK;
+ }
+ 
+ IMENotificationRequests TextInputHandler::GetIMENotificationRequests() {
+-  return IMENotificationRequests{};
++  return IMENotificationRequests{IMENotificationRequest::TextChange,
++                                 IMENotificationRequest::PositionChange};
+ }
+ 
+ void TextInputHandler::OnRemovedFrom(
+@@ -43,7 +570,38 @@
+ void TextInputHandler::WillDispatchKeyboardEvent(
+     TextEventDispatcher* aTextEventDispatcher,
+     WidgetKeyboardEvent& aKeyboardEvent, uint32_t aIndexOfKeypress,
+-    void* aData) {}
++    void* aData) {
++  KeyEventState* keyEventState = static_cast<KeyEventState*>(aData);
++  if (!keyEventState || !keyEventState->mEvent ||
++      !(aKeyboardEvent.IsControl() || aKeyboardEvent.IsAlt() ||
++        aKeyboardEvent.IsMeta())) {
++    return;
++  }
++
++  nsString characters;
++  CopyNSStringToXPCOMString(
++      keyEventState->mEvent.charactersIgnoringModifiers ?: @"", characters);
++  if (aIndexOfKeypress >= characters.Length()) {
++    return;
++  }
++  char16_t character = characters[aIndexOfKeypress];
++  if (character < 0x20 || character == 0x7F) {
++    return;
++  }
++  aKeyboardEvent.mAlternativeCharCodes.AppendElement(
++      AlternativeCharCode(character, character));
++}
++
++bool TextInputHandler::HasMarkedText() const {
++  return mMarkedRange.location != NSNotFound;
++}
++
++void TextInputHandler::ClearCompositionState() {
++  mMarkedRange = NSMakeRange(NSNotFound, 0);
++  mSelectedRangeOverride.reset();
++  mMarkedText.Truncate();
++  mMarkedTextStyles = nullptr;
++}
+ 
+ bool TextInputHandler::InsertText(NSString* aText) {
+   nsString str;
+@@ -57,6 +615,60 @@
+     return false;
+   }
+ 
++  const bool resumedKeyEvent = ResumeScheduledInputKeyEvent(&str);
++  auto finishResumedKeyEvent = MakeScopeExit([&] {
++    if (resumedKeyEvent) {
++      mCurrentKeyEvents.RemoveLastElement();
++    }
++  });
++
++  KeyEventState* currentKeyEvent = CurrentKeyEvent();
++  if (currentKeyEvent) {
++    currentKeyEvent->mInsertString = str;
++    if (!HasMarkedText() && currentKeyEvent->mKeyPressDispatched &&
++        !currentKeyEvent->mKeyPressPreventedByContent &&
++        IsSameInputString(currentKeyEvent->mEvent, str)) {
++      currentKeyEvent->mInputMethodHandled = true;
++      return !currentKeyEvent->mGeckoTransactionFailed && !Destroyed();
++    }
++    if (!HasMarkedText() && str.Length() == 1 &&
++        !currentKeyEvent->mInputMethodHandled &&
++        !currentKeyEvent->mInterpretingInputMethod &&
++        IsSameInputString(currentKeyEvent->mEvent, str)) {
++      if (!DispatchCurrentKeyDown(false)) {
++        currentKeyEvent->mInputMethodHandled = true;
++        return false;
++      }
++      bool keyPressDispatched = DispatchCurrentKeyPress();
++      currentKeyEvent->mInputMethodHandled = true;
++      const bool textInserted =
++          keyPressDispatched && !currentKeyEvent->mKeyPressPreventedByContent &&
++          !currentKeyEvent->mGeckoTransactionFailed && !Destroyed();
++      return textInserted;
++    }
++
++    if (!PrepareCurrentKeyForIME()) {
++      return false;
++    }
++  }
++
++  if (HasMarkedText()) {
++    nsEventStatus status = nsEventStatus_eIgnore;
++    nsresult rv = mDispatcher->BeginNativeInputTransaction();
++    if (NS_FAILED(rv)) {
++      MarkCurrentKeyEventFailed();
++      return false;
++    }
++    rv = mDispatcher->CommitComposition(status, &str, nullptr);
++    if (NS_FAILED(rv)) {
++      MarkCurrentKeyEventFailed();
++    } else if (currentKeyEvent) {
++      currentKeyEvent->mCompositionDispatched = true;
++    }
++    ClearCompositionState();
++    return NS_SUCCEEDED(rv) && !Destroyed();
++  }
++
+   if (str.Length() == 1) {
+     char16_t charCode = str[0];
+     if (charCode == 0x0a) {
+@@ -71,24 +683,154 @@
+     }
+   }
+ 
++  if (str.IsEmpty()) {
++    return true;
++  }
++  WidgetContentCommandEvent event(true, eContentCommandInsertText, mWidget);
++  event.mString = Some(str);
++  mWidget->DispatchWindowEvent(event);
++  if (!event.mSucceeded) {
++    MarkCurrentKeyEventFailed();
++  }
++  return event.mSucceeded && !Destroyed();
++}
++
++bool TextInputHandler::SetMarkedText(NSString* aText,
++                                     const NSRange& aSelectedRange,
++                                     TextRangeArray* aStyles) {
++  if (Destroyed()) {
++    return false;
++  }
++
++  KeyEventState* currentKeyEvent = CurrentKeyEvent();
++  if (currentKeyEvent) {
++    if (!PrepareCurrentKeyForIME()) {
++      return true;
++    }
++  }
++
++  nsString text;
++  CopyNSStringToXPCOMString(aText ?: @"", text);
++  const NSRange selectedRange =
++      ClampCompositionSelectionRange(aSelectedRange, text.Length());
++  mMarkedText = text;
++  mMarkedTextStyles = aStyles;
++
+   nsEventStatus status = nsEventStatus_eIgnore;
+-  RefPtr<nsWindow> widget(mWidget);
+-  if (!DispatchKeyDownEvent(NS_VK_PROCESSKEY, KEY_NAME_INDEX_Process, 0,
+-                            status)) {
++  nsresult rv = mDispatcher->BeginNativeInputTransaction();
++  if (NS_FAILED(rv)) {
++    MarkCurrentKeyEventFailed();
+     return false;
+   }
+-  if (Destroyed()) {
++
++  if (!HasMarkedText()) {
++    NSRange selection = NSMakeRange(NSNotFound, 0);
++    if (!SelectedRange(selection) || selection.location == NSNotFound) {
++      MarkCurrentKeyEventFailed();
++      return false;
++    }
++
++    mMarkedRange = NSMakeRange(selection.location, 0);
++    mSelectedRangeOverride = Some(selection);
++    rv = mDispatcher->StartComposition(status, nullptr);
++    if (NS_FAILED(rv) || Destroyed()) {
++      if (NS_FAILED(rv)) {
++        MarkCurrentKeyEventFailed();
++      }
++      ClearCompositionState();
++      return false;
++    }
++  }
++
++  mMarkedRange.length = text.Length();
++  mSelectedRangeOverride = Some(NSMakeRange(
++      mMarkedRange.location + selectedRange.location, selectedRange.length));
++
++  if (text.IsEmpty()) {
++    rv = mDispatcher->CommitComposition(status, &text, nullptr);
++    if (NS_FAILED(rv)) {
++      MarkCurrentKeyEventFailed();
++    } else if (currentKeyEvent) {
++      currentKeyEvent->mCompositionDispatched = true;
++    }
++    ClearCompositionState();
++    return NS_SUCCEEDED(rv) && !Destroyed();
++  }
++
++  RefPtr<TextRangeArray> ranges = CreateTextRangeArrayForMarkedText(
++      text.Length(), selectedRange, mMarkedTextStyles);
++  rv = mDispatcher->SetPendingComposition(text, ranges);
++  if (NS_FAILED(rv)) {
++    MarkCurrentKeyEventFailed();
+     return false;
+   }
+ 
+-  mDispatcher->CommitComposition(status, &str, nullptr);
+-  if (widget->Destroyed()) {
++  rv = mDispatcher->FlushPendingComposition(status, nullptr);
++  if (NS_FAILED(rv)) {
++    MarkCurrentKeyEventFailed();
++  } else if (currentKeyEvent) {
++    currentKeyEvent->mCompositionDispatched = true;
++  }
++  return NS_SUCCEEDED(rv) && !Destroyed();
++}
++
++bool TextInputHandler::UnmarkText(bool aPreserveSelection) {
++  if (Destroyed() || !HasMarkedText()) {
+     return false;
+   }
+ 
+-  DispatchKeyUpEvent(NS_VK_PROCESSKEY, KEY_NAME_INDEX_Process, 0, status);
++  KeyEventState* currentKeyEvent = CurrentKeyEvent();
++  if (currentKeyEvent) {
++    if (!PrepareCurrentKeyForIME()) {
++      return true;
++    }
++  }
+ 
+-  return true;
++  nsEventStatus status = nsEventStatus_eIgnore;
++  nsresult rv = mDispatcher->BeginNativeInputTransaction();
++  if (NS_FAILED(rv)) {
++    MarkCurrentKeyEventFailed();
++    return false;
++  }
++
++  Maybe<NSRange> selection = mSelectedRangeOverride;
++  rv = mDispatcher->CommitComposition(status, nullptr, nullptr);
++  if (NS_FAILED(rv)) {
++    MarkCurrentKeyEventFailed();
++  } else if (currentKeyEvent) {
++    currentKeyEvent->mCompositionDispatched = true;
++  }
++
++  ClearCompositionState();
++  if (NS_FAILED(rv) || Destroyed()) {
++    return false;
++  }
++
++  if (aPreserveSelection && selection) {
++    WidgetSelectionEvent event(true, eSetSelection, mWidget);
++    event.mOffset = selection->location;
++    event.mLength = selection->length;
++    event.mExpandToClusterBoundary = ExpandToClusterBoundary::No;
++    mWidget->DispatchWindowEvent(event);
++  }
++  return !Destroyed();
++}
++
++bool TextInputHandler::CancelMarkedText() {
++  if (Destroyed() || !HasMarkedText()) {
++    return false;
++  }
++
++  nsString empty;
++  nsEventStatus status = nsEventStatus_eIgnore;
++  nsresult rv = mDispatcher->BeginNativeInputTransaction();
++  if (NS_FAILED(rv)) {
++    return false;
++  }
++
++  rv = mDispatcher->CommitComposition(status, &empty, nullptr);
++  ClearCompositionState();
++  return NS_SUCCEEDED(rv) && !Destroyed();
+ }
+ 
+ bool TextInputHandler::HandleCommand(Command aCommand) {
+@@ -100,32 +842,65 @@
+     return false;
+   }
+ 
+-  if (aCommand != Command::DeleteCharBackward) {
+-    return false;
+-  }
+-
+-  nsEventStatus status = nsEventStatus_eIgnore;
+-  if (!DispatchKeyDownEvent(NS_VK_BACK, KEY_NAME_INDEX_Backspace, 0, status)) {
++  if (KeyEventState* currentKeyEvent = CurrentKeyEvent()) {
++    currentKeyEvent->mCommand = Some(aCommand);
++    if (DispatchCurrentKeyDown(false)) {
++      DispatchCurrentKeyPress();
++    }
++    currentKeyEvent->mInputMethodHandled = true;
+     return true;
+   }
+-  if (Destroyed() || status == nsEventStatus_eConsumeNoDefault) {
+-    return true;
++
++  NativeTextInputRequest request;
++  switch (aCommand) {
++    case Command::FormatBold:
++      request.mQuery = NativeTextInputQuery::ToggleBold;
++      break;
++    case Command::FormatItalic:
++      request.mQuery = NativeTextInputQuery::ToggleItalic;
++      break;
++    case Command::FormatUnderline:
++      request.mQuery = NativeTextInputQuery::ToggleUnderline;
++      break;
++    case Command::DeleteCharBackward: {
++      NSRange selection;
++      if (SelectedRange(selection) && selection.length) {
++        WidgetContentCommandEvent event(true, eContentCommandDelete, mWidget);
++        mWidget->DispatchWindowEvent(event);
++        return event.mSucceeded && !Destroyed();
++      }
++      return EmulateKeyboardEvent(NS_VK_BACK, KEY_NAME_INDEX_Backspace, 0);
++    }
++    default:
++      return false;
+   }
+ 
+-  // TODO: Focus check
++  NativeTextInputReply reply;
++  return QueryNativeTextInput(request, reply);
++}
+ 
+-  if (!DispatchKeyPressEvent(NS_VK_BACK, KEY_NAME_INDEX_Backspace, 0, status)) {
+-    return true;
++bool TextInputHandler::HandlePhysicalDeleteBackward() {
++  const bool resumedKeyEvent = ResumeScheduledInputKeyEvent(nullptr);
++  auto finishResumedKeyEvent = MakeScopeExit([&] {
++    if (resumedKeyEvent) {
++      mCurrentKeyEvents.RemoveLastElement();
++    }
++  });
++
++  KeyEventState* currentKeyEvent = CurrentKeyEvent();
++  if (!currentKeyEvent) {
++    return false;
+   }
+-  if (Destroyed() || status == nsEventStatus_eConsumeNoDefault) {
++  if (!HasMarkedText()) {
++    HandleCommand(Command::DeleteCharBackward);
++    SynchronizeTextInputState();
+     return true;
+   }
+ 
+-  // TODO: Focus check
+-
+-  DispatchKeyUpEvent(NS_VK_BACK, KEY_NAME_INDEX_Backspace, 0, status);
+-
+-  return true;
++  if (!PrepareCurrentKeyForIME()) {
++    return true;
++  }
++  return false;
+ }
+ 
+ static uint32_t ComputeKeyModifiers(uint32_t aCharCode) {
+@@ -136,7 +911,8 @@ static uint32_t ComputeKeyModifiers(uint32_t aCharCode) {
+ }
+ 
+ static void InitKeyEvent(WidgetKeyboardEvent& aEvent, uint32_t aKeyCode,
+-                         KeyNameIndex aKeyNameIndex, char16_t aCharCode) {
++                         KeyNameIndex aKeyNameIndex, char16_t aCharCode,
++                         Modifiers aModifiers) {
+   aEvent.mKeyCode = aKeyCode;
+   aEvent.mIsRepeat = false;
+   aEvent.mKeyNameIndex = aKeyNameIndex;
+@@ -146,7 +922,7 @@ static void InitKeyEvent(WidgetKeyboardEvent& aEvent, uint32_t aKeyCode,
+   if (aEvent.mKeyNameIndex == KEY_NAME_INDEX_USE_STRING) {
+     aEvent.mKeyValue = aCharCode;
+   }
+-  aEvent.mModifiers = ComputeKeyModifiers(aCharCode);
++  aEvent.mModifiers = aModifiers;
+   aEvent.mLocation = eKeyLocationStandard;
+   aEvent.mTimeStamp = TimeStamp::Now();
+ }
+@@ -154,12 +930,13 @@ static void InitKeyEvent(WidgetKeyboardEvent& aEvent, uint32_t aKeyCode,
+ bool TextInputHandler::DispatchKeyDownEvent(uint32_t aKeyCode,
+                                             KeyNameIndex aKeyNameIndex,
+                                             char16_t aCharCode,
++                                            Modifiers aModifiers,
+                                             nsEventStatus& aStatus) {
+   MOZ_ASSERT(aKeyCode);
+   MOZ_ASSERT(mWidget);
+ 
+   WidgetKeyboardEvent keydownEvent(true, eKeyDown, mWidget);
+-  InitKeyEvent(keydownEvent, aKeyCode, aKeyNameIndex, aCharCode);
++  InitKeyEvent(keydownEvent, aKeyCode, aKeyNameIndex, aCharCode, aModifiers);
+   nsresult rv = mDispatcher->BeginNativeInputTransaction();
+   if (NS_FAILED(rv)) {
+     NS_WARNING("BeginNativeInputTransaction is failed");
+@@ -171,12 +948,13 @@ static void InitKeyEvent(WidgetKeyboardEvent& aEvent, uint32_t aKeyCode,
+ bool TextInputHandler::DispatchKeyUpEvent(uint32_t aKeyCode,
+                                           KeyNameIndex aKeyNameIndex,
+                                           char16_t aCharCode,
++                                          Modifiers aModifiers,
+                                           nsEventStatus& aStatus) {
+   MOZ_ASSERT(aKeyCode);
+   MOZ_ASSERT(mWidget);
+ 
+   WidgetKeyboardEvent keyupEvent(true, eKeyUp, mWidget);
+-  InitKeyEvent(keyupEvent, aKeyCode, aKeyNameIndex, aCharCode);
++  InitKeyEvent(keyupEvent, aKeyCode, aKeyNameIndex, aCharCode, aModifiers);
+   nsresult rv = mDispatcher->BeginNativeInputTransaction();
+   if (NS_FAILED(rv)) {
+     NS_WARNING("BeginNativeInputTransaction is failed");
+@@ -188,12 +966,13 @@ static void InitKeyEvent(WidgetKeyboardEvent& aEvent, uint32_t aKeyCode,
+ bool TextInputHandler::DispatchKeyPressEvent(uint32_t aKeyCode,
+                                              KeyNameIndex aKeyNameIndex,
+                                              char16_t aCharCode,
++                                             Modifiers aModifiers,
+                                              nsEventStatus& aStatus) {
+   MOZ_ASSERT(aKeyCode);
+   MOZ_ASSERT(mWidget);
+ 
+   WidgetKeyboardEvent keypressEvent(true, eKeyPress, mWidget);
+-  InitKeyEvent(keypressEvent, aKeyCode, aKeyNameIndex, aCharCode);
++  InitKeyEvent(keypressEvent, aKeyCode, aKeyNameIndex, aCharCode, aModifiers);
+   nsresult rv = mDispatcher->BeginNativeInputTransaction();
+   if (NS_FAILED(rv)) {
+     NS_WARNING("BeginNativeInputTransaction is failed");
+@@ -205,34 +984,58 @@ static void InitKeyEvent(WidgetKeyboardEvent& aEvent, uint32_t aKeyCode,
+ bool TextInputHandler::EmulateKeyboardEvent(uint32_t aKeyCode,
+                                             KeyNameIndex aKeyNameIndex,
+                                             char16_t aCharCode) {
+-  MOZ_ASSERT(aCharCode);
++  MOZ_ASSERT(aKeyCode);
+ 
+   MOZ_LOG(gIMELog, LogLevel::Info,
+           ("%p TextInputHandler::EmulateKeyboardEvent(aKeyCode=%x, "
+            "aKeyNameIndex=%x, aCharCode=%x)",
+            this, aKeyCode, aKeyNameIndex, aCharCode));
+ 
++  Modifiers modifiers =
++      mKeyboardSupport->CurrentModifiers() | ComputeKeyModifiers(aCharCode);
++  if (aKeyNameIndex == KEY_NAME_INDEX_Enter) {
++    Class keyboardClass = NSClassFromString(@"UIKeyboardImpl");
++    MOZ_RELEASE_ASSERT(keyboardClass);
++    UIKeyboardImpl* keyboard = [keyboardClass sharedInstance];
++
++    const bool manuallyShifted = [keyboard isShifted] &&
++                                 ![keyboard isAutoShifted] &&
++                                 ![keyboard isShiftLocked];
++    if (manuallyShifted) {
++      modifiers |= MODIFIER_SHIFT;
++    }
++  }
++
+   nsEventStatus status = nsEventStatus_eIgnore;
+-  if (!DispatchKeyDownEvent(aKeyCode, aKeyNameIndex, aCharCode, status)) {
+-    return true;
++  if (!DispatchKeyDownEvent(aKeyCode, aKeyNameIndex, aCharCode, modifiers,
++                            status)) {
++    return false;
+   }
+-  if (Destroyed() || status == nsEventStatus_eConsumeNoDefault) {
+-    return true;
++  if (Destroyed()) {
++    return false;
+   }
+   // TODO: Focus check
+ 
+-  if (!DispatchKeyPressEvent(aKeyCode, aKeyNameIndex, aCharCode, status)) {
+-    return true;
++  bool succeeded = true;
++  if (status != nsEventStatus_eConsumeNoDefault) {
++    succeeded = DispatchKeyPressEvent(aKeyCode, aKeyNameIndex, aCharCode,
++                                      modifiers, status);
+   }
+-  if (Destroyed() || status == nsEventStatus_eConsumeNoDefault) {
+-    return true;
++  if (Destroyed()) {
++    return false;
+   }
+   // TODO: Focus check
+ 
+-  DispatchKeyUpEvent(aKeyCode, aKeyNameIndex, aCharCode, status);
+-  return true;
++  status = nsEventStatus_eIgnore;
++  return DispatchKeyUpEvent(aKeyCode, aKeyNameIndex, aCharCode, modifiers,
++                            status) &&
++         succeeded && !Destroyed();
+ }
+ 
+-void TextInputHandler::OnDestroyed() { mWidget = nullptr; }
++void TextInputHandler::OnDestroyed() {
++  ReleasePhysicalKeys();
++  ClearCompositionState();
++  mWidget = nullptr;
++}
+ 
+ }  // namespace mozilla::widget

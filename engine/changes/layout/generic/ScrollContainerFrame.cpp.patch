@@ -1,0 +1,24 @@
+diff --git a/layout/generic/ScrollContainerFrame.cpp b/layout/generic/ScrollContainerFrame.cpp
+index 1b0e3736337b..fa0a299fcaaa 100644
+--- a/layout/generic/ScrollContainerFrame.cpp
++++ b/layout/generic/ScrollContainerFrame.cpp
+@@ -3382,6 +3382,9 @@ void ScrollContainerFrame::ScrollToImpl(
+   }
+ 
+   if (nsCOMPtr<nsIDocShell> docShell = presContext->GetDocShell()) {
++#ifdef MOZ_WIDGET_UIKIT
++    NotifyNativeTextInputPositionChanged(*presContext->Document());
++#endif
+     docShell->NotifyScrollObservers();
+   }
+ }
+@@ -6286,7 +6289,8 @@ class MOZ_RAII ScrollContainerFrame::AutoMinimumScaleSizeChangeDetector final {
+ nsSize ScrollContainerFrame::TrueOuterSize(
+     nsDisplayListBuilder* aBuilder) const {
+   if (!PresShell()->UsesMobileViewportSizing()) {
+-    return GetSize();
++    return nsLayoutUtils::ExpandHeightForDynamicToolbar(PresContext(),
++                                                        GetSize());
+   }
+ 
+   RefPtr<MobileViewportManager> manager =

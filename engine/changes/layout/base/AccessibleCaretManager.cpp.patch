@@ -1,0 +1,56 @@
+diff --git a/layout/base/AccessibleCaretManager.cpp b/layout/base/AccessibleCaretManager.cpp
+index 1b4d7ec83861..740d4c3810d3 100644
+--- a/layout/base/AccessibleCaretManager.cpp
++++ b/layout/base/AccessibleCaretManager.cpp
+@@ -259,6 +259,9 @@ void AccessibleCaretManager::UpdateCaretsForCursorMode(
+     const UpdateCaretsHintSet& aHints) {
+   AC_LOG("%s, selection: %p", __FUNCTION__, GetSelection());
+ 
++  mCarets.GetFirst()->SetVisuallyHiddenForNativeSelection(false);
++  mCarets.GetSecond()->SetVisuallyHiddenForNativeSelection(false);
++
+   int32_t offset = 0;
+   nsIFrame* frame = nullptr;
+   if (!IsCaretDisplayableInCursorMode(&frame, &offset)) {
+@@ -266,6 +269,8 @@ void AccessibleCaretManager::UpdateCaretsForCursorMode(
+     return;
+   }
+ 
++  mCarets.GetFirst()->SetVisuallyHiddenForNativeSelection(true);
++
+   auto result = PositionChangedResult::NotChanged;
+   {
+     // Mutating the caret elements may run scripts that destroy the PresShell
+@@ -360,6 +365,14 @@ void AccessibleCaretManager::UpdateCaretsForSelectionMode(
+     return;
+   }
+ 
++  const bool hideForNativeSelection =
++      GetEditingHostForFrame(startFrameAndOffset.mFrame) ||
++      GetEditingHostForFrame(endFrameAndOffset.mFrame);
++  mCarets.GetFirst()->SetVisuallyHiddenForNativeSelection(
++      hideForNativeSelection);
++  mCarets.GetSecond()->SetVisuallyHiddenForNativeSelection(
++      hideForNativeSelection);
++
+   auto UpdateSingleCaret = [aHints](AccessibleCaret* aCaret, nsIFrame* aFrame,
+                                     int32_t aOffset) -> PositionChangedResult {
+     PositionChangedResult result = aCaret->SetPosition(aFrame, aOffset);
+@@ -437,15 +450,8 @@ void AccessibleCaretManager::UpdateCaretsForSelectionMode(
+   if (!aHints.contains(UpdateCaretsHint::RespectOldAppearance)) {
+     nsAutoScriptBlocker scriptBlocker;
+ 
+-    // Only check for tilt carets when the caller doesn't ask us to preserve
+-    // old appearance. Otherwise we might override the appearance set by the
+-    // caller.
+-    if (StaticPrefs::layout_accessiblecaret_always_tilt()) {
+-      UpdateCaretsForAlwaysTilt(startFrameAndOffset.mFrame,
+-                                endFrameAndOffset.mFrame);
+-    } else {
+-      UpdateCaretsForOverlappingTilt();
+-    }
++    UpdateCaretsForAlwaysTilt(startFrameAndOffset.mFrame,
++                              endFrameAndOffset.mFrame);
+   }
+ 
+   if (!aHints.contains(UpdateCaretsHint::DispatchNoEvent) && !mActiveCaret) {

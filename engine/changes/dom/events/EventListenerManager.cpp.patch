@@ -1,0 +1,62 @@
+diff --git a/dom/events/EventListenerManager.cpp b/dom/events/EventListenerManager.cpp
+index 30c500372aa5..15810535a6a2 100644
+--- a/dom/events/EventListenerManager.cpp
++++ b/dom/events/EventListenerManager.cpp
+@@ -711,8 +711,13 @@ void EventListenerManager::EnableDevice(nsAtom* aTypeAtom) {
+   }
+ 
+   if (aTypeAtom == nsGkAtoms::ondeviceorientation) {
+-#ifdef MOZ_WIDGET_ANDROID
++#if defined(MOZ_WIDGET_ANDROID)
++    // Falls back to SENSOR_ROTATION_VECTOR and SENSOR_ORIENTATION if
++    // unavailable on device.
+     window->EnableDeviceSensor(SENSOR_GAME_ROTATION_VECTOR);
++    window->EnableDeviceSensor(SENSOR_ROTATION_VECTOR);
++#elif defined(MOZ_WIDGET_UIKIT)
++    window->EnableDeviceSensor(SENSOR_ROTATION_VECTOR);
+ #else
+     window->EnableDeviceSensor(SENSOR_ORIENTATION);
+ #endif
+@@ -720,9 +725,11 @@ void EventListenerManager::EnableDevice(nsAtom* aTypeAtom) {
+   }
+ 
+   if (aTypeAtom == nsGkAtoms::ondeviceorientationabsolute) {
+-#ifdef MOZ_WIDGET_ANDROID
++#if defined(MOZ_WIDGET_ANDROID)
+     // Falls back to SENSOR_ORIENTATION if unavailable on device.
+     window->EnableDeviceSensor(SENSOR_ROTATION_VECTOR);
++#elif defined(MOZ_WIDGET_UIKIT)
++    window->EnableDeviceSensor(SENSOR_ROTATION_VECTOR);
+ #else
+     window->EnableDeviceSensor(SENSOR_ORIENTATION);
+ #endif
+@@ -763,19 +770,25 @@ void EventListenerManager::DisableDevice(nsAtom* aTypeAtom) {
+   }
+ 
+   if (aTypeAtom == nsGkAtoms::ondeviceorientation) {
+-#ifdef MOZ_WIDGET_ANDROID
++#if defined(MOZ_WIDGET_ANDROID)
+     // Disable all potential fallback sensors.
+     window->DisableDeviceSensor(SENSOR_GAME_ROTATION_VECTOR);
+-#endif
++    window->DisableDeviceSensor(SENSOR_ROTATION_VECTOR);
+     window->DisableDeviceSensor(SENSOR_ORIENTATION);
++#elif defined(MOZ_WIDGET_UIKIT)
++    window->DisableDeviceSensor(SENSOR_ROTATION_VECTOR);
++#else
++    window->DisableDeviceSensor(SENSOR_ORIENTATION);
++#endif
+     return;
+   }
+ 
+   if (aTypeAtom == nsGkAtoms::ondeviceorientationabsolute) {
+-#ifdef MOZ_WIDGET_ANDROID
++#if defined(MOZ_WIDGET_ANDROID) || defined(MOZ_WIDGET_UIKIT)
+     window->DisableDeviceSensor(SENSOR_ROTATION_VECTOR);
+-#endif
++#else
+     window->DisableDeviceSensor(SENSOR_ORIENTATION);
++#endif
+     return;
+   }
+ 

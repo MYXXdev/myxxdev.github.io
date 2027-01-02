@@ -1,0 +1,13 @@
+diff --git a/layout/generic/nsFrameSelection.cpp b/layout/generic/nsFrameSelection.cpp
+index 309c2f4bbd45..0768bc2325a7 100644
+--- a/layout/generic/nsFrameSelection.cpp
++++ b/layout/generic/nsFrameSelection.cpp
+@@ -2208,7 +2208,7 @@ nsFrameSelection::CreateRangeExtendedToSomewhere(
+   MOZ_ASSERT(aExtendDirection == eDirNext || aExtendDirection == eDirPrevious);
+   MOZ_ASSERT(aAmount == eSelectCharacter || aAmount == eSelectCluster ||
+              aAmount == eSelectWord || aAmount == eSelectBeginLine ||
+-             aAmount == eSelectEndLine);
++             aAmount == eSelectEndLine || aAmount == eSelectParagraph);
+   MOZ_ASSERT(aMovementStyle == eLogical || aMovementStyle == eVisual ||
+              aMovementStyle == eUsePrefStyle);
+ 

@@ -1,0 +1,40 @@
+diff --git a/toolkit/components/extensions/Extension.sys.mjs b/toolkit/components/extensions/Extension.sys.mjs
+index 971576aee47f..7dae54d22cc2 100644
+--- a/toolkit/components/extensions/Extension.sys.mjs
++++ b/toolkit/components/extensions/Extension.sys.mjs
+@@ -201,12 +201,23 @@ const PRIVILEGED_PERMS_ANDROID_ONLY = new Set([
+   "nativeMessaging",
+ ]);
+ 
+-if (AppConstants.platform == "android") {
++const PRIVILEGED_PERMS_DESKTOP_ONLY = new Set(["normandyAddonStudy"]);
++
++if (lazy.AddonSettings.IS_EMBEDDED) {
+   for (const perm of PRIVILEGED_PERMS_ANDROID_ONLY) {
+     PRIVILEGED_PERMS.add(perm);
+   }
+ }
+ 
++if (
++  AppConstants.MOZ_APP_NAME != "firefox" ||
++  lazy.AddonSettings.IS_EMBEDDED
++) {
++  for (const perm of PRIVILEGED_PERMS_DESKTOP_ONLY) {
++    PRIVILEGED_PERMS.delete(perm);
++  }
++}
++
+ // Permissions that are not available in manifest version 2.
+ const PERMS_NOT_IN_MV2 = new Set([
+   // MV2 had a userScripts API, tied to "user_scripts" manifest key. In MV3 the
+@@ -700,8 +711,8 @@ export var ExtensionProcessCrashObserver = {
+   // foreground for the first time then onPause/onResumed LifecycleListener
+   // are called, the application-foreground/-background topics will be
+   // notified to Gecko and this flag will be updated accordingly.
+-  _appInForeground: AppConstants.platform !== "android",
+-  _isAndroid: AppConstants.platform === "android",
++  _appInForeground: !lazy.AddonSettings.IS_EMBEDDED,
++  _isAndroid: lazy.AddonSettings.IS_EMBEDDED,
+   _processSpawningDisabled: false,
+ 
+   // Technically there is at most one child extension process,

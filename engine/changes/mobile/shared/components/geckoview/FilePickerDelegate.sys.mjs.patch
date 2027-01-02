@@ -1,0 +1,37 @@
+diff --git a/mobile/shared/components/geckoview/FilePickerDelegate.sys.mjs b/mobile/shared/components/geckoview/FilePickerDelegate.sys.mjs
+index c5604f0f7483..70d13f57e5c5 100644
+--- a/mobile/shared/components/geckoview/FilePickerDelegate.sys.mjs
++++ b/mobile/shared/components/geckoview/FilePickerDelegate.sys.mjs
+@@ -55,6 +55,10 @@ export class FilePickerDelegate {
+   }
+ 
+   open(aFilePickerShownCallback) {
++    void this._open(aFilePickerShownCallback);
++  }
++
++  async _open(aFilePickerShownCallback) {
+     if (!this._browsingContext.canOpenModalPicker) {
+       // File pickers are not allowed to open, so we respond to the callback
+       // with returnCancel.
+@@ -64,6 +68,12 @@ export class FilePickerDelegate {
+ 
+     this._msg.mimeTypes = this._mimeTypes;
+     this._msg.capture = this._capture;
++    const actor = this._browsingContext.currentWindowGlobal?.getActor("GeckoViewPrompter");
++
++    // Get the file input rect
++    const fallbackRect = { left: 0, top: 0, width: 0, height: 0 };
++    const rect = actor ? await actor.sendQuery("GetFileInputRect").catch(() => null) : null;
++    this._msg.rect = rect ?? fallbackRect;
+     this._prompt.asyncShowPrompt(this._msg, result => {
+       // OK: result
+       // Cancel: !result
+@@ -281,7 +291,7 @@ export class FilePickerDelegate {
+   *_getDOMFilesInWebKitDirectory() {
+     if (
+       this._mode != Ci.nsIFilePicker.modeGetFolder ||
+-      AppConstants.platform != "android"
++      !["android", "ios"].includes(AppConstants.platform)
+     ) {
+       throw Components.Exception("", Cr.NS_ERROR_NOT_AVAILABLE);
+     }

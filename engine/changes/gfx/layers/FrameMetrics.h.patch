@@ -1,0 +1,151 @@
+diff --git a/gfx/layers/FrameMetrics.h b/gfx/layers/FrameMetrics.h
+index e141d9b9e7f8..b52866c2007f 100644
+--- a/gfx/layers/FrameMetrics.h
++++ b/gfx/layers/FrameMetrics.h
+@@ -115,6 +115,9 @@ struct FrameMetrics {
+                aOther.mCompositionBoundsWidthIgnoringScrollbars &&
+            mDisplayPort.IsEqualEdges(aOther.mDisplayPort) &&
+            mScrollableRect.IsEqualEdges(aOther.mScrollableRect) &&
++           mContentTopInset == aOther.mContentTopInset &&
++           mContentBottomInset == aOther.mContentBottomInset &&
++           mObscuredTopInset == aOther.mObscuredTopInset &&
+            mCumulativeResolution == aOther.mCumulativeResolution &&
+            mDevPixelsPerCSSPixel == aOther.mDevPixelsPerCSSPixel &&
+            mScrollOffset == aOther.mScrollOffset &&
+@@ -179,7 +182,7 @@ struct FrameMetrics {
+   // down. i.e. we know that scrollableRect can go back as far as zero.
+   // but we don't know how much further ahead it can go.
+   CSSRect GetExpandedScrollableRect() const {
+-    CSSRect scrollableRect = mScrollableRect;
++    CSSRect scrollableRect = GetScrollableRectWithContentInsets(mZoom);
+     CSSSize compSize = CalculateCompositedSizeInCssPixels();
+     if (scrollableRect.Width() < compSize.width) {
+       scrollableRect.SetRectX(
+@@ -190,8 +193,9 @@ struct FrameMetrics {
+ 
+     if (scrollableRect.Height() < compSize.height) {
+       scrollableRect.SetRectY(
+-          std::max(0.f, scrollableRect.Y() -
+-                            (compSize.height - scrollableRect.Height())),
++          std::max(
++              std::min(0.f, scrollableRect.Y()),
++              scrollableRect.Y() - (compSize.height - scrollableRect.Height())),
+           compSize.height);
+     }
+ 
+@@ -229,7 +233,8 @@ struct FrameMetrics {
+   }
+ 
+   CSSRect CalculateScrollRange() const {
+-    return CalculateScrollRange(mScrollableRect, mCompositionBounds, mZoom);
++    return CalculateScrollRange(GetScrollableRectWithContentInsets(mZoom),
++                                mCompositionBounds, mZoom);
+   }
+ 
+   void ScrollBy(const CSSPoint& aPoint) {
+@@ -411,6 +416,76 @@ struct FrameMetrics {
+     mScrollableRect = aScrollableRect;
+   }
+ 
++  ParentLayerCoord GetContentTopInset() const { return mContentTopInset; }
++
++  void SetContentTopInset(ParentLayerCoord aInset) {
++    mContentTopInset = aInset;
++  }
++
++  ParentLayerCoord GetContentBottomInset() const { return mContentBottomInset; }
++
++  void SetContentBottomInset(ParentLayerCoord aInset) {
++    mContentBottomInset = aInset;
++  }
++
++  ParentLayerCoord GetObscuredTopInset() const { return mObscuredTopInset; }
++
++  void SetObscuredTopInset(ParentLayerCoord aInset) {
++    mObscuredTopInset = aInset;
++  }
++
++  // Offset from the root's visual viewport to the page's, which starts below
++  // |mObscuredTopInset|.
++  CSSPoint GetObscuredTopOffset() const {
++    return CSSPoint(0,
++                    mZoom.scale > 0 ? mObscuredTopInset / mZoom : CSSCoord(0));
++  }
++
++  // Takes APZ's toolbar insets into root content metrics from the main thread,
++  // which measures the visual viewport from below the toolbar.
++  void ApplyToolbarInsets(ParentLayerCoord aContentTopInset,
++                          ParentLayerCoord aContentBottomInset,
++                          ParentLayerCoord aObscuredTopInset) {
++    mContentTopInset = aContentTopInset;
++    mContentBottomInset = aContentBottomInset;
++    mObscuredTopInset = aObscuredTopInset;
++    mScrollOffset -= GetObscuredTopOffset();
++    mVisualDestination -= GetObscuredTopOffset();
++  }
++
++  CSSRect GetScrollableRectWithContentInsets(
++      const CSSToParentLayerScale& aZoom) const {
++    CSSRect rect = mScrollableRect;
++    if ((mContentTopInset > 0 || mContentBottomInset > 0) && aZoom.scale > 0) {
++      const CSSCoord topInset = mContentTopInset / aZoom;
++      const ParentLayerCoord compositionHeight =
++          mCompositionSizeWithoutDynamicToolbar.height > 0
++              ? mCompositionSizeWithoutDynamicToolbar.height
++              : mCompositionBounds.Height();
++      if (CSSCoord(rect.Height()) * aZoom <= compositionHeight) {
++        // Short pages need the inset without any extra scrolling.
++        rect.MoveBy(CSSPoint(0, -topInset));
++      } else {
++        rect.Inflate(CSSMargin(topInset, 0, mContentBottomInset / aZoom, 0));
++      }
++    }
++    return rect;
++  }
++
++  // The scroll offset that puts the top of the page right below
++  // |mObscuredTopInset|.
++  CSSCoord GetTopEdgeScrollOffset() const {
++    return std::max(CalculateScrollRange().Y(),
++                    mScrollableRect.Y() - GetObscuredTopOffset().y);
++  }
++
++  CSSPoint AdjustScrollDestinationForTopInset(CSSPoint aDestination) const {
++    if (mContentTopInset > 0 && aDestination.y <= GetTopEdgeScrollOffset()) {
++      aDestination.y = GetTopEdgeScrollOffset();
++    }
++    return aDestination;
++  }
++
+   // If the frame is in vertical-RTL writing mode(E.g. "writing-mode:
+   // vertical-rl" in CSS), or if it's in horizontal-RTL writing-mode(E.g.
+   // "writing-mode: horizontal-tb; direction: rtl;" in CSS), then this function
+@@ -502,6 +577,13 @@ struct FrameMetrics {
+       const CSSRect& aVisualViewport, const CSSRect& aScrollableRect,
+       CSSRect& aLayoutViewport);
+ 
++  // Like KeepLayoutViewportEnclosingVisualViewport(), but only encloses the
++  // part of |aVisualViewport| below |mObscuredTopInset|, and keeps
++  // |aLayoutViewport| within the document.
++  void KeepLayoutViewportEnclosingUnobscuredViewport(
++      const CSSRect& aVisualViewport, const CSSToParentLayerScale& aZoom,
++      CSSRect& aLayoutViewport) const;
++
+   // Helper functions exposed so we can perform operations on copies outside of
+   // frame metrics object.
+   static CSSRect CalculateScrollRange(const CSSRect& aScrollableRect,
+@@ -577,6 +659,14 @@ struct FrameMetrics {
+   // system is understood by window.scrollTo().
+   CSSRect mScrollableRect;
+ 
++  // Extra space around the page for the toolbars. Used only by APZ.
++  ParentLayerCoord mContentTopInset{0};
++  ParentLayerCoord mContentBottomInset{0};
++
++  // Height of the toolbar currently covering the top of the composition
++  // bounds. The root layout viewport starts below it. Used only by APZ.
++  ParentLayerCoord mObscuredTopInset{0};
++
+   // The cumulative resolution of the current frame. This is the product of the
+   // pres-shell resolutions of the document containing this scroll frame and its
+   // in-process ancestors. This information is provided by Gecko at layout/paint

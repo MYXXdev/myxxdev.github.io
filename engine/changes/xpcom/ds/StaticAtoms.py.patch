@@ -1,0 +1,12 @@
+diff --git a/xpcom/ds/StaticAtoms.py b/xpcom/ds/StaticAtoms.py
+index 281b55111d75..1a3ca3342441 100644
+--- a/xpcom/ds/StaticAtoms.py
++++ b/xpcom/ds/StaticAtoms.py
+@@ -1402,6 +1402,7 @@ STATIC_ATOMS = [
+     Atom("windowtype", "windowtype"),
+     Atom("withParam", "with-param"),
+     Atom("wrap", "wrap"),
++    Atom("writingsuggestions", "writingsuggestions"),
+     Atom("headerDNSPrefetchControl", "x-dns-prefetch-control"),
+     Atom("headerCSP", "content-security-policy"),
+     Atom("headerCSPReportOnly", "content-security-policy-report-only"),

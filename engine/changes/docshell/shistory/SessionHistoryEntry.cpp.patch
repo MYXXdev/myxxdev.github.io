@@ -1,0 +1,14 @@
+diff --git a/docshell/shistory/SessionHistoryEntry.cpp b/docshell/shistory/SessionHistoryEntry.cpp
+index 119322e29671..a5a9c3611275 100644
+--- a/docshell/shistory/SessionHistoryEntry.cpp
++++ b/docshell/shistory/SessionHistoryEntry.cpp
+@@ -995,7 +995,8 @@ SessionHistoryEntry::GetShistory(nsISHistory** aShistory) {
+ NS_IMETHODIMP
+ SessionHistoryEntry::SetShistory(nsISHistory* aShistory) {
+   nsWeakPtr shistory = do_GetWeakReference(aShistory);
+-  if (SharedInfo()->mSHistory && (SharedInfo()->mSHistory != shistory)) {
++  if (shistory && SharedInfo()->mSHistory &&
++      SharedInfo()->mSHistory != shistory) {
+     MOZ_DIAGNOSTIC_CRASH("mSHistory cannot be changed once it's set");
+     return NS_ERROR_FAILURE;
+   }

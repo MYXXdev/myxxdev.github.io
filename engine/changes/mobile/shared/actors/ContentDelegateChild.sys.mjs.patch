@@ -1,0 +1,36 @@
+diff --git a/mobile/shared/actors/ContentDelegateChild.sys.mjs b/mobile/shared/actors/ContentDelegateChild.sys.mjs
+index 2bf88b9e9e52..e48ab5e3c496 100644
+--- a/mobile/shared/actors/ContentDelegateChild.sys.mjs
++++ b/mobile/shared/actors/ContentDelegateChild.sys.mjs
+@@ -8,6 +8,7 @@ const lazy = {};
+ 
+ ChromeUtils.defineESModuleGetters(lazy, {
+   ManifestObtainer: "moz-src:///dom/manifest/ManifestObtainer.sys.mjs",
++  MediaUtils: "resource://gre/modules/MediaUtils.sys.mjs",
+   SelectionUtils: "resource://gre/modules/SelectionUtils.sys.mjs",
+   SpellCheckHelper: "resource://gre/modules/InlineSpellChecker.sys.mjs",
+ });
+@@ -198,6 +199,8 @@ export class ContentDelegateChild extends GeckoViewActorChild {
+               (node.innerText &&
+                 node.innerText.substring(0, MAX_TEXT_LENGTH)) ||
+               null,
++            isMouseInput:
++              aEvent.mozInputSource === MouseEvent.MOZ_SOURCE_MOUSE,
+           };
+ 
+           this.sendAsyncMessage("GeckoView:ContextMenu", msg);
+@@ -206,7 +209,13 @@ export class ContentDelegateChild extends GeckoViewActorChild {
+         break;
+       }
+       case "MozDOMFullscreen:Request": {
+-        this.sendAsyncMessage("GeckoView:DOMFullscreenRequest");
++        const video = lazy.MediaUtils.findVisibleVideoElement(
++          aEvent.composedTarget
++        );
++        this.sendAsyncMessage("GeckoView:DOMFullscreenRequest", {
++          videoRect: video && lazy.MediaUtils.getWidgetRect(video),
++          videoHandle: video?.imageContainerHandle,
++        });
+         break;
+       }
+       case "MozDOMFullscreen:Entered":

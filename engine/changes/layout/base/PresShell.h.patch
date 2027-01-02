@@ -1,0 +1,36 @@
+diff --git a/layout/base/PresShell.h b/layout/base/PresShell.h
+index 202ddbf4b995..b9758cb43539 100644
+--- a/layout/base/PresShell.h
++++ b/layout/base/PresShell.h
+@@ -1628,6 +1628,11 @@ class PresShell final : public nsStubDocumentObserver,
+ 
+   nsPoint GetVisualViewportOffsetRelativeToLayoutViewport() const;
+ 
++  void SetFixedPositionMargins(const Maybe<CSSMargin>& aMargins);
++  const Maybe<CSSMargin>& GetFixedPositionMargins() const {
++    return mFixedPositionMargins;
++  }
++
+   // Returns state of the dynamic toolbar.
+   DynamicToolbarState GetDynamicToolbarState() const {
+     if (!mPresContext) {
+@@ -1640,8 +1645,7 @@ class PresShell final : public nsStubDocumentObserver,
+   // shown/hidden.
+   nsSize GetVisualViewportSizeUpdatedByDynamicToolbar() const;
+ 
+-  // Returns the fixed viewport size accounted for
+-  // a fully shown or fully hidden dynamic toolbar
++  // Returns the fixed viewport size accounting for the current toolbar height.
+   nsSize GetFixedViewportSize() const;
+ 
+   // Trigger refreshing the MobileViewportManager's size metrics.
+@@ -3349,6 +3353,9 @@ class PresShell final : public nsStubDocumentObserver,
+ 
+   Maybe<nsPoint> mVisualViewportOffset;
+ 
++  // Compositor margins relative to the last content paint, in CSS pixels.
++  Maybe<CSSMargin> mFixedPositionMargins;
++
+   // A pending visual scroll offset that we will ask APZ to scroll to
+   // during the next transaction. Cleared when we send the transaction.
+   // Only applicable to the RCD pres shell.

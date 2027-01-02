@@ -1,0 +1,96 @@
+diff --git a/dom/ipc/PBrowser.ipdl b/dom/ipc/PBrowser.ipdl
+index 0c52be9aa0a7..dc5c30fd251f 100644
+--- a/dom/ipc/PBrowser.ipdl
++++ b/dom/ipc/PBrowser.ipdl
+@@ -40,6 +40,7 @@ include "mozilla/ipc/TransportSecurityInfoUtils.h";
+ include "mozilla/ipc/URIUtils.h";
+ 
+ using struct nsID from "nsID.h";
++using nscolor from "nsColor.h";
+ using mozilla::contentanalysis::StringHashSet from "mozilla/contentanalysis/ContentAnalysisIPCTypes.h";
+ using mozilla::gfx::Matrix4x4 from "mozilla/gfx/Matrix.h";
+ using mozilla::gfx::SurfaceFormat from "mozilla/gfx/Types.h";
+@@ -73,6 +74,9 @@ using class mozilla::WidgetDragEvent from "ipc/nsGUIEventIPC.h";
+ using class mozilla::WidgetPointerEvent from "ipc/nsGUIEventIPC.h";
+ using struct nsRect from "nsRect.h";
+ using class mozilla::WidgetSelectionEvent from "ipc/nsGUIEventIPC.h";
++using mozilla::NativeTextInputRequest from "ipc/nsGUIEventIPC.h";
++using mozilla::NativeTextInputReply from "ipc/nsGUIEventIPC.h";
++using mozilla::NativeTextInputDirection from "ipc/nsGUIEventIPC.h";
+ using class mozilla::WidgetTouchEvent from "ipc/nsGUIEventIPC.h";
+ using struct mozilla::dom::RemoteDOMEvent from "mozilla/dom/TabMessageTypes.h";
+ using struct mozilla::layers::TextureFactoryIdentifier from "mozilla/layers/CompositorTypes.h";
+@@ -206,6 +210,9 @@ both:
+     async AsyncMessage(nsString aMessage, StructuredCloneData aData);
+ 
+ parent:
++    [Compress] async NativeTextInputPositionChanged();
++    [Nested=inside_cpow] async NativeTextInputStateChanged(NativeTextInputReply state);
++
+     async PPaymentRequest();
+ 
+     /**
+@@ -385,6 +392,7 @@ parent:
+                     IPCImage? customCursor,
+                     float resolutionX, float resolutionY,
+                     uint32_t hotspotX, uint32_t hotspotY, bool force);
++    async UpdateBackgroundColor(nscolor color);
+ 
+     /**
+      * Used to set the current text of the status tooltip.
+@@ -705,9 +713,10 @@ child:
+ 
+     async UpdateRemoteStyle(StyleImageRendering aImageRendering);
+ 
+-    async DynamicToolbarMaxHeightChanged(ScreenIntCoord height);
++    async DynamicToolbarMaxHeightChanged(ScreenIntCoord height,
++                                         ScreenIntCoord minHeight);
+ 
+-    async DynamicToolbarOffsetChanged(ScreenIntCoord offset);
++    async DynamicToolbarOffsetChanged(ScreenIntCoord offset, bool isAnimating);
+ 
+     async KeyboardHeightChanged(ScreenIntCoord height);
+ 
+@@ -797,6 +806,9 @@ child:
+     [Priority=input]
+     async RealKeyEvent(WidgetKeyboardEvent aEvent, nsID aUUID);
+     async NormalPriorityRealKeyEvent(WidgetKeyboardEvent aEvent, nsID aUUID);
++    [Nested=inside_sync] sync NativeKeyEvent(WidgetKeyboardEvent aEvent,
++                                           nsID aUUID)
++        returns (bool aDefaultPrevented, bool aDefaultPreventedByContent);
+ 
+     [Priority=input]
+     async MouseWheelEvent(WidgetWheelEvent event,
+@@ -861,19 +873,32 @@ both:
+ child:
+     [Priority=input] async CompositionEvent(WidgetCompositionEvent event);
+     async NormalPriorityCompositionEvent(WidgetCompositionEvent event);
++    [Nested=inside_sync] sync NativeCompositionEvent(WidgetCompositionEvent event);
++
++    // A query doesn't wait for async input events. Send selection and key
++    // events synchronously before reading their result.
++    [Nested=inside_sync] sync QueryNativeTextInput(NativeTextInputRequest request)
++        returns (NativeTextInputReply reply);
++    async SetNativeTextInputWritingDirection(NativeTextInputDirection direction);
++
++    async StartNativeTextDrag(LayoutDeviceIntPoint point) returns (bool started);
+ 
+     [Priority=input] async SelectionEvent(WidgetSelectionEvent event);
+     async NormalPrioritySelectionEvent(WidgetSelectionEvent event);
++    [Nested=inside_sync] sync NativeSelectionEvent(WidgetSelectionEvent event)
++        returns (bool succeeded);
+ 
+ 
+     [Priority=input] async SimpleContentCommandEvent(EventMessage message);
+     async NormalPrioritySimpleContentCommandEvent(EventMessage message);
++    [Nested=inside_sync] sync NativeSimpleContentCommandEvent(EventMessage message);
+ 
+     /**
+      * Dispatch eContentCommandInsertText event in the remote process.
+      */
+     [Priority=input] async InsertText(nsString aStringToInsert);
+     async NormalPriorityInsertText(nsString aStringToInsert);
++    [Nested=inside_sync] sync NativeInsertText(nsString aStringToInsert);
+ 
+     /**
+      * Dispatch eContentCommandReplaceText event in the remote process.

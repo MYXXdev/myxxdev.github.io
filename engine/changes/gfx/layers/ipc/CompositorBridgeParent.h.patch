@@ -1,0 +1,27 @@
+diff --git a/gfx/layers/ipc/CompositorBridgeParent.h b/gfx/layers/ipc/CompositorBridgeParent.h
+index 234e270d53f0..218439033774 100644
+--- a/gfx/layers/ipc/CompositorBridgeParent.h
++++ b/gfx/layers/ipc/CompositorBridgeParent.h
+@@ -254,8 +254,8 @@ class CompositorBridgeParent final : public CompositorBridgeParentBase {
+   void InitSameProcess(widget::CompositorWidget* aWidget,
+                        const LayersId& aLayerTreeId);
+ 
+-#if defined(XP_MACOSX) || defined(MOZ_WAYLAND)
+-  // macOS and wayland initdata uses move semantics, which change
++#if defined(XP_DARWIN) || defined(MOZ_WAYLAND)
++  // Apple and Wayland init data use move semantics, which change
+   // the method signature. Other platforms don't need to override
+   // the existing method.
+   mozilla::ipc::IPCResult RecvPCompositorWidgetConstructor(
+@@ -335,7 +335,10 @@ class CompositorBridgeParent final : public CompositorBridgeParentBase {
+   void SetConfirmedTargetAPZC(
+       const LayersId& aLayersId, const uint64_t& aInputBlockId,
+       nsTArray<ScrollableLayerGuid>&& aTargets) override;
+-  void SetFixedLayerMargins(ScreenIntCoord aTop, ScreenIntCoord aBottom);
++  void SetFixedLayerMargins(
++      ScreenIntCoord aTop, ScreenIntCoord aBottom, ScreenIntCoord aTopInset = 0,
++      ScreenIntCoord aBottomInset = 0, ScreenIntCoord aObscuredBottomInset = 0,
++      DynamicToolbarAnchor aAnchor = DynamicToolbarAnchor::eTopWhenAtTop);
+   void EndWheelTransaction(
+       const LayersId& aLayersId,
+       PWebRenderBridgeParent::EndWheelTransactionResolver&& aResolve) override;
