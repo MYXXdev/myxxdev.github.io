@@ -4,7 +4,7 @@ on:
     branches: [build-engine]
 jobs:
   gecko:
-    runs-on: xcode-27
+    runs-on: macos-26-intel
     timeout-minutes: 355
     permissions:
       contents: write
@@ -20,7 +20,7 @@ jobs:
           rustup toolchain install stable --profile minimal && rustup default stable && rustup target add aarch64-apple-ios
           df -h .; xcodebuild -version
       - name: source
-        run: git clone -q --depth 1 -b FIREFOX_162_0_2_RELEASE https://github.com/mozilla-firefox/firefox.git "$HOME/ff"
+        run: git clone -q --depth 1 -b FIREFOX_158_0_RELEASE https://github.com/mozilla-firefox/firefox.git "$HOME/ff"
       - name: build
         run: |
           cd "$HOME/ff"
