@@ -1,0 +1,161 @@
+58:08.42 dom/encoding
+58:18.86 dom/events
+58:23.53 dom/fetch
+58:40.35 dom/file/ipc
+60:10.73 dom/file
+60:23.62 dom/file/uri
+61:02.12 dom/filesystem/compat
+61:53.65 dom/filesystem
+62:42.72 dom/flex
+62:44.94 dom/fs/api
+62:59.66 dom/fs/child
+63:26.48 dom/fs/parent/datamodel
+63:42.45 dom/fs/parent
+64:17.37 dom/fs/shared
+64:34.17 dom/gamepad
+64:51.28 dom/geolocation
+65:07.22 dom/grid
+65:27.58 dom/html/input
+65:45.99 dom/html
+65:50.31 dom/indexedDB
+66:08.84 dom/ipc/jsactor
+67:25.40 dom/ipc
+67:29.22 dom/jsurl
+68:12.24 dom/l10n
+68:42.43 dom/localstorage
+70:53.94 dom/locks
+71:01.45 dom/mathml
+71:19.43 dom/media/autoplay
+71:29.85 dom/media/doctor
+71:30.13 dom/media/driftcontrol
+71:40.38 dom/media/eme
+71:42.79 dom/media/encoder
+71:52.87 dom/media/flac
+72:10.18 dom/media/gmp
+72:23.33 dom/media/gmp/widevine-adapter
+72:38.74 dom/media/imagecapture
+73:02.34 dom/media/ipc
+73:45.21 dom/media/mediacapabilities
+74:31.49 dom/media/mediacontrol
+75:28.96 dom/media/mediaelement
+76:35.98 dom/media/mediasession
+76:39.23 dom/media/mediasource
+76:43.61 dom/media/mp3
+77:04.83 dom/media/mp4
+77:18.14 dom/media/platforms/agnostic/bytestreams
+77:44.42 dom/media/platforms/agnostic/eme
+77:45.43 dom/media/platforms/agnostic/gmp
+77:46.70 dom/media/platforms/ffmpeg/ffmpeg57
+78:14.89 dom/media/platforms/ffmpeg/ffmpeg58
+78:22.55 dom/media/platforms/ffmpeg/ffmpeg59
+78:24.72 dom/media/platforms/ffmpeg/ffmpeg60
+78:47.59 dom/media/platforms/ffmpeg/ffmpeg61
+78:58.77 dom/media/platforms/ffmpeg/ffmpeg62
+79:02.62 dom/media/platforms/ffmpeg/ffmpeg63
+79:33.80 dom/media/platforms/ffmpeg/ffvpx
+79:44.73 dom/media/platforms/ffmpeg/libav53
+79:48.96 dom/media/platforms/ffmpeg/libav54
+80:25.93 dom/media/platforms/ffmpeg/libav55
+80:31.84 dom/media/platforms/ffmpeg
+80:50.63 dom/media/platforms/omx
+80:54.80 dom/media/platforms
+81:09.81 dom/media/systemservices
+81:31.50 dom/media/utils
+82:02.23 dom/media/wave
+82:20.59 W In file included from /Users/runner/ff/obj-aarch64-apple-ios/dom/media/platforms/Unified_cpp_dom_media_platforms1.cpp:29:
+82:26.39 dom/media/webaudio/blink
+82:53.09 dom/media/webaudio
+82:55.36 W 1 warning generated.
+82:55.59 dom/media/webcodecs
+83:00.56 dom/media/webm
+83:50.82 dom/media/webrtc
+85:18.82 dom/media/webspeech/recognition
+85:57.16 dom/media/webspeech/synth
+86:06.15 dom/media/webvtt
+87:03.09 dom/messagechannel
+87:07.83 dom/midi
+87:16.49 dom/mls
+88:11.33 dom/modelcontext
+88:15.07 dom/navigation
+88:23.72 dom/network
+88:40.48 dom/notification
+88:56.40 dom/onnx
+89:08.33 dom/origin-trials/keys.inc.stub
+90:04.85 dom/payments/ipc
+90:08.03 dom/payments
+90:39.87 dom/performance
+90:50.86    Compiling webrender_bindings v0.1.0 (/Users/runner/ff/gfx/webrender_bindings)
+91:00.90 dom/permission
+91:39.86    Compiling gkrust-shared v0.1.0 (/Users/runner/ff/toolkit/library/rust/shared)
+91:46.85 dom/power
+92:12.12 dom/promise
+92:25.20 dom/prototype
+92:49.32 dom/push
+93:06.89 dom/quota
+93:19.26 dom/reporting
+93:34.55 dom/script
+94:40.43 dom/security/permissionspolicy
+94:53.88 dom/security/sanitizer
+95:25.35 dom/security
+95:28.22 dom/security/trusted-types
+96:10.33 dom/serializers
+96:56.09 dom/serviceworkers
+98:37.08 dom/simpledb
+99:19.30 dom/smil
+99:33.14 dom/storage
+100:20.75 dom/streams
+100:26.03 dom/svg
+101:17.22    Compiling gkrust v0.1.0 (/Users/runner/ff/toolkit/library/rust)
+101:31.95 dom/system
+101:56.48 dom/url
+101:59.58 dom/urlpattern
+102:31.42 dom/view-transitions
+103:53.02 dom/vr
+104:25.22 dom/webauthn
+104:42.11 dom/webbrowserpersist
+105:09.62 dom/webgpu
+105:32.89 dom/webscheduling
+105:41.41 dom/webserial
+105:56.83 dom/websocket
+106:23.76 dom/webtransport/api
+106:37.53 dom/webtransport/child
+106:48.52 dom/webtransport/parent
+106:57.38 dom/webtransport/shared
+107:04.38 dom/workers/loader
+107:18.34 dom/workers/remoteworkers
+107:21.34 dom/workers/sharedworkers
+107:35.11 dom/workers
+108:11.11 dom/worklet/loader
+108:49.36 dom/worklet
+109:11.30 dom/xhr
+109:50.57 dom/xml
+109:56.55 dom/xslt/base
+110:18.88 dom/xslt/xml
+110:22.80 dom/xslt/xpath
+110:34.95 dom/xslt/xslt
+110:48.32 dom/xul
+111:47.22 editor/composer
+112:05.20 editor/libeditor
+112:23.92 editor/spellchecker
+112:41.25 editor/txmgr
+113:10.15 extensions/auth
+114:08.03 extensions/permissions
+114:57.89 extensions/pref/autoconfig/src
+115:24.02 extensions/spellcheck/ipc
+115:24.31 extensions/spellcheck/src
+116:25.03 gfx/2d
+116:29.44 gfx/cairo/cairo/src
+116:34.70 gfx/config
+116:39.55 W 1 warning generated.
+116:42.74 W 2 warnings generated.
+----
+ERROR: Cannot install pyyaml==6.0.3 because these package versions have conflicting dependencies.
+ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts
+ 6:44.92    Compiling thiserror v2.0.12
+11:28.43    Compiling nserror v0.1.0 (/Users/runner/ff/xpcom/rust/nserror)
+14:26.12    Compiling thiserror v1.999.999 (/Users/runner/ff/build/rust/thiserror)
+16:38.98    Compiling serde_path_to_error v0.1.11
+----
+Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk1s1   325Gi    61Gi   248Gi    20%    1.6M  2.6G    0%   /System/Volumes/Data
+  0B	/Users/runner/ff/obj-aarch64-apple-ios/dist/bin
