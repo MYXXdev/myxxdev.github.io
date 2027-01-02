@@ -4,7 +4,7 @@ on:
     branches: [build-engine]
 jobs:
   gecko:
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 355
     permissions:
       contents: write
